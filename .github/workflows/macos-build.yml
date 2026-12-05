@@ -81,7 +81,7 @@ jobs:
         # "the app is damaged".
         run: |
           set -euo pipefail
-          APP=dist/KherveSlide.app
+          APP=dist/kSlide.app
           test -x "$APP/Contents/MacOS/KherveSlide"
           plutil -p "$APP/Contents/Info.plist" \
             | grep -E 'CFBundleIdentifier|CFBundleShortVersionString'
@@ -94,7 +94,7 @@ jobs:
         # executable offscreen: a missing hidden import kills it at once.
         run: |
           python packaging/smoke_test.py \
-            dist/KherveSlide.app/Contents/MacOS/KherveSlide --version "$VERSION"
+            dist/kSlide.app/Contents/MacOS/KherveSlide --version "$VERSION"
 
       - name: Upload the DMG
         uses: actions/upload-artifact@v4

@@ -168,7 +168,9 @@ Packaging mirrors KherveNoise. Both specs share `packaging/spec_common.py`
   self-contained release binary into `build/tectonic/`. Never bundle a
   Homebrew tectonic — it links `/opt/homebrew` dylibs users don't have.
 - macOS (on a Mac): `.venv/bin/pip install pyinstaller` then
-  `.venv/bin/python packaging/build_macos.py` → `dist/KherveSlide-<ver>-macOS-<arch>.dmg`
+  `.venv/bin/python packaging/build_macos.py` → `dist/kSlide.app` (the app
+  people see is kSlide.app; its executable stays Contents/MacOS/KherveSlide)
+  and `dist/KherveSlide-<ver>-macOS-<arch>.dmg`
   (+ stable `KherveSlide-macOS-<arch>.dmg`). Ad hoc signed, not notarised.
 - Windows (on Windows): `python packaging/build_installer.py` → Inno installer
   `KherveSlide-Setup-<ver>.exe`, portable zip, stable `KherveSlide-Setup.exe`.

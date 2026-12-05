@@ -1,7 +1,7 @@
 """Smoke-test a frozen KherveSlide: is everything inside, and does it start?
 
     python packaging/smoke_test.py dist/KherveSlide/KherveSlide.exe
-    python packaging/smoke_test.py dist/KherveSlide.app/Contents/MacOS/KherveSlide
+    python packaging/smoke_test.py dist/kSlide.app/Contents/MacOS/KherveSlide
 
 A freeze fails quietly: a module PyInstaller's analysis missed is only found
 when the code that imports it runs. This checks that

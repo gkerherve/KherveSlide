@@ -4,7 +4,7 @@ The macOS counterpart of ``build_installer.py``. Run it from anywhere, on a
 Mac, with the interpreter that has PyInstaller:
 
     python packaging/build_macos.py                  # this Mac's architecture
-    python packaging/build_macos.py --skip-freeze    # re-sign / re-DMG dist/KherveSlide.app
+    python packaging/build_macos.py --skip-freeze    # re-sign / re-DMG dist/kSlide.app
 
 Produces, in ``dist/``:
 
@@ -17,7 +17,7 @@ Produces, in ``dist/``:
 The steps, in order (docs/MACOS_INSTALLER_SPEC.md of the khervefitting-web repo):
 
 1. Freeze with PyInstaller: ``KherveSlideMAC.spec`` ends in ``BUNDLE``, so
-   this yields ``dist/KherveSlide.app``. The version is stamped into
+   this yields ``dist/kSlide.app``. The version is stamped into
    ``kherveslide/VERSION`` first, so the bundle reports the commit it was
    built from (a frozen app has no ``.git``).
 2. Sign every Mach-O file inside-out, then the bundle.
@@ -54,7 +54,8 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent           # packaging/
 _ROOT = _HERE.parent                              # project root
 _DIST = _ROOT / "dist"
-_APP = "KherveSlide"
+_APP = "KherveSlide"           # executable, DMG and JSON file names (website links)
+_BUNDLE = "kSlide"             # the .app people see in Finder and Applications
 _SPEC = _ROOT / "KherveSlideMAC.spec"
 _ARCHES = ("arm64", "x86_64")
 _GREEN = "#DE6A14"                                # the app's orange
@@ -153,7 +154,7 @@ def dmg_background(version: str, adhoc: bool, out_dir: Path):
         font.setBold(True)
         p.setFont(font)
         p.drawText(24, 0, 612, 56, Qt.AlignVCenter | Qt.AlignLeft,
-                   f"{_APP} {version}")
+                   f"{_BUNDLE} {version}")
         # arrow from the app icon (x 170) to Applications (x 490), y 190
         p.setPen(QPen(green, 6, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(250, 190, 396, 190)
@@ -166,7 +167,7 @@ def dmg_background(version: str, adhoc: bool, out_dir: Path):
         font.setPixelSize(17)
         p.setFont(font)
         p.drawText(0, 285, 660, 30, Qt.AlignCenter,
-                   f"Drag {_APP} to Applications")
+                   f"Drag {_BUNDLE} to Applications")
         if adhoc:
             p.setPen(QColor(150, 90, 0))
             font.setPixelSize(13)
@@ -205,7 +206,7 @@ def make_dmg(app: Path, version: str, arch: str, adhoc: bool) -> Path:
         _run(["ditto", app, stage / app.name])
         if shutil.which("create-dmg"):
             bg = dmg_background(version, adhoc, tmp)
-            cmd = ["create-dmg", "--volname", f"{_APP} {version}",
+            cmd = ["create-dmg", "--volname", f"{_BUNDLE} {version}",
                    "--background", bg, "--window-pos", "200", "120",
                    "--window-size", "660", "400", "--icon-size", "112",
                    "--text-size", "13", "--icon", app.name, "170", "190",
@@ -222,7 +223,7 @@ def make_dmg(app: Path, version: str, arch: str, adhoc: bool) -> Path:
             print("create-dmg not found (brew install create-dmg): "
                   "making a plain disk image", flush=True)
             (stage / "Applications").symlink_to("/Applications")
-            _run(["hdiutil", "create", "-volname", f"{_APP} {version}",
+            _run(["hdiutil", "create", "-volname", f"{_BUNDLE} {version}",
                   "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO",
                   "-imagekey", "zlib-level=9", "-ov", out])
     return out
@@ -235,9 +236,9 @@ def verify_dmg(dmg: Path, adhoc: bool) -> None:
         _run(["hdiutil", "attach", dmg, "-mountpoint", mnt, "-nobrowse",
               "-readonly", "-noautoopen"], stdout=subprocess.DEVNULL)
         try:
-            app = Path(mnt) / f"{_APP}.app"
+            app = Path(mnt) / f"{_BUNDLE}.app"
             if not (app / "Contents" / "MacOS" / _APP).is_file():
-                raise SystemExit(f"{dmg.name}: no {_APP}.app inside")
+                raise SystemExit(f"{dmg.name}: no {_BUNDLE}.app inside")
             if not (Path(mnt) / "Applications").exists():
                 raise SystemExit(f"{dmg.name}: no Applications link inside")
             _run(["codesign", "--verify", "--strict", app])
@@ -263,7 +264,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-freeze", action="store_true",
-                        help="reuse the existing dist/KherveSlide.app")
+                        help="reuse the existing dist/kSlide.app")
     args = parser.parse_args()
 
     if sys.platform != "darwin":
@@ -280,7 +281,7 @@ def main() -> None:
     version = stamp_version()
     if not args.skip_freeze:
         freeze()
-    app = _DIST / f"{_APP}.app"
+    app = _DIST / f"{_BUNDLE}.app"
     if not app.is_dir():
         raise SystemExit(f"{app} not found — did PyInstaller's BUNDLE run?")
     # the spec stamps it again; the DMG name must agree with what About says

@@ -4,7 +4,7 @@
 #
 #   .venv/bin/pip install pyinstaller
 #   .venv/bin/pyinstaller KherveSlideMAC.spec --noconfirm
-#     -> dist/KherveSlide.app
+#     -> dist/kSlide.app
 #
 # Builds for the Mac it runs on (Apple Silicon or Intel). PyInstaller signs
 # the bundle ad hoc, which Apple Silicon needs to run it at all; it is not
@@ -73,7 +73,9 @@ coll = COLLECT(
 
 app = BUNDLE(
     coll,
-    name="KherveSlide.app",
+    # The app is called kSlide (Finder, Applications, Dock); the executable
+    # inside stays Contents/MacOS/KherveSlide.
+    name="kSlide.app",
     icon=ICNS,
     bundle_identifier="com.kerherve.kherveslide",
     # CFBundleShortVersionString must be dot-separated digits: no '+sha'.
