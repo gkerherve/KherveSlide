@@ -683,8 +683,9 @@ class SlideWindow(QMainWindow):
         self.act_pdf_side.setCheckable(True)
         self.act_pdf_side.setChecked(True)
         self.act_pdf_side.setToolTip(
-            "Visual + PDF side by side (Ctrl+4) — click again for Visual "
-            "only (Ctrl+6). View menu: PDF in its own window (Ctrl+5)")
+            "Visual + PDF side by side (Ctrl+4): the slides list at the "
+            "left is the compiled PDF — click again for Visual only "
+            "(Ctrl+6). Detach PDF: the full PDF in its own window (Ctrl+5)")
         self.act_pdf_side.triggered.connect(
             lambda on: self.apply_layout_mode(
                 LAYOUT_SIDE if on else LAYOUT_VISUAL))
@@ -1715,7 +1716,8 @@ class SlideWindow(QMainWindow):
         self.act_pdf_detach = QAction(icons.pdf_detach(), "Detach PDF",
                                       self, checkable=True)
         self.act_pdf_detach.setToolTip(
-            "The PDF in its own window (Ctrl+5) — close it to dock it back")
+            "The full PDF in its own window (Ctrl+5) — close it to go "
+            "back to the slides list as the PDF")
         self.act_pdf_detach.triggered.connect(
             lambda on: self.apply_layout_mode(
                 LAYOUT_WINDOW if on else LAYOUT_SIDE))
@@ -2206,6 +2208,9 @@ class SlideWindow(QMainWindow):
         main.addWidget(self.left_tabs)
         main.setStretchFactor(0, 1); main.setStretchFactor(1, 6)
         main.setSizes([240, 1100])
+        # Hidden: the slides list is the PDF; the viewer shows only in its
+        # own window (Detach PDF).
+        self.right_tabs.setVisible(False)
 
         # A find bar shared by both left tabs (LaTeX source / WYSIWYG text),
         # hidden until Ctrl+F.
@@ -3628,8 +3633,8 @@ class SlideWindow(QMainWindow):
 
     def set_view_mode(self, mode: str) -> None:
         """The bottom bar's views. Normal: one slide in the Visual editor.
-        Overview: every slide as a mini page — in the right frame beside
-        the slide, or in the slide's place when the PDF panel is hidden.
+        Overview: every slide as a mini page, in the slide's place (or in
+        the PDF window when the PDF is in its own window).
         Master: the canvas edits the master slide, whose objects show on
         every slide."""
         if mode not in (VIEW_NORMAL, VIEW_OVERVIEW, VIEW_MASTER):
@@ -3647,7 +3652,9 @@ class SlideWindow(QMainWindow):
             self._bd_cache.clear()
             self._schedule_backdrop()
             self._reload_all()
-        side = self._layout_mode != LAYOUT_VISUAL
+        # The overview is a tab of the PDF viewer only while that viewer
+        # is in its own window; otherwise it takes the slide's place.
+        side = self._pdf_window is not None
         if mode == VIEW_OVERVIEW:
             if side:
                 self._right_stack.setCurrentWidget(self._canvas_box)
@@ -5127,7 +5134,10 @@ class SlideWindow(QMainWindow):
         pdf_on = mode != LAYOUT_VISUAL
         self._set_pdf_detached(mode == LAYOUT_WINDOW)
         if mode != LAYOUT_WINDOW:
-            self.right_tabs.setVisible(mode == LAYOUT_SIDE)
+            # No PDF strip beside the slide: the slides list at the left
+            # IS the compiled PDF (its thumbnails are the PDF's pages).
+            # The full PDF viewer only shows in its own window.
+            self.right_tabs.setVisible(False)
         self.act_auto.setEnabled(pdf_on)
         self._layout_actions[mode].setChecked(True)
         self.act_pdf_side.blockSignals(True)

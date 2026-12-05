@@ -414,16 +414,18 @@ def test_bottom_bar_views_overview_and_master(qapp, monkeypatch):
     w.apply_layout_mode(LAYOUT_SIDE)
     n = len(w.deck.slides)
     assert w.view_bar.counter.text() == f"Slide 1 of {n}"
-    # Overview: a tab in the right frame, one mini page per slide
+    # Overview: in the slide's place (no PDF strip beside the slide; the
+    # slides list is the PDF), one mini page per slide
     w.view_bar.views[VIEW_OVERVIEW].click()
-    assert w.right_tabs.currentWidget() is w.overview
-    w.overview._rebuild()
-    assert w.overview.grid.count() == n
-    w.overview.slideChosen.emit(1)
+    ov = w._overview_center
+    assert w._right_stack.currentWidget() is ov
+    ov._rebuild()
+    assert ov.grid.count() == n
+    ov.slideChosen.emit(1)
     assert w.current == 1 and w.view_bar.counter.text() == f"Slide 2 of {n}"
-    w.overview.slideOpened.emit(0)              # double-click: edit it
+    ov.slideOpened.emit(0)                      # double-click: edit it
     assert w.current == 0 and w._view_mode == VIEW_NORMAL
-    assert w.right_tabs.currentWidget() is w.pdf_view
+    assert w._right_stack.currentWidget() is w._canvas_box
     # Visual only: the overview takes the slide's place
     w.apply_layout_mode(LAYOUT_VISUAL)
     w.set_view_mode(VIEW_OVERVIEW)
