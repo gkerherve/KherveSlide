@@ -125,8 +125,10 @@ paper height per aspect ratio (16:9 is 9 cm, not 9.6).
 Above the ribbon sits PowerPoint's coloured title bar (`title_bar.py`;
 on macOS it IS the window's title bar, beside the close / minimise /
 zoom buttons — the native bar made transparent through the Objective-C
-runtime, as KherveSheet does, plus Qt's WA_ContentsMarginsRespectsSafeArea
-off so the band can go up into it; on Windows 11 the native caption is
+runtime for the hidden title / colour, and Qt 6.9+'s own
+ExpandedClientAreaHint + NoTitleBarBackgroundHint for the full-size
+content — never set the NSWindow style mask behind Qt's back, Qt resets
+it on the next title change; on Windows 11 the native caption is
 painted the same orange through DWM; re-applied on every show / state
 change):
 AutoSave, Home, Save, Undo, Redo and a "···" menu at the left, the

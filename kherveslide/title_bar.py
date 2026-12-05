@@ -199,6 +199,7 @@ def merge_into_title_bar(win, dark: bool = False) -> None:
         return
     win._title_merge_dark = dark
     win._title_merge_wanted = True
+    _qt_expand(win, True)
     if getattr(win, "_title_hook", None) is None:
         win._title_hook = _ShowHook(win)
         win.installEventFilter(win._title_hook)
@@ -206,9 +207,35 @@ def merge_into_title_bar(win, dark: bool = False) -> None:
         QTimer.singleShot(0, lambda: _merge_if_alive(win))
 
 
+def _qt_expand(win, on: bool) -> None:
+    """macOS: Qt's own full-size-content window (the contents go up under
+    the title bar, beside the window buttons) with no title-bar
+    background. Qt keeps these itself — a style mask set behind Qt's
+    back is reset by Qt as soon as it next updates the window (a new
+    title, a state change), which undid the merge in the real app."""
+    from PySide6.QtGui import QGuiApplication
+    if sys.platform != "darwin" or QGuiApplication.platformName() != "cocoa":
+        return
+    hints = [getattr(Qt.WindowType, n, None) for n in
+             ("ExpandedClientAreaHint", "NoTitleBarBackgroundHint")]
+    hints = [h for h in hints if h is not None]
+    if not hints or all(bool(win.windowFlags() & h) == on for h in hints):
+        return
+    visible = win.isVisible()
+    for h in hints:
+        win.setWindowFlag(h, on)          # hides a shown window …
+    if visible:
+        win.show()                        # … so show it again
+    win.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not on)
+    cw = win.centralWidget()
+    if cw is not None:
+        cw.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not on)
+
+
 def unmerge_title_bar(win) -> None:
     """Back to the plain native title bar (the classic toolbars)."""
     win._title_merge_wanted = False
+    _qt_expand(win, False)
     from PySide6.QtGui import QGuiApplication
     if not win.isVisible():
         return
@@ -283,12 +310,7 @@ def _mac_title(win, merged: bool, dark: bool) -> None:
     if QGuiApplication.platformName() != "cocoa":
         return                       # offscreen / tests: no NSView
     win._title_merged = merged
-    # Qt 6 keeps a window's contents out of the title bar's "safe area";
-    # here the band must go up into it, beside the window buttons.
-    win.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not merged)
-    cw = win.centralWidget()
-    if cw is not None:
-        cw.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not merged)
+    _qt_expand(win, merged)
     try:
         import ctypes
         import ctypes.util
@@ -314,10 +336,14 @@ def _mac_title(win, merged: bool, dark: bool) -> None:
                                 sel("setTitlebarAppearsTransparent:"), merged)
         fn(None, ctypes.c_long)(window, sel("setTitleVisibility:"),
                                 1 if merged else 0)
-        mask = fn(ctypes.c_ulong)(window, sel("styleMask"))
-        full = 1 << 15                       # full-size content view
-        fn(None, ctypes.c_ulong)(window, sel("setStyleMask:"),
-                                 (mask | full) if merged else (mask & ~full))
+        # Older Qt without ExpandedClientAreaHint: set the full-size
+        # content view directly (Qt may reset it; re-applied on changes).
+        if not hasattr(Qt.WindowType, "ExpandedClientAreaHint"):
+            mask = fn(ctypes.c_ulong)(window, sel("styleMask"))
+            full = 1 << 15
+            fn(None, ctypes.c_ulong)(window, sel("setStyleMask:"),
+                                     (mask | full) if merged
+                                     else (mask & ~full))
         if merged:
             c = QColor(BAND_DARK if dark else BAND)
             ns_color = fn(ctypes.c_void_p, ctypes.c_double, ctypes.c_double,
