@@ -1976,6 +1976,27 @@ class SlideWindow(QMainWindow):
         nav_head.addWidget(nav_title)
         self._nav_title = nav_title
         nav_head.addStretch(1)
+        # The left frame is the compiled beamer PDF (click a page to edit
+        # that slide); "Slides" swaps in the thumbnail list, for dragging
+        # slides into a new order.
+        self._left_btns = {}
+        for key, label, tip in (
+                ("pdf", "PDF", "The compiled PDF — click a page to edit "
+                 "that slide"),
+                ("slides", "Slides", "The slides list — drag to reorder, "
+                 "right-click for slide commands")):
+            b = QToolButton()
+            b.setText(label)
+            b.setCheckable(True)
+            b.setAutoRaise(True)
+            b.setToolTip(tip)
+            b.setStyleSheet(
+                "QToolButton { padding: 1px 6px; border-radius: 3px; }"
+                "QToolButton:checked { background: rgba(196, 62, 28, 46);"
+                " font-weight: 600; }")
+            b.clicked.connect(lambda _=False, k=key: self._set_left_frame(k))
+            nav_head.addWidget(b)
+            self._left_btns[key] = b
         fold = QToolButton()
         fold.setText("«")
         fold.setAutoRaise(True)
@@ -1994,6 +2015,13 @@ class SlideWindow(QMainWindow):
         self._nav_stack = QStackedWidget()
         self._nav_stack.addWidget(self.nav)
         self._nav_stack.addWidget(self._recent_panel)
+        self.pdf_nav = PdfPreview()
+        self.pdf_nav.set_page_spacing(8)
+        self.pdf_nav.show_message("The PDF appears here once compiled")
+        self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
+        self._nav_stack.addWidget(self.pdf_nav)
+        self._left_frame = QSettings("kherveDOC", "KherveSlide").value(
+            "left_frame", "pdf")
         nv.addWidget(self._nav_stack)
 
         self._nav_strip = QToolButton()
@@ -2226,6 +2254,7 @@ class SlideWindow(QMainWindow):
         cl.addWidget(main, 1)
         cl.addWidget(self._build_find_bar())
         self.setCentralWidget(container)
+        self._sync_left_frame()
         self.statusBar().showMessage(
             "Double-click to edit • while editing, Ctrl+B / Ctrl+I "
             "bold/italicise the selection")
@@ -2871,6 +2900,8 @@ class SlideWindow(QMainWindow):
         self.console.setPlainText(self._clean_log(result.log))
         if result.ok and result.pdf_path:
             self.pdf_view.show_pdf(Path(result.pdf_path))
+            self.pdf_nav.show_pdf(Path(result.pdf_path))
+            self.pdf_nav.set_highlight(self._pdf_page_of(self.current))
             self._load_thumb_pdf(Path(result.pdf_path))
             if self._downloaded_this_run:
                 self._set_compile_status("Compiled ✓ · packages cached", "ok")
@@ -3440,8 +3471,13 @@ class SlideWindow(QMainWindow):
             return
         self.current = row
         self._reload_scene()
-        # Jump the PDF preview to the matching page (each slide is one page).
-        self.pdf_view.go_to_page(self._pdf_page_of(row))
+        # Jump the PDF previews to the matching page (each slide is one
+        # page), unless the click came from that page.
+        page = self._pdf_page_of(row)
+        self.pdf_view.go_to_page(page)
+        if not getattr(self, "_from_pdf_click", False):
+            self.pdf_nav.go_to_page(page)
+        self.pdf_nav.set_highlight(page)
 
     def _on_reorder(self, order):
         if self._master_mode:
@@ -3554,6 +3590,61 @@ class SlideWindow(QMainWindow):
             f"Slide {row + 1} hidden — not in the PDF or the slideshow"
             if s.hidden else f"Slide {row + 1} shown again", 4000)
 
+    def _slide_of_pdf_page(self, page: int) -> int:
+        """The slide shown on PDF page *page* (hidden slides have none)."""
+        shown = [i for i, s in enumerate(self.deck.slides) if not s.hidden]
+        if not shown:
+            return -1
+        return shown[min(max(page, 0), len(shown) - 1)]
+
+    def _on_pdf_page_clicked(self, page: int) -> None:
+        """Click a page of the PDF in the left frame: edit that slide."""
+        row = self._slide_of_pdf_page(page)
+        if row < 0 or self._master_mode:
+            return
+        if self.start_page_shown():
+            self.hide_start_page()
+        self.left_tabs.setCurrentWidget(self._wysiwyg_page)
+        if self._view_mode != VIEW_NORMAL:
+            self.set_view_mode(VIEW_NORMAL)
+        self._from_pdf_click = True
+        try:
+            if row == self.current:
+                self._on_slide_changed(row)
+            self.nav.setCurrentRow(row)    # → _on_slide_changed
+        finally:
+            self._from_pdf_click = False
+
+    def _set_left_frame(self, which: str) -> None:
+        self._left_frame = "slides" if which == "slides" else "pdf"
+        QSettings("kherveDOC", "KherveSlide").setValue(
+            "left_frame", self._left_frame)
+        self._sync_left_frame()
+
+    def _pdf_frame_usable(self) -> bool:
+        """The PDF can stand in for the slides list: there is a compiler,
+        the Visual-only layout (no background compiles) is not on, and the
+        master slide is not being edited."""
+        return (tectonic_available() and self._layout_mode != LAYOUT_VISUAL
+                and not getattr(self, "_master_mode", False))
+
+    def _sync_left_frame(self) -> None:
+        """The left frame: the compiled PDF (default) or the slides list."""
+        if not hasattr(self, "_left_btns") or self.start_page_shown():
+            return
+        usable = self._pdf_frame_usable()
+        pdf = usable and self._left_frame == "pdf"
+        self._nav_stack.setCurrentWidget(self.pdf_nav if pdf else self.nav)
+        self._nav_title.setText("")
+        for key, b in self._left_btns.items():
+            b.setVisible(usable)
+            b.setChecked((key == "pdf") == pdf)
+        if not usable:
+            self._nav_title.setText("Slides")
+        if pdf:
+            QTimer.singleShot(0, lambda: self.pdf_nav.go_to_page(
+                self._pdf_page_of(self.current)))
+
     def _pdf_page_of(self, row: int) -> int:
         """The PDF page of slide *row*: hidden slides have none, so count
         the shown slides before it."""
@@ -3654,6 +3745,7 @@ class SlideWindow(QMainWindow):
             self._master_mode = master
             self.nav.master_index = self.current if master else None
             self._master_banner.setVisible(master)
+            self._sync_left_frame()
             self.f_frame_title.setEnabled(not master)
             self._bd_cache.clear()
             self._schedule_backdrop()
@@ -5166,6 +5258,7 @@ class SlideWindow(QMainWindow):
         if self._view_mode == VIEW_OVERVIEW:
             # the overview follows: into the PDF frame or the slide's place
             self.set_view_mode(VIEW_OVERVIEW)
+        self._sync_left_frame()
 
     def _set_pdf_detached(self, detached: bool) -> None:
         """Move the PDF / console panel into its own window (e.g. for a
@@ -5227,6 +5320,8 @@ class SlideWindow(QMainWindow):
         self._right_stack.setCurrentWidget(sp)
         self._nav_stack.setCurrentWidget(self._recent_panel)
         self._nav_title.setText("Recent")
+        for b in self._left_btns.values():
+            b.hide()
         sp.setFocus()
         if not self._start_cards_ready:
             # Thumbnails after the page is up (examples draw their charts
@@ -5240,8 +5335,7 @@ class SlideWindow(QMainWindow):
         if not self.start_page_shown():
             return
         self._right_stack.setCurrentIndex(0)
-        self._nav_stack.setCurrentWidget(self.nav)
-        self._nav_title.setText("Slides")
+        self._sync_left_frame()
         if self.view.fit_mode:
             QTimer.singleShot(0, self.view.fit_to_window)
         self.view.setFocus()

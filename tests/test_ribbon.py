@@ -231,3 +231,33 @@ def test_title_band_merge_follows_the_ribbon(monkeypatch):
         assert not w._title_merge_wanted
     w._apply_toolbar_style("powerpoint")
     w.close()
+
+
+def test_left_frame_is_the_pdf_and_a_click_opens_the_slide(monkeypatch):
+    from kherveslide import window
+    from kherveslide.welcome import LAYOUT_SIDE, LAYOUT_VISUAL
+    w = _window(monkeypatch)
+    monkeypatch.setattr(window, "tectonic_available", lambda: True)
+    w._set_left_frame("pdf")
+    w.apply_layout_mode(LAYOUT_SIDE)
+    assert w._nav_stack.currentWidget() is w.pdf_nav
+    # Clicking PDF page 2 edits the second shown slide (hidden ones have
+    # no page) in the Visual editor.
+    from kherveslide.model import Slide
+    w.deck.slides[1:1] = [Slide(hidden=True)] if hasattr(Slide(), "hidden") \
+        else []
+    w._reload_all()
+    w.act_page_code.trigger()
+    w.pdf_nav.pageClicked.emit(1)
+    assert w.current == w._slide_of_pdf_page(1)
+    assert not w.deck.slides[w.current].hidden
+    assert w.left_tabs.currentWidget() is w._wysiwyg_page
+    # The slides list stays one click away (reordering), and Visual only
+    # (no compiles) falls back to it.
+    w._set_left_frame("slides")
+    assert w._nav_stack.currentWidget() is w.nav
+    w._set_left_frame("pdf")
+    w.apply_layout_mode(LAYOUT_VISUAL)
+    assert w._nav_stack.currentWidget() is w.nav
+    w.apply_layout_mode(LAYOUT_SIDE)
+    w.close()

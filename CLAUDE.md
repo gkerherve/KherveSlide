@@ -79,10 +79,14 @@ Prefix the commit subject with `v0.XX:` when it includes a version bump.
 Window mirrors KherveTeX: the PowerPoint ribbon (Home, Insert, Draw,
 Design, Slide Show, Review, then KherveTeX's Compile and History, View,
 Help) over the Visual editor (slide thumbnails you can drag to reorder +
-the live canvas). There is NO PDF strip beside the slide: the slides
-list at the left IS the compiled PDF (its thumbnails are the PDF's
-pages), and the full PDF viewer only shows in its own window (Detach
-PDF, Ctrl+5) — the user asked for this; don't bring the strip back. As in KherveTeX there is no tab bar above the slide in
+the live canvas). The left frame IS the compiled beamer PDF (a real
+PdfPreview, `pdf_nav`): click a page to edit that slide in Visual, the
+page being edited is outlined in orange, and selecting a slide scrolls
+the PDF to it. A PDF / Slides switch in the frame's header swaps in the
+thumbnail list (drag to reorder, right-click for slide commands); Visual
+only (no compiles) and the master use the list. There is no PDF strip
+beside the slide — the full viewer only shows in its own window (Detach
+PDF, Ctrl+5). The user asked for exactly this; don't bring the strip back. As in KherveTeX there is no tab bar above the slide in
 ribbon mode: View > Views switches Visual / Code (the live beamer source)
 / Console; Compile PDF, Auto-compile and ? are small icons at the right
 of the tab row. Colours are PowerPoint's only (`ppt_colors.py`: Office

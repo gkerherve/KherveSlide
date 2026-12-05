@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QModelIndex, QPointF, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QPointF, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget,
 )
@@ -29,6 +29,9 @@ except ImportError:                           # pragma: no cover
 
 class PdfPreview(QWidget):
     """Embedded PDF viewer with a status header and live zoom."""
+
+    # A click (not a drag) on a page: its 0-based index.
+    pageClicked = Signal(int)
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -58,6 +61,16 @@ class PdfPreview(QWidget):
             self._view.setContextMenuPolicy(Qt.CustomContextMenu)
             self._view.customContextMenuRequested.connect(
                 self._show_context_menu)
+            self._press = None
+            self._view.viewport().installEventFilter(self)
+            # PowerPoint's selected-slide outline, drawn over the page
+            # being edited (only when set_highlight is used).
+            self._highlight = -1
+            self._ring = _Ring(self._view.viewport(), self)
+            self._view.verticalScrollBar().valueChanged.connect(
+                self._ring.update)
+            self._view.horizontalScrollBar().valueChanged.connect(
+                self._ring.update)
             layout.addWidget(self._view, 1)
 
             # Find bar (hidden until triggered)
@@ -177,6 +190,83 @@ class PdfPreview(QWidget):
         y = margins.top() + sum(h * scale + spacing for h in heights[:page])
         vbar.setValue(int(round(y)))
 
+    def _page_tops(self) -> tuple[list[float], float]:
+        """Each page's top in scroll coordinates, and the px-per-point
+        scale — measured from the laid-out document, as go_to_page."""
+        n = self._doc.pageCount()
+        vbar = self._view.verticalScrollBar()
+        spacing = self._view.pageSpacing()
+        margins = self._view.documentMargins()
+        heights = [self._doc.pagePointSize(i).height() for i in range(n)]
+        total = vbar.maximum() + vbar.pageStep()
+        room = total - margins.top() - margins.bottom() - spacing * (n - 1)
+        scale = room / sum(heights) if sum(heights) > 0 else 0
+        tops, y = [], float(margins.top())
+        for h in heights:
+            tops.append(y)
+            y += h * scale + spacing
+        return tops, scale
+
+    def page_at(self, y: float) -> int:
+        """The page under viewport height *y* (-1 when none)."""
+        if not _QTPDF_AVAILABLE or self._view is None:
+            return -1
+        n = self._doc.pageCount()
+        if n < 1:
+            return -1
+        tops, scale = self._page_tops()
+        doc_y = self._view.verticalScrollBar().value() + y
+        spacing = self._view.pageSpacing()
+        for i in range(n - 1, -1, -1):
+            if doc_y >= tops[i] - spacing / 2:
+                return i
+        return 0
+
+    def set_highlight(self, page: int) -> None:
+        """Outline *page* (the slide being edited); -1 for none."""
+        if _QTPDF_AVAILABLE and self._view is not None:
+            self._highlight = page
+            self._ring.update()
+
+    def page_rect(self, page: int):
+        """*page*'s rectangle in viewport coordinates, or None."""
+        from PySide6.QtCore import QRectF
+        if not _QTPDF_AVAILABLE or self._view is None:
+            return None
+        n = self._doc.pageCount()
+        if not 0 <= page < n:
+            return None
+        tops, scale = self._page_tops()
+        size = self._doc.pagePointSize(page)
+        w, h = size.width() * scale, size.height() * scale
+        vp = self._view.viewport()
+        hbar = self._view.horizontalScrollBar()
+        x = (max(vp.width(), hbar.maximum() + hbar.pageStep()) - w) / 2 \
+            - hbar.value()
+        y = tops[page] - self._view.verticalScrollBar().value()
+        return QRectF(x, y, w, h)
+
+    def set_page_spacing(self, px: int) -> None:
+        if _QTPDF_AVAILABLE and self._view is not None:
+            self._view.setPageSpacing(px)
+
+    def eventFilter(self, obj, ev):
+        if self._view is not None and obj is self._view.viewport():
+            t = ev.type()
+            if t == QEvent.Resize:
+                self._ring.setGeometry(obj.rect())
+            if t == QEvent.MouseButtonPress and \
+                    ev.button() == Qt.LeftButton:
+                self._press = ev.position()
+            elif t == QEvent.MouseButtonRelease and self._press is not None:
+                moved = (ev.position() - self._press).manhattanLength()
+                self._press = None
+                if moved < 6:
+                    page = self.page_at(ev.position().y())
+                    if page >= 0:
+                        self.pageClicked.emit(page)
+        return super().eventFilter(obj, ev)
+
     def find_text(self, text: str) -> None:
         """Search for *text* in the PDF, highlight all matches, and jump
         to the first one. Used by 'Show in PDF' cross-tab navigation."""
@@ -282,3 +372,31 @@ class PdfPreview(QWidget):
         for label, callback in self._extra_context_actions:
             menu.addAction(label, callback)
         menu.exec(self._view.viewport().mapToGlobal(pos))
+
+
+class _Ring(QWidget):
+    """A see-through layer over the PDF pages that outlines the page of
+    the slide being edited, in PowerPoint's orange-red."""
+
+    def __init__(self, viewport, preview) -> None:
+        super().__init__(viewport)
+        self._preview = preview
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_NoSystemBackground)
+        self.setGeometry(viewport.rect())
+        self.show()
+
+    def paintEvent(self, _ev) -> None:
+        page = self._preview._highlight
+        if page < 0:
+            return
+        r = self._preview.page_rect(page)
+        if r is None:
+            return
+        from PySide6.QtGui import QColor, QPainter, QPen
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor("#C43E1C"), 3))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(r.adjusted(-2.5, -2.5, 2.5, 2.5), 3, 3)
+        p.end()

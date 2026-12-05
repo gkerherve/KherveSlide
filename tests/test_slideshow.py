@@ -178,7 +178,9 @@ def test_start_page_shows_in_window_and_leaves_on_a_choice(qapp, tmp_path,
     assert w._nav_title.text() == "Recent"
     # Continue (or Esc) goes back to the slides
     w._start_page.continueRequested.emit()
-    assert not w.start_page_shown() and w._nav_title.text() == "Slides"
+    assert not w.start_page_shown()
+    # back to the slides: the compiled PDF or the slides list
+    assert w._nav_stack.currentWidget() in (w.pdf_nav, w.nav)
     # choosing an example opens it and leaves the start page
     w.show_welcome()
     w._start_page.exampleChosen.emit("Maths seminar")
