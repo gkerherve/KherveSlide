@@ -79,8 +79,8 @@ Prefix the commit subject with `v0.XX:` when it includes a version bump.
 Window mirrors KherveTeX: the PowerPoint ribbon (Home, Insert, Draw,
 Design, Slide Show, Review, then KherveTeX's Compile and History, View,
 Help) over the Visual editor (slide thumbnails you can drag to reorder +
-the live canvas), with the compiled PDF as a narrow strip at the right
-(no tab over it). As in KherveTeX there is no tab bar above the slide in
+the live canvas), with the compiled PDF as a narrow strip at the LEFT
+of the window (no tab over it; the user asked for it left, not right). As in KherveTeX there is no tab bar above the slide in
 ribbon mode: View > Views switches Visual / Code (the live beamer source)
 / Console; Compile PDF, Auto-compile and ? are small icons at the right
 of the tab row. Colours are PowerPoint's only (`ppt_colors.py`: Office

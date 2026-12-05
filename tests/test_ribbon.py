@@ -81,9 +81,13 @@ def test_views_live_in_the_ribbon_as_in_kherveteX(monkeypatch):
     assert w.left_tabs.currentWidget() is w.latex_view
     w.act_page_visual.trigger()
     assert w.left_tabs.currentWidget() is w._wysiwyg_page
-    # the PDF is a narrow strip beside the slide
-    a, b = w._main_split.sizes()
-    assert b < a / 3
+    # the PDF is a narrow strip at the LEFT of the slide
+    assert w._main_split.widget(0) is w.right_tabs
+    pdf, visual = w._main_split.sizes()
+    assert pdf < visual / 3
+    w.act_pdf_detach.trigger()                 # own window, then dock back
+    w.act_pdf_detach.trigger()
+    assert w._main_split.widget(0) is w.right_tabs
     w._apply_toolbar_style("classic")
     QApplication.processEvents()
     assert w.left_tabs.tabBar().isVisible()

@@ -2174,7 +2174,7 @@ class SlideWindow(QMainWindow):
         self.left_tabs.addTab(self.latex_view, "Code")
         self.left_tabs.setCurrentIndex(0)
 
-        # The compiler Console (a main-window tab) and, on the RIGHT, the PDF
+        # The compiler Console (a main-window tab) and, on the LEFT, the PDF
         # preview (default) and the overview of all the slides.
         self.console = QPlainTextEdit(); self.console.setReadOnly(True)
         cf = QFont("Consolas"); cf.setStyleHint(QFont.Monospace); cf.setPointSize(10)
@@ -2199,12 +2199,13 @@ class SlideWindow(QMainWindow):
 
         main = QSplitter(Qt.Horizontal)
         self._main_split = main
-        main.addWidget(self.left_tabs)
+        # The PDF is a small preview strip at the LEFT, beside the slides
+        # (which are the PDF's pages too), and the Visual editor keeps
+        # nearly all the width (drag the divider to widen the PDF).
         main.addWidget(self.right_tabs)
-        # As KherveTeX: the PDF is a small preview strip at the right and
-        # the Visual editor keeps nearly all the width (drag to widen).
-        main.setStretchFactor(0, 6); main.setStretchFactor(1, 1)
-        main.setSizes([1100, 240])
+        main.addWidget(self.left_tabs)
+        main.setStretchFactor(0, 1); main.setStretchFactor(1, 6)
+        main.setSizes([240, 1100])
 
         # A find bar shared by both left tabs (LaTeX source / WYSIWYG text),
         # hidden until Ctrl+F.
@@ -5188,13 +5189,13 @@ class SlideWindow(QMainWindow):
             win = self._pdf_window
             self._pdf_window = None
             settings.setValue("pdf_window_size", win.size())
-            self._main_split.addWidget(self.right_tabs)
+            self._main_split.insertWidget(0, self.right_tabs)
             sizes = getattr(self, "_docked_sizes", None)
-            if sizes and len(sizes) == 2 and sizes[1] > 50:
+            if sizes and len(sizes) == 2 and sizes[0] > 50:
                 self._main_split.setSizes(sizes)
             else:
                 total = max(800, sum(self._main_split.sizes()))
-                self._main_split.setSizes([total - 240, 240])
+                self._main_split.setSizes([240, total - 240])
             win.close_quietly()
 
     def show_welcome(self) -> None:
