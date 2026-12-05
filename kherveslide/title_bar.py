@@ -7,8 +7,9 @@ the window keeps the AutoSave switch and the name up to date.
 
 On macOS the native title bar is made transparent (through the
 Objective-C runtime, no extra package — as KherveSheet does) so the band
-takes its place beside the window's close / minimise / zoom buttons;
-elsewhere it sits right under the title bar."""
+takes its place beside the window's close / minimise / zoom buttons.
+On Windows 11 the native caption is painted in the same orange (DWM), so
+caption and band read as one strip; elsewhere the band sits under it."""
 from __future__ import annotations
 
 import sys
@@ -188,31 +189,42 @@ class TitleBar(QWidget):
 # ---------------------------------------------------------------------
 
 def merge_into_title_bar(win, dark: bool = False) -> None:
-    """On macOS, merge the band into the window's title bar just after
-    the window's first real show (earlier AppKit keeps the bar opaque; a
-    window never shown, as in the tests, is not touched)."""
-    if sys.platform != "darwin":
+    """Make the band the window's title bar. macOS: the band replaces
+    the native bar, beside the close / minimise / zoom buttons. Windows
+    11: the native caption is painted in the band's colour, so caption
+    and band read as one orange strip. Applied after the window is shown
+    (earlier AppKit keeps the bar opaque) and again whenever it is shown
+    or changes state; a window never shown (the tests) is not touched."""
+    if sys.platform not in ("darwin", "win32"):
         return
     win._title_merge_dark = dark
+    win._title_merge_wanted = True
+    if getattr(win, "_title_hook", None) is None:
+        win._title_hook = _ShowHook(win)
+        win.installEventFilter(win._title_hook)
     if win.isVisible():
         QTimer.singleShot(0, lambda: _merge_if_alive(win))
-    else:
-        win.installEventFilter(_ShowHook(win))
 
 
 def unmerge_title_bar(win) -> None:
     """Back to the plain native title bar (the classic toolbars)."""
+    win._title_merge_wanted = False
     from PySide6.QtGui import QGuiApplication
-    if (sys.platform == "darwin" and win.isVisible()
+    if not win.isVisible():
+        return
+    if (sys.platform == "darwin"
             and QGuiApplication.platformName() == "cocoa"
             and getattr(win, "_title_merged", False)):
         _mac_title(win, False, False)
+    elif sys.platform == "win32" and QGuiApplication.platformName() == "windows":
+        _win_caption(win, None)
 
 
 class _ShowHook(QObject):
     def eventFilter(self, obj, ev):
-        if ev.type() == QEvent.Show and obj.isWindow():
-            obj.removeEventFilter(self)
+        if (ev.type() in (QEvent.Show, QEvent.WindowStateChange)
+                and obj.isWindow()
+                and getattr(obj, "_title_merge_wanted", False)):
             QTimer.singleShot(0, lambda: _merge_if_alive(obj))
         return False
 
@@ -225,12 +237,43 @@ def _merge_if_alive(win) -> None:
             return
     except ImportError:
         pass
-    if QGuiApplication.platformName() != "cocoa" or not win.isVisible():
+    if not win.isVisible() or not getattr(win, "_title_merge_wanted", False):
         return
     bar = getattr(win, "_title_bar", None)
     if bar is None or not bar.isVisibleTo(win):
         return
-    _mac_title(win, True, getattr(win, "_title_merge_dark", False))
+    dark = getattr(win, "_title_merge_dark", False)
+    platform = QGuiApplication.platformName()
+    if platform == "cocoa":
+        _mac_title(win, True, dark)
+    elif platform == "windows":
+        _win_caption(win, BAND_DARK if dark else BAND)
+
+
+def _win_caption(win, colour: str | None) -> None:
+    """Windows 11: paint the native caption in `colour` with white text
+    (DWMWA_CAPTION_COLOR / DWMWA_TEXT_COLOR); None gives the system's
+    own back. Older Windows ignores it and keeps its usual caption."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        dwm = ctypes.windll.dwmapi
+        hwnd = wintypes.HWND(int(win.winId()))
+
+        def colorref(hex_color: str | None) -> int:
+            if hex_color is None:
+                return 0xFFFFFFFF                  # DWMWA_COLOR_DEFAULT
+            c = QColor(hex_color)
+            return c.red() | (c.green() << 8) | (c.blue() << 16)
+
+        for attr, value in ((35, colorref(colour)),          # caption
+                            (36, colorref("#FFFFFF" if colour else None)),
+                            (34, colorref(colour))):         # border
+            v = wintypes.DWORD(value)
+            dwm.DwmSetWindowAttribute(hwnd, wintypes.DWORD(attr),
+                                      ctypes.byref(v), ctypes.sizeof(v))
+    except Exception:                     # never block start-up on this
+        pass
 
 
 def _mac_title(win, merged: bool, dark: bool) -> None:

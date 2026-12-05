@@ -215,3 +215,19 @@ def test_autosave_writes_presentation_and_tex(monkeypatch, tmp_path):
     assert list(tmp_path.glob("*.tex"))
     w._autosave_on = False
     w.close()
+
+
+def test_title_band_merge_follows_the_ribbon(monkeypatch):
+    # The band is the window's title bar only with the ribbon; the
+    # classic toolbars give the native title bar back. Offscreen there is
+    # no native window to touch, so this checks the bookkeeping only.
+    w = _window(monkeypatch)
+    w.show()
+    w._apply_toolbar_style("powerpoint")
+    import sys
+    if sys.platform in ("darwin", "win32"):
+        assert w._title_merge_wanted
+        w._apply_toolbar_style("classic")
+        assert not w._title_merge_wanted
+    w._apply_toolbar_style("powerpoint")
+    w.close()
