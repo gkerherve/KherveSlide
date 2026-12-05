@@ -255,6 +255,15 @@ SlideObject = Union[SlideText, SlidePicture, SlideTable, SlideLine,
 # ---------------- Slide + deck ----------------
 
 @dataclass
+class SlideComment:
+    """A review comment on a slide (PowerPoint's Comments pane). Kept in
+    the presentation and as a %-comment in the LaTeX, never in the PDF."""
+    text: str = ""
+    author: str = ""
+    date: str = ""                # ISO date-time it was written
+
+
+@dataclass
 class Slide:
     objects: list[SlideObject] = field(default_factory=list)
     title: str = ""               # optional \frametitle
@@ -267,6 +276,7 @@ class Slide:
     # Hidden (PowerPoint's "Hide slide"): kept in the presentation and the
     # Visual editor, left out of the PDF and so of the slideshow.
     hidden: bool = False
+    comments: list[SlideComment] = field(default_factory=list)
 
 
 @dataclass
@@ -573,6 +583,10 @@ def _build_slide(d: dict) -> Slide:
         bg_alpha=float(d.get("bg_alpha", 1.0)),
         free=slide_free,
         hidden=bool(d.get("hidden", False)),
+        comments=[SlideComment(text=str(c.get("text", "")),
+                               author=str(c.get("author", "")),
+                               date=str(c.get("date", "")))
+                  for c in d.get("comments", []) if isinstance(c, dict)],
     )
 
 

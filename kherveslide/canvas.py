@@ -1826,9 +1826,10 @@ class SlideScene(QGraphicsScene):
         from PySide6.QtGui import QPalette
         from PySide6.QtWidgets import QApplication
         dark = QApplication.palette().color(QPalette.Window).lightness() < 128
-        painter.fillRect(rect, QColor("#141414" if dark else "#E6E6E6"))
+        painter.fillRect(rect, QColor("#141414" if dark else "#F5F5F5"))
         r = self.page_rect()
-        painter.fillRect(r.translated(3, 3), QColor(0, 0, 0, 30))
+        painter.fillRect(r.adjusted(-1, -1, 1, 1), QColor(0, 0, 0, 40))
+        painter.fillRect(r.translated(2, 2), QColor(0, 0, 0, 22))
         bd = getattr(self, "backdrop", None)
         if bd is not None and not bd.isNull():
             # A pre-rendered image of the themed page sits under the objects.
@@ -1879,6 +1880,28 @@ def _dropped_image(mime) -> str | None:
     return None
 
 
+# The header band along the top of the slide (beamer's headline, about
+# 3.8ex of beamer's 11 pt on the page) — fraction of the slide height.
+HEADER_BAND = 0.06
+
+
+def furniture_slot(fx: float, fy: float):
+    """Which header / footer box of the slide a point (fractions of the
+    slide) is on — "date", "footer", "number" (PowerPoint's footer boxes,
+    where serializer places them) or "header" (the band along the top) —
+    with that box's rect in slide fractions, or None."""
+    from .serializer import PPT_FOOTER_H, PPT_FOOTER_SLOTS, PPT_FOOTER_Y
+    if not (0.0 <= fx <= 1.0 and 0.0 <= fy <= 1.0):
+        return None
+    if PPT_FOOTER_Y - 0.01 <= fy <= PPT_FOOTER_Y + PPT_FOOTER_H + 0.01:
+        for name, x, w, _align in PPT_FOOTER_SLOTS:
+            if x <= fx <= x + w:
+                return name, QRectF(x, PPT_FOOTER_Y, w, PPT_FOOTER_H)
+    if fy <= HEADER_BAND and 0.02 <= fx <= 0.98:
+        return "header", QRectF(0.02, 0.0, 0.96, HEADER_BAND)
+    return None
+
+
 class SlideView(QGraphicsView):
     """Canvas view with mouse-wheel zoom (zoom around the cursor) and
     drag-and-drop of image files. Plain fit-to-window is the default;
@@ -1892,9 +1915,14 @@ class SlideView(QGraphicsView):
     deleteRequested = Signal()            # Delete pressed with a selection
     contextMenuRequested = Signal(object, object)   # (globalPos, scenePos)
     zoomChanged = Signal()                # zoomed, or fitted to the window
+    # A header / footer box double-clicked: ("date" | "footer" | "number"
+    # | "header", its rect in slide fractions).
+    furnitureDoubleClicked = Signal(str, object)
 
     def __init__(self, scene, parent=None):
         super().__init__(scene, parent)
+        self.setMouseTracking(True)
+        self._hover_slot = None
         self.setRenderHint(QPainter.Antialiasing, True)
         self.setRenderHint(QPainter.TextAntialiasing, True)
         self.setRenderHint(QPainter.SmoothPixmapTransform, True)
@@ -1921,6 +1949,72 @@ class SlideView(QGraphicsView):
                 event.accept()
                 return
         super().mousePressEvent(event)
+
+    def _slot_at(self, pos):
+        """The header / footer box under a view point, when no object of
+        the slide is there."""
+        sc = self.scene()
+        if sc is None or not hasattr(sc, "page_rect"):
+            return None
+        sp = self.mapToScene(pos)
+        if any(isinstance(it, BoxItem) or it.isWidget()
+               for it in sc.items(sp)):
+            return None
+        r = sc.page_rect()
+        if r.width() <= 0 or r.height() <= 0:
+            return None
+        return furniture_slot((sp.x() - r.x()) / r.width(),
+                              (sp.y() - r.y()) / r.height())
+
+    def mouseDoubleClickEvent(self, event):
+        # PowerPoint: double-click a footer (or the header) to change it.
+        if event.button() == Qt.LeftButton:
+            slot = self._slot_at(event.position().toPoint())
+            if slot is not None:
+                self.furnitureDoubleClicked.emit(slot[0], slot[1])
+                event.accept()
+                return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+        slot = (self._slot_at(event.position().toPoint())
+                if not event.buttons() else None)
+        name = slot[0] if slot else None
+        if name != (self._hover_slot[0] if self._hover_slot else None):
+            self._hover_slot = slot
+            tips = {"date": "Date — double-click to change it",
+                    "footer": "Footer — double-click to change it",
+                    "number": "Slide number — double-click to change it",
+                    "header": "Header — double-click to change it"}
+            self.viewport().setToolTip(tips.get(name, ""))
+            self.viewport().update()
+
+    def leaveEvent(self, event):
+        if self._hover_slot is not None:
+            self._hover_slot = None
+            self.viewport().update()
+        super().leaveEvent(event)
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        # The hovered header / footer box, outlined as PowerPoint shows a
+        # placeholder.
+        sc = self.scene()
+        if self._hover_slot is None or sc is None:
+            return
+        pr = sc.page_rect()
+        f = self._hover_slot[1]
+        box = QRectF(pr.x() + f.x() * pr.width(),
+                     pr.y() + f.y() * pr.height(),
+                     f.width() * pr.width(), f.height() * pr.height())
+        painter.save()
+        pen = QPen(QColor("#8a8a8a"), 0, Qt.DashLine)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRect(box)
+        painter.restore()
 
     def keyPressEvent(self, event):
         # Delete the selected object — but NOT while editing text: then the

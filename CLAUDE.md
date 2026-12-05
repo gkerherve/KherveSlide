@@ -112,6 +112,19 @@ follows TeX's spacing (first baseline = tallest glyph, fixed
 baselineskip, beamer's topsep/itemsep), and px-per-pt uses beamer's real
 paper height per aspect ratio (16:9 is 9 cm, not 9.6).
 
+Above the ribbon sits PowerPoint's coloured title bar (`title_bar.py`):
+AutoSave, Home, Save, Undo, Redo and a "···" menu at the left, the
+presentation's name in the middle, Comments, Share and Search at the
+right. The ribbon's right corner is icons only (Visual, Code, Console,
+compile, auto-compile, help) — no "Compile PDF" label, as in KherveTeX.
+The slide thumbnails at the left are the compiled beamer PDF's pages
+(falling back to drawn thumbnails while it is out of date). Double-click
+the footer / header area on the slide to edit it in place (the number
+slot opens Header & Footer). Review > Comments opens a Comments pane
+(`comments_pane.py`); comments live in `Slide.comments` and are written
+as `%` lines in the .tex. AutoSave writes the .kslide and .tex a few
+seconds after each change, without a Git commit.
+
 Editing is in-place, PowerPoint-style — there is **no properties side
 panel**. Double-click a text box to type into it (a floating editor
 commits on focus-out / Escape); double-click a picture to swap the

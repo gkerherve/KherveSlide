@@ -21,7 +21,7 @@ THEMES: dict[str, dict[str, str]] = {
     "PowerPoint": {
         "dark": "0",
         "base":         "#ffffff",
-        "surface":      "#f3f3f3",
+        "surface":      "#f5f5f5",
         "text":         "#242424",
         "text_muted":   "#616161",
         "accent":       "#c43e1c",
@@ -36,7 +36,7 @@ THEMES: dict[str, dict[str, str]] = {
         "tab_active":   "#ffffff",
         "tab_inactive": "#ebebeb",
         "tab_hover":    "#e1e1e1",
-        "desk_bg":      "#e6e6e6",
+        "desk_bg":      "#f5f5f5",
         "page_bg":      "#ffffff",
         "page_border":  "#d1d1d1",
         "status_text":  "#444444",

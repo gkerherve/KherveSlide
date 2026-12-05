@@ -1,6 +1,7 @@
 """The slide navigator — the little visual strip down the left side.
 
-Each slide is a rendered thumbnail; dragging one up or down reorders the
+Each slide is its page of the compiled beamer PDF (PowerPoint's
+thumbnails, made by LaTeX), or a drawn thumbnail until there is one; dragging one up or down reorders the
 deck (an orange line shows where it will land), and clicking one selects
 it. Right-click for the slide menu (delete, hide / show, move…); Delete
 removes the selected slide. A hidden slide is drawn faded with its number
@@ -72,6 +73,7 @@ class SlideNavigator(QListWidget):
         # PowerPoint's thumbnails: the selected slide is outlined in its
         # orange-red, a hovered one in grey — no coloured fill.
         self.setStyleSheet(
+            "QListWidget { background: palette(window); border: none; }"
             "QListWidget::item { padding: 2px; border: 2px solid transparent;"
             " border-radius: 5px; }"
             "QListWidget::item:selected { background: transparent;"
@@ -85,6 +87,10 @@ class SlideNavigator(QListWidget):
         # Optional callable (index, width) -> QPixmap | None giving the
         # themed page to draw under each thumbnail (set by the window).
         self.backdrop_for = None
+        # Optional callable (index, width) -> QPixmap | None: slide *index*
+        # as the compiled beamer PDF shows it. When it gives a page, that
+        # page IS the thumbnail — the LaTeX result, PowerPoint's place.
+        self.pdf_page_for = None
         # While the master is edited: the slide whose page shows under it
         # (the list then holds the master alone), else None.
         self.master_index: int | None = None
@@ -94,6 +100,33 @@ class SlideNavigator(QListWidget):
             return None
         from .canvas import thumbnail_dpr
         return self.backdrop_for(index, int(THUMB_W * thumbnail_dpr()))
+
+    def _thumb(self, deck: Deck, index: int) -> QPixmap:
+        """Slide *index*'s thumbnail: its page of the compiled PDF when
+        there is one, else drawn from the deck over the themed page."""
+        if self.pdf_page_for is not None and not deck.slides[index].hidden:
+            from .canvas import thumbnail_dpr
+            pm = self.pdf_page_for(index, int(THUMB_W * thumbnail_dpr()))
+            if pm is not None and not pm.isNull():
+                return pm
+        pm = render_thumbnail(deck.slides[index], deck, THUMB_W,
+                              self._backdrop(index))
+        return faded(pm) if deck.slides[index].hidden else pm
+
+    @staticmethod
+    def _icon(pm: QPixmap) -> QIcon:
+        """The thumbnail as is when selected too (Qt would tint it)."""
+        icon = QIcon(pm)
+        icon.addPixmap(pm, QIcon.Selected)
+        return icon
+
+    def refresh_icons(self, deck: Deck) -> None:
+        """New thumbnails for every slide (a new PDF came out), keeping
+        the selection and scroll position."""
+        if self.master_index is not None or self.count() != len(deck.slides):
+            return
+        for i in range(self.count()):
+            self.item(i).setIcon(self._icon(self._thumb(deck, i)))
 
     def _on_row(self, row: int):
         if not self._suppress and row >= 0:
@@ -124,10 +157,8 @@ class SlideNavigator(QListWidget):
             self._suppress = False
             return
         for i, slide in enumerate(deck.slides):
-            pm = render_thumbnail(slide, deck, THUMB_W, self._backdrop(i))
-            if slide.hidden:
-                pm = faded(pm)
-            item = QListWidgetItem(QIcon(pm), f"  {i + 1}")
+            pm = self._thumb(deck, i)
+            item = QListWidgetItem(self._icon(pm), f"  {i + 1}")
             if slide.hidden:
                 item.setFont(hidden_label_font(item.font()))
                 item.setForeground(QColor("#a6a6a6"))
@@ -148,11 +179,7 @@ class SlideNavigator(QListWidget):
             self.refresh(deck, 0)
             return
         if 0 <= index < self.count():
-            pm = render_thumbnail(deck.slides[index], deck, THUMB_W,
-                                  self._backdrop(index))
-            if deck.slides[index].hidden:
-                pm = faded(pm)
-            self.item(index).setIcon(QIcon(pm))
+            self.item(index).setIcon(self._icon(self._thumb(deck, index)))
 
     # ---- drag a slide up or down ----
     def _insertion_row(self, pos) -> int:

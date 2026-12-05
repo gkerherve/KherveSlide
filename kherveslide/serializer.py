@@ -1062,6 +1062,11 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
     # canvas) carries the master slide and this slide's "behind" shapes.
     master_blocks = _master_background_block(master, gap, counter) if master else []
     parts = [bar, head, bar]
+    # Review comments stay in the source, never on the slide.
+    for c in getattr(slide, "comments", []):
+        who = ", ".join(x for x in (c.author, c.date[:10]) if x)
+        text = " ".join(c.text.split())
+        parts.append(f"% Comment{f' ({who})' if who else ''}: {text}")
     tmpl_parts = list(master_blocks)
     for o in behind:
         blk = _overlay_behind(o, gap, counter)

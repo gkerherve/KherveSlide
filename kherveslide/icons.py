@@ -2140,3 +2140,105 @@ def slide_number() -> QIcon:
                "#")
     p.end()
     return QIcon(px)
+
+
+# ----- PowerPoint's title bar: white line icons on the coloured band -----
+
+def _title_canvas():
+    px, p = _new_canvas()
+    p.setPen(QPen(QColor("#ffffff"), 1.6, Qt.SolidLine, Qt.RoundCap,
+                  Qt.RoundJoin))
+    p.setBrush(Qt.NoBrush)
+    return px, p
+
+
+def title_home() -> QIcon:
+    px, p = _title_canvas()
+    p.drawPolyline([QPointF(4, 11.5), QPointF(12, 4.5), QPointF(20, 11.5)])
+    p.drawPolyline([QPointF(6.5, 10), QPointF(6.5, 19.5), QPointF(17.5, 19.5),
+                    QPointF(17.5, 10)])
+    p.drawPolyline([QPointF(10.5, 19.5), QPointF(10.5, 14.5),
+                    QPointF(13.5, 14.5), QPointF(13.5, 19.5)])
+    p.end()
+    return QIcon(px)
+
+
+def title_save() -> QIcon:
+    px, p = _title_canvas()
+    p.drawRoundedRect(QRectF(4.5, 4.5, 15, 15), 2, 2)
+    p.drawRect(QRectF(8, 4.5, 8, 5))
+    p.drawRect(QRectF(7.5, 13, 9, 6.5))
+    p.end()
+    return QIcon(px)
+
+
+def _title_arc(mirror: bool) -> QIcon:
+    px, p = _title_canvas()
+    if mirror:
+        p.translate(24, 0)
+        p.scale(-1, 1)
+    path = QPainterPath()
+    path.moveTo(QPointF(6, 10))
+    path.cubicTo(QPointF(10, 5), QPointF(19, 6), QPointF(19, 13))
+    path.cubicTo(QPointF(19, 17), QPointF(16, 19.5), QPointF(12, 19.5))
+    p.drawPath(path)
+    p.drawPolyline([QPointF(5.5, 5), QPointF(5.5, 10.5), QPointF(11, 10.5)])
+    p.end()
+    return QIcon(px)
+
+
+def title_undo() -> QIcon:
+    return _title_arc(False)
+
+
+def title_redo() -> QIcon:
+    return _title_arc(True)
+
+
+def title_comments() -> QIcon:
+    px, p = _title_canvas()
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(3.5, 4.5, 17, 12), 2.5, 2.5)
+    p.drawPath(path)
+    p.drawPolyline([QPointF(8, 16.5), QPointF(8, 20.5), QPointF(12.5, 16.5)])
+    p.end()
+    return QIcon(px)
+
+
+def title_search() -> QIcon:
+    px, p = _title_canvas()
+    p.drawEllipse(QPointF(10.5, 10.5), 5.5, 5.5)
+    p.drawLine(QPointF(14.5, 14.5), QPointF(19.5, 19.5))
+    p.end()
+    return QIcon(px)
+
+
+def share_icon() -> QIcon:
+    """Share: a box with an arrow leaving it (dark, on the light pill)."""
+    px, p = _new_canvas()
+    p.setPen(QPen(QColor("#242424"), 1.5, Qt.SolidLine, Qt.RoundCap,
+                  Qt.RoundJoin))
+    p.setBrush(Qt.NoBrush)
+    p.drawPolyline([QPointF(9, 8), QPointF(5, 8), QPointF(5, 19),
+                    QPointF(19, 19), QPointF(19, 15)])
+    p.drawLine(QPointF(10, 14), QPointF(19, 5))
+    p.drawPolyline([QPointF(13.5, 5), QPointF(19, 5), QPointF(19, 10.5)])
+    p.end()
+    return QIcon(px)
+
+
+def comment_icon() -> QIcon:
+    """New Comment (ribbon): a speech bubble with a plus."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.setBrush(_paper_bg())
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(3, 4, 18, 12.5), 2.5, 2.5)
+    p.drawPath(path)
+    p.drawPolyline([QPointF(7.5, 16.5), QPointF(7.5, 20.5),
+                    QPointF(12, 16.5)])
+    p.setPen(QPen(_accent(), 1.8, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(12, 7), QPointF(12, 13.5))
+    p.drawLine(QPointF(8.75, 10.25), QPointF(15.25, 10.25))
+    p.end()
+    return QIcon(px)

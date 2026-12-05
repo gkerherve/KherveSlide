@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import (
-    QByteArray, QEvent, QMimeData, QPointF, QRectF, QSettings, QSize,
+    QByteArray, QEvent, QMimeData, QObject, QPointF, QRectF, QSettings, QSize,
     QThread, QTimer, Qt, Signal,
 )
 from PySide6.QtGui import (
@@ -28,7 +28,7 @@ from PySide6.QtGui import (
     QTextListFormat, QTransform,
 )
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
+    QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
     QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit,
@@ -576,6 +576,7 @@ class SlideWindow(QMainWindow):
         self._build_slide_toolbar()
         self._build_ui()
         self._make_page_actions()
+        self._make_comments()
         self._ribbon = None
         self._ribbon_bar = None
         self._apply_toolbar_style(QSettings("kherveDOC", "KherveSlide").value(
@@ -1343,6 +1344,7 @@ class SlideWindow(QMainWindow):
             self._ribbon_bar.deleteLater()
             self._ribbon_bar = None
             self._ribbon = None
+            self._title_bar = None
         self._toolbar_style = style
         for bar in self._classic_bars:
             bar.setVisible(style == "classic")
@@ -1384,10 +1386,12 @@ class SlideWindow(QMainWindow):
         help_ = A(icons.help_icon, "User Guide", self.toggle_user_guide)
         # As KherveTeX: Quick Access at the left, Compile PDF / Auto / ?
         # as small icons at the right.
-        rb.set_corner([new, opn, save, prt, None, self.act_undo,
-                       self.act_redo], Qt.TopLeftCorner)
-        rb.set_corner([self.act_force, self.act_auto, None, help_],
-                      Qt.TopRightCorner, labelled=(self.act_force,))
+        # Save / Undo / Redo are in PowerPoint's title bar above; the right
+        # of the tab row holds KherveTeX's small icons: Visual, Code,
+        # Console (the compiler), Compile PDF, Auto-compile and ?.
+        rb.set_corner([self.act_page_visual, self.act_page_code,
+                       self.act_page_console, None, self.act_force,
+                       self.act_auto, None, help_], Qt.TopRightCorner)
 
         def box(w):
             h = QWidget()
@@ -1613,9 +1617,71 @@ class SlideWindow(QMainWindow):
             A("T", "Caption", lambda: self._table_op("caption")),
             A(icons.table, "Properties", self._table_props_dialog)])
 
+        rev.add_group("Comments", large=[
+            A(icons.comment_icon, "New Comment", self._new_comment),
+            A(icons.delete_box, "Delete", self._delete_comment),
+            A(icons.prev_slide, "Previous",
+              lambda: self._goto_comment(-1)),
+            A(icons.next_slide, "Next", lambda: self._goto_comment(1)),
+            self.act_show_comments])
+
+        # PowerPoint's coloured title bar above the ribbon.
+        from .title_bar import TitleBar
+
+        def tact(factory, text, slot):
+            a = QAction(factory(), text, self)
+            a.setToolTip(text)
+            a.triggered.connect(slot)
+            return a
+        t_undo = tact(icons.title_undo, "Undo (Ctrl+Z)", self._undo)
+        t_redo = tact(icons.title_redo, "Redo (Ctrl+Y)", self._redo)
+        for src, dst in ((self.act_undo, t_undo), (self.act_redo, t_redo)):
+            dst.setEnabled(src.isEnabled())
+            src.changed.connect(
+                lambda s_=src, d_=dst: d_.setEnabled(s_.isEnabled()))
+        more = QMenu(self)
+        more.addAction(icons.file_new(), "New", self._new_deck)
+        more.addAction(icons.file_open(), "Open…", self._open_deck)
+        more.addAction("Save As…", self._save_deck_as)
+        more.addSeparator()
+        more.addAction("Print…", self._print)
+        share = QMenu(self)
+        share.addAction(icons.export_pdf(), "Send a PDF copy…",
+                        self._export_pdf)
+        share.addAction("Send a PowerPoint copy (.pptx)…", self._export_pptx)
+        share.addAction(icons.code(), "Send the LaTeX source (.tex)…",
+                        self._export_tex)
+        share.addSeparator()
+        share.addAction("Save and push to the Git remote",
+                        self._share_push)
+        share.addAction("Show in folder", self._open_file_location)
+        tb = TitleBar({"home": tact(icons.title_home, "Home",
+                                    self.show_welcome),
+                       "save": tact(icons.title_save, "Save (Ctrl+S)",
+                                    self._save_deck),
+                       "undo": t_undo, "redo": t_redo,
+                       "comments": tact(icons.title_comments, "Comments",
+                                        self.act_show_comments.toggle),
+                       "search": tact(icons.title_search, "Search (Ctrl+F)",
+                                      self._show_find)},
+                      share, more, dark=self._dark)
+        tb.set_autosave(self._autosave_on)
+        tb.autosaveToggled.connect(self._set_autosave)
+        self._title_bar = tb
+        self._update_title()
+
+        holder = QWidget()
+        hv = QVBoxLayout(holder)
+        hv.setContentsMargins(0, 0, 0, 0)
+        hv.setSpacing(0)
+        hv.addWidget(tb)
+        hv.addWidget(rb)
         bar = QToolBar("Ribbon", self)
         bar.setMovable(False)
-        bar.addWidget(rb)
+        bar.setStyleSheet("QToolBar { border: none; padding: 0;"
+                          " spacing: 0; }")
+        bar.setContentsMargins(0, 0, 0, 0)
+        bar.addWidget(holder)
         self.insertToolBar(self._classic_bars[0], bar)
         self._ribbon_bar = bar
         self._ribbon = rb
@@ -1654,6 +1720,123 @@ class SlideWindow(QMainWindow):
             lambda on: self.apply_layout_mode(
                 LAYOUT_WINDOW if on else LAYOUT_SIDE))
         self._themed_icons.append((self.act_pdf_detach, icons.pdf_detach))
+
+    def _make_comments(self) -> None:
+        """PowerPoint's Comments pane, docked at the right (hidden until
+        Show Comments), and AutoSave."""
+        from .comments_pane import CommentsPane
+        self._title_bar = None
+        self.comments_pane = CommentsPane()
+        self.comments_pane.posted.connect(self._post_comment)
+        self.comments_pane.deleted.connect(self._delete_comment)
+        dock = QDockWidget("Comments", self)
+        dock.setObjectName("comments_dock")
+        dock.setWidget(self.comments_pane)
+        dock.setAllowedAreas(Qt.RightDockWidgetArea | Qt.LeftDockWidgetArea)
+        self.addDockWidget(Qt.RightDockWidgetArea, dock)
+        dock.hide()
+        self._comments_dock = dock
+        self.act_show_comments = QAction(icons.comment_icon(),
+                                         "Show Comments", self,
+                                         checkable=True)
+        self.act_show_comments.setToolTip("Show or hide the Comments pane")
+        self.act_show_comments.toggled.connect(self._show_comments)
+        # Closing the pane with its own x unticks Show Comments.
+        dock.visibilityChanged.connect(
+            lambda on: self.act_show_comments.setChecked(False)
+            if not on and dock.isHidden() else None)
+        self._themed_icons.append((self.act_show_comments, icons.comment_icon))
+        # AutoSave (title bar): save a few seconds after each change, once
+        # the presentation has a file. No Git snapshot each time — that
+        # stays with Save.
+        self._autosave_on = QSettings("kherveDOC", "KherveSlide").value(
+            "autosave", False, type=bool)
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.setSingleShot(True)
+        self._autosave_timer.setInterval(3000)
+        self._autosave_timer.timeout.connect(self._autosave)
+
+    def _show_comments(self, on: bool) -> None:
+        self._comments_dock.setVisible(on)
+        if on:
+            self._refresh_comments()
+
+    def _refresh_comments(self) -> None:
+        if not hasattr(self, "comments_pane") or self._master_mode:
+            return
+        self.comments_pane.show_comments(self.slide.comments,
+                                         self.current + 1)
+
+    def _new_comment(self) -> None:
+        self.act_show_comments.setChecked(True)
+        self.comments_pane.start_new()
+
+    def _post_comment(self, text: str) -> None:
+        import getpass
+        from .model import SlideComment
+        author = QSettings("kherveDOC", "KherveSlide").value(
+            "comment_author", "") or getpass.getuser()
+        self.slide.comments.append(SlideComment(
+            text=text, author=author,
+            date=datetime.now().isoformat(timespec="seconds")))
+        self._refresh_comments()
+        self._touch_current()
+
+    def _delete_comment(self, index: int | None = None) -> None:
+        comments = self.slide.comments
+        if not comments:
+            return
+        if index is None or isinstance(index, bool):
+            row = self.comments_pane.list.currentRow()
+            index = row if row >= 0 else len(comments) - 1
+        if 0 <= index < len(comments):
+            del comments[index]
+            self._refresh_comments()
+            self._touch_current()
+
+    def _goto_comment(self, step: int) -> None:
+        """Previous / Next: the nearest other slide that has comments."""
+        n = len(self.deck.slides)
+        for k in range(1, n):
+            j = (self.current + step * k) % n
+            if self.deck.slides[j].comments:
+                self.nav.setCurrentRow(j)
+                self.act_show_comments.setChecked(True)
+                return
+        self.statusBar().showMessage("No comments on other slides", 3000)
+
+    def _set_autosave(self, on: bool) -> None:
+        if on and self.path is None:
+            self._save_deck_as()           # PowerPoint asks where, too
+            if self.path is None:
+                on = False
+        self._autosave_on = on
+        QSettings("kherveDOC", "KherveSlide").setValue("autosave", on)
+        if self._title_bar is not None:
+            self._title_bar.set_autosave(on)
+        self.statusBar().showMessage(
+            "AutoSave on — changes are saved as you work" if on
+            else "AutoSave off", 3000)
+
+    def _autosave(self) -> None:
+        if not (self._autosave_on and self.path):
+            return
+        snapshot = deck_to_json(self.deck)
+        if snapshot == getattr(self, "_saved_snapshot", None):
+            return
+        try:
+            self.path.write_text(snapshot, encoding="utf-8")
+            (self.path.parent / f"{self._deck_stem(self.path)}.tex"
+             ).write_text(serialize_deck(self.deck), encoding="utf-8")
+        except OSError as e:
+            self.statusBar().showMessage(f"AutoSave failed: {e}", 6000)
+            return
+        self._saved_snapshot = snapshot
+        self.statusBar().showMessage("Saved", 2000)
+
+    def _share_push(self) -> None:
+        """Share > push: save a Git snapshot and push it to the remote."""
+        self._commit_and_maybe_push()
 
     def _sync_page_actions(self, _i: int = 0) -> None:
         w = self.left_tabs.currentWidget()
@@ -1762,6 +1945,10 @@ class SlideWindow(QMainWindow):
     def _build_ui(self):
         self.nav = SlideNavigator()
         self.nav.backdrop_for = self.backdrop_pixmap
+        # The thumbnails are the compiled PDF's pages (PowerPoint's look,
+        # beamer's result).
+        self._thumb_pdf = None          # (QPdfDocument, QBuffer)
+        self.nav.pdf_page_for = self.pdf_page_pixmap
         self.nav.slideSelected.connect(self._on_slide_changed)
         self.nav.slidesReordered.connect(self._on_reorder)
         self.nav.slideMenuRequested.connect(self._slide_context_menu)
@@ -1832,6 +2019,7 @@ class SlideWindow(QMainWindow):
         self.view.imageDropped.connect(self._on_image_dropped)
         self.view.deleteRequested.connect(self._delete_selected)
         self.view.contextMenuRequested.connect(self._canvas_context_menu)
+        self.view.furnitureDoubleClicked.connect(self._edit_furniture)
         # Re-render the theme backdrop at the new resolution after a zoom
         # or window resize (debounced so wheel-zooming stays smooth).
         self._bd_res_timer = QTimer(self)
@@ -2191,6 +2379,9 @@ class SlideWindow(QMainWindow):
         self._refresh_latex()
 
     def _sync_top_fields(self):
+        if getattr(self, "act_show_comments", None) is not None \
+                and self.act_show_comments.isChecked():
+            self._refresh_comments()
         if not hasattr(self, "f_header"):
             return
         for widget, val in ((self.f_frame_title, self.slide.title),
@@ -2354,6 +2545,78 @@ class SlideWindow(QMainWindow):
             self.slide.title = self.f_frame_title.text()
             self._touch_current()
 
+    _FURNITURE = {"date": ("foot_left", "Date"),
+                  "footer": ("foot_center", "Footer"),
+                  "header": ("header", "Header")}
+
+    def _edit_furniture(self, slot: str, frac) -> None:
+        """Double-click on a footer box or the header on the slide: type
+        its text in place (PowerPoint's placeholders). It is the same on
+        every slide, as Header & Footer's Apply to All. The slide number
+        opens the Header & Footer dialog."""
+        if self._master_mode:
+            return
+        if slot == "number":
+            self._header_footer_dialog()
+            return
+        attr, label = self._FURNITURE[slot]
+        self._finish_edit()
+        current = getattr(self.deck, attr)
+        # An automatic date shows as it reads, not as LaTeX.
+        shown = self._hf_example(current) if slot == "date" else ""
+        shown = shown or current
+        pr = self.scene.page_rect()
+        rect = QRectF(pr.x() + frac.x() * pr.width(),
+                      pr.y() + frac.y() * pr.height(),
+                      frac.width() * pr.width(),
+                      max(frac.height() * pr.height(), 26.0))
+        ed = QLineEdit()
+        ed.setText(shown)
+        ed.setPlaceholderText(f"{label} — on every slide (LaTeX allowed)")
+        ed.setAlignment({"date": Qt.AlignLeft, "footer": Qt.AlignHCenter,
+                         "header": Qt.AlignLeft}[slot])
+        ed.setStyleSheet("QLineEdit { background: #ffffff; color: #242424;"
+                         " border: 1px solid #C43E1C; }")
+        proxy = self.scene.addWidget(ed)
+        proxy.setGeometry(rect)
+        proxy.setZValue(1e6)
+        done = {"v": False}
+
+        def finish(commit: bool) -> None:
+            if done["v"]:
+                return
+            done["v"] = True
+            text = ed.text().strip()
+            QTimer.singleShot(0, lambda: self.scene.removeItem(proxy)
+                              if proxy.scene() is not None else None)
+            if not commit or text == shown.strip():
+                return
+            setattr(self.deck, attr, text)
+            self._sync_top_fields()
+            if slot == "header" and text and self.deck.plain_frames:
+                self.statusBar().showMessage(
+                    "The header shows with the theme's decorations on "
+                    "(Design ▸ Decorations)", 6000)
+            self._recompile_now()
+
+        class _Keys(QObject):
+            def eventFilter(self_, obj, ev):
+                if ev.type() == QEvent.KeyPress and ev.key() == Qt.Key_Escape:
+                    finish(False)
+                    return True
+                if ev.type() == QEvent.FocusOut:
+                    finish(True)
+                return False
+        keys = _Keys(ed)
+        ed.installEventFilter(keys)
+        ed.returnPressed.connect(lambda: finish(True))
+        self.view.setFocus()
+        proxy.setFocus()
+        ed.setFocus()
+        ed.selectAll()
+        self.statusBar().showMessage(
+            f"{label}: Enter to apply to every slide, Esc to cancel", 5000)
+
     def _header_footer_dialog(self):
         """PowerPoint's Header & Footer: date, slide number and footer on
         every slide (Apply to All), where PowerPoint places them."""
@@ -2388,6 +2651,8 @@ class SlideWindow(QMainWindow):
             self._recompile_now()
 
     def _refresh_latex(self):
+        if getattr(self, "_autosave_on", False) and self.path is not None:
+            self._autosave_timer.start()
         tex = serialize_deck(self.deck)
         if self._latex_overridden:
             # Manual-edit mode. Navigation and other incidental refreshes must
@@ -2496,6 +2761,9 @@ class SlideWindow(QMainWindow):
     def _update_title(self):
         name = self.path.name if self.path else "Untitled"
         self.setWindowTitle(f"KherveSlide {version_string()} — {name}")
+        if getattr(self, "_title_bar", None) is not None:
+            self._title_bar.set_name(self._deck_stem(self.path)
+                                     if self.path else "Presentation")
         if getattr(self, "_pdf_window", None) is not None:
             self._pdf_window.setWindowTitle(f"{self.windowTitle()} — PDF")
 
@@ -2591,6 +2859,7 @@ class SlideWindow(QMainWindow):
         self.console.setPlainText(self._clean_log(result.log))
         if result.ok and result.pdf_path:
             self.pdf_view.show_pdf(Path(result.pdf_path))
+            self._load_thumb_pdf(Path(result.pdf_path))
             if self._downloaded_this_run:
                 self._set_compile_status("Compiled ✓ · packages cached", "ok")
             else:
@@ -2598,6 +2867,54 @@ class SlideWindow(QMainWindow):
         else:
             self._set_compile_status("Compile failed ✗", "err")
             self.statusBar().showMessage("Compile failed — see Console tab")
+
+    def _load_thumb_pdf(self, path: Path) -> None:
+        """Keep the compiled PDF (read into memory, so the next compile can
+        overwrite the file) and redraw the slide thumbnails from it."""
+        try:
+            from PySide6.QtCore import QBuffer, QByteArray
+            from PySide6.QtPdf import QPdfDocument
+            data = path.read_bytes()
+        except (ImportError, OSError):
+            return
+        buf = QBuffer(self)
+        buf.setData(QByteArray(data))
+        buf.open(QBuffer.ReadOnly)
+        doc = QPdfDocument(self)
+        doc.load(buf)
+        old = self._thumb_pdf
+        self._thumb_pdf = (doc, buf)
+        if old is not None:
+            old[0].close()
+            old[0].deleteLater()
+            old[1].deleteLater()
+        self.nav.refresh_icons(self.deck)
+
+    def pdf_page_pixmap(self, index: int, width: int):
+        """Slide *index* as the compiled PDF shows it, *width* px wide, or
+        None when there is no PDF for the slides as they are now (none yet,
+        or slides added / removed since the last compile)."""
+        if self._thumb_pdf is None or getattr(self, "_master_mode", False):
+            return None
+        doc = self._thumb_pdf[0]
+        shown = sum(1 for sl in self.deck.slides if not sl.hidden)
+        if doc.pageCount() != shown or not (
+                0 <= index < len(self.deck.slides)) \
+                or self.deck.slides[index].hidden:
+            return None
+        page = self._pdf_page_of(index)
+        pt = doc.pagePointSize(page)
+        if pt.width() <= 0:
+            return None
+        from PySide6.QtCore import QSize
+        from .canvas import thumbnail_dpr
+        img = doc.render(page, QSize(width,
+                                     round(width * pt.height() / pt.width())))
+        if img.isNull():
+            return None
+        pm = QPixmap.fromImage(img)
+        pm.setDevicePixelRatio(thumbnail_dpr())
+        return pm
 
     def _on_worker_finished(self):
         # Runs after the thread's run() has returned, so it's safe to drop

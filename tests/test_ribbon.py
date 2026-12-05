@@ -109,3 +109,105 @@ def test_header_footer_dialog_round_trip(monkeypatch):
     dlg.chk_date.setChecked(True)
     dlg.ed_fixed.setText("Lyon 2026")
     assert dlg.values()["foot_left"] == "Lyon 2026"
+
+
+def test_footer_and_header_boxes_on_the_slide():
+    from kherveslide.canvas import furniture_slot
+    assert furniture_slot(0.1, 0.95)[0] == "date"
+    assert furniture_slot(0.5, 0.95)[0] == "footer"
+    assert furniture_slot(0.8, 0.95)[0] == "number"
+    assert furniture_slot(0.5, 0.02)[0] == "header"
+    assert furniture_slot(0.5, 0.5) is None
+
+
+def test_double_click_footer_edits_it_in_place(monkeypatch):
+    from PySide6.QtWidgets import QLineEdit
+    w = _window(monkeypatch)
+    from kherveslide.canvas import furniture_slot
+    slot, rect = furniture_slot(0.5, 0.95)
+    w.view.furnitureDoubleClicked.emit(slot, rect)
+    eds = [p.widget() for p in w.scene.items()
+           if hasattr(p, "widget") and isinstance(p.widget(), QLineEdit)]
+    assert len(eds) == 1
+    eds[0].setText("My talk")
+    eds[0].returnPressed.emit()
+    assert w.deck.foot_center == "My talk"
+    w._undo()
+    assert w.deck.foot_center == ""
+    w.close()
+
+
+def test_thumbnails_are_the_compiled_pdf(monkeypatch, tmp_path):
+    from PySide6.QtGui import QPageSize, QPainter, QPdfWriter
+    w = _window(monkeypatch)
+    n = len([s for s in w.deck.slides if not s.hidden])
+    pdf = tmp_path / "deck.pdf"
+    writer = QPdfWriter(str(pdf))
+    writer.setPageSize(QPageSize(QPageSize.A5))
+    p = QPainter(writer)
+    for i in range(n):
+        if i:
+            writer.newPage()
+        p.drawText(100, 100, f"page {i}")
+    p.end()
+    assert w.pdf_page_pixmap(0, 120) is None          # no PDF yet
+    w._load_thumb_pdf(pdf)
+    pm = w.pdf_page_pixmap(0, 120)
+    assert pm is not None and pm.width() == 120
+    w.deck.slides.append(type(w.deck.slides[0])())   # PDF now out of date
+    assert w.pdf_page_pixmap(0, 120) is None
+    w.close()
+
+
+def test_title_bar_and_icon_only_corner(monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QWidget
+    w = _window(monkeypatch)
+    w._apply_toolbar_style("powerpoint")
+    tb = w._title_bar
+    assert tb is not None and tb.share.text().startswith("Share")
+    tips = {b.toolTip() for b in tb.findChildren(QToolButton)}
+    for name in ("Home", "Undo", "Redo", "Comments"):
+        assert any(t.startswith(name) for t in tips), name
+    corner = w._ribbon.cornerWidget(Qt.TopRightCorner)
+    assert corner is not None and corner.objectName() == "RibbonCorner"
+    buttons = corner.findChildren(QToolButton)
+    # Visual / Code / Console, compile, auto, help: icons, no labels.
+    assert buttons and all(b.toolButtonStyle() == Qt.ToolButtonIconOnly
+                           for b in buttons)
+    acts = [b.defaultAction() for b in buttons]
+    for a in (w.act_page_visual, w.act_page_code, w.act_page_console,
+              w.act_force):
+        assert a in acts
+    assert isinstance(tb, QWidget)
+    w.close()
+
+
+def test_comments_post_delete_and_undo(monkeypatch):
+    w = _window(monkeypatch)
+    w._post_comment("Make the title shorter?")
+    assert [c.text for c in w.slide.comments] == ["Make the title shorter?"]
+    assert w.comments_pane.list.count() == 1
+    w._capture_state()
+    w._delete_comment(0)
+    assert w.slide.comments == []
+    assert w.comments_pane.list.count() == 0
+    w._capture_state()
+    w._undo()
+    assert [c.text for c in w.slide.comments] == ["Make the title shorter?"]
+    w.close()
+
+
+def test_autosave_writes_presentation_and_tex(monkeypatch, tmp_path):
+    w = _window(monkeypatch)
+    w.path = tmp_path / "talk.kslide"
+    w._autosave_on = False
+    w._autosave()
+    assert not w.path.exists()             # off: nothing written
+    w._autosave_on = True
+    w.deck.foot_center = "Autosaved"
+    w._autosave()
+    assert "Autosaved" in w.path.read_text(encoding="utf-8")
+    assert list(tmp_path.glob("*.tex"))
+    w._autosave_on = False
+    w.close()

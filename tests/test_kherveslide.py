@@ -3259,3 +3259,16 @@ def test_powerpoint_palette_matches_office():
     assert grid[1][0][1] == "#F2F2F2" and grid[1][1][1] == "#808080"
     assert [c for _n, c in STANDARD_COLORS][:2] == ["#C00000", "#FF0000"]
     assert shade("#000000", 0.5) == "#808080"
+
+
+def test_slide_comments_round_trip_and_stay_out_of_the_pdf():
+    from kherveslide.model import SlideComment
+    s = Slide(comments=[SlideComment("Check\nthis figure", "Gwil",
+                                     "2026-12-05T10:00:00")])
+    deck = Deck(slides=[s])
+    assert deck_from_json(deck_to_json(deck)) == deck
+    tex = serialize_deck(deck)
+    assert "% Comment (Gwil, 2026-12-05): Check this figure" in tex
+    # only as a LaTeX comment line
+    assert all(line.lstrip().startswith("%")
+               for line in tex.splitlines() if "Check this figure" in line)
