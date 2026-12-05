@@ -49,7 +49,11 @@ Prefix the commit subject with `v0.XX:` when it includes a version bump.
 - Object positioning uses `textpos` (`absolute,overlay`) bound to
   `\paperwidth`/`\paperheight` so the canvas matches the PDF.
 - Toolbar icons are drawn at runtime in `icons.py` with QPainter — do
-  not ship PNG/SVG files. `icons.py`, `themes.py`, `compiler.py`,
+  not ship PNG/SVG files. Ribbon icons are KherveTeX's Office (Fluent) set — grey
+  outlines, Office blue, one light fill, green "+" for new — ported as
+  the "Office (Fluent)" section; slide-only icons (New Slide, Arrange,
+  views…) follow the same style in the section after it. Never use a
+  text glyph as a ribbon icon. `icons.py`, `themes.py`, `compiler.py`,
   `style_manager.py`, `preview.py`, `latex_view.py` — and the builders
   `equation_editor.py`, `math_widget.py`, `mathbox.py`, `mathlayout.py`,
   `chemistry.py`, `chemfig.py`, `drawing_dialog.py`, `paint/`,

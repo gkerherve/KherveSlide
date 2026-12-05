@@ -1420,7 +1420,7 @@ class SlideWindow(QMainWindow):
         new_slide.setProperty(
             "ribbon_menu", self._fill_new_slide_menu(QMenu(self)))
         layout_btn = menu_action(
-            icons.view_overview(), "Layout",
+            icons.slide_layout(), "Layout",
             self._fill_layout_menu(
                 QMenu(self), lambda n: self._apply_layout(self.current, n)),
             self)
@@ -1444,9 +1444,9 @@ class SlideWindow(QMainWindow):
         # ---- Home ----
         home = rb.add_tab("Home")
         home.add_group("Clipboard", large=[paste], rows=[
-            [A("✂", "Cut", self._cut_selected)],
-            [A("⧉", "Copy", self._copy_selected)],
-            [A("⊕", "Duplicate", self._duplicate_selected)]], text=True)
+            [A(icons.cut, "Cut", self._cut_selected)],
+            [A(icons.copy, "Copy", self._copy_selected)],
+            [A(icons.duplicate, "Duplicate", self._duplicate_selected)]], text=True)
         home.add_group("Slides", large=[new_slide], rows=[
             [layout_btn],
             [A(icons.slide_remove, "Delete Slide", self._del_slide)],
@@ -1462,7 +1462,7 @@ class SlideWindow(QMainWindow):
                                          arrange_btn],
                        rows=[[box(self.type_combo)], [self.act_fill]])
         home.add_group("Editing", rows=[
-            [A("⌕", "Find", self._show_find)], [delete]], text=True)
+            [A(icons.find_icon, "Find", self._show_find)], [delete]], text=True)
         home.add_group("Designer", large=[designer])
 
         # ---- Insert ----
@@ -1490,8 +1490,8 @@ class SlideWindow(QMainWindow):
         drw = rb.add_tab("Draw")
         drw.add_group("Drawing Tools", large=[
             A(icons.drawing, "Draw", self._add_drawing)],
-            rows=[[A("╱", "Line", self._add_line)],
-                  [A("→", "Arrow", self._add_arrow)]], text=True)
+            rows=[[A(icons.line_tool, "Line", self._add_line)],
+                  [A(icons.arrow_tool, "Arrow", self._add_arrow)]], text=True)
         drw.add_group("Shapes", large=[shapes_btn, self.act_flowchart])
 
         # ---- Design ----
@@ -1506,10 +1506,10 @@ class SlideWindow(QMainWindow):
                         self._m_ctheme, self)],
             rows=[[self.act_deco]], text=True)
         des.add_group("Customise", large=[
-            A("▭", "Slide Size", self._page_setup),
-            A("◩", "Format Background", self._pick_slide_bg)],
-            rows=[[A("✕", "Clear Background", self._clear_slide_bg)],
-                  [A("T", "Frame Title", self._set_frame_title)]],
+            A(icons.page_size, "Slide Size", self._page_setup),
+            A(icons.format_background, "Format Background", self._pick_slide_bg)],
+            rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
+                  [A(icons.frame_title, "Frame Title", self._set_frame_title)]],
             text=True)
         des.add_group("Designer", large=[
             A(icons.theme_palette, "Design Ideas", self._open_theme_wizard),
@@ -1608,13 +1608,13 @@ class SlideWindow(QMainWindow):
               self._table_design_dialog)])
         tl = rb.add_contextual_tab("Layout", "table")
         tl.add_group("Rows & Columns", large=[
-            A("⊞", "Insert Below", lambda: self._table_op("add_row")),
-            A("⊞", "Insert Right", lambda: self._table_op("add_col"))])
+            A(icons.table_row_below, "Insert Below", lambda: self._table_op("add_row")),
+            A(icons.table_col_right, "Insert Right", lambda: self._table_op("add_col"))])
         tl.add_group("Delete", large=[
-            A("⊟", "Delete Rows", lambda: self._table_op("del_row")),
-            A("⊟", "Delete Columns", lambda: self._table_op("del_col"))])
+            A(icons.table_delete_row, "Delete Rows", lambda: self._table_op("del_row")),
+            A(icons.table_delete_col, "Delete Columns", lambda: self._table_op("del_col"))])
         tl.add_group("Table", large=[
-            A("T", "Caption", lambda: self._table_op("caption")),
+            A(icons.caption, "Caption", lambda: self._table_op("caption")),
             A(icons.table, "Properties", self._table_props_dialog)])
 
         rev.add_group("Comments", large=[
