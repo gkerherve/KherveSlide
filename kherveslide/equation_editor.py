@@ -3,7 +3,7 @@ live-preview template editors for mhchem chemistry and chemfig.
 
 Kept out of ``mainwindow`` so ``editor`` can open these dialogs when the
 user double-clicks a rendered equation without importing the main window
-(which imports ``editor``). Mirrors KherveSlide's ``equation_editor``.
+(which imports ``editor``). Mirrors kSlide's ``equation_editor``.
 """
 from __future__ import annotations
 

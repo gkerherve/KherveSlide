@@ -1,6 +1,6 @@
 """Startup splash screen, painted with QPainter at runtime (no image file,
 crisp at any DPI, carries the live version) — the same picture-plus-progress
-splash as KherveTeX and KherveSheet, in KherveSlide's orange."""
+splash as KherveTeX and KherveSheet, in kSlide's orange."""
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -112,7 +112,7 @@ def splash_pixmap(dpr: float = 1.0) -> QPixmap:
     title.setBold(True)
     p.setFont(title)
     p.drawText(QRectF(40, 170, 330, 54), Qt.AlignLeft | Qt.AlignVCenter,
-               "KherveSlide")
+               "kSlide")
     sub = QFont()
     sub.setPointSizeF(12.5)
     p.setFont(sub)

@@ -6,13 +6,13 @@ paragraph, the shape's list style, then (for placeholders) the layout and
 master placeholders and the master's title/body style, else the
 presentation's default text style. Colours are often theme colours
 ("accent1", "tx1") with luminance modifiers. This module walks that
-chain and lays a text frame out into KherveSlide text boxes.
+chain and lays a text frame out into kSlide text boxes.
 
 A text frame becomes one or more stacked :class:`SlideText` boxes: a new
 box starts where the font size or alignment changes, or after blank
 paragraphs — each placed where PowerPoint puts it (line spacing, space
 before/after, insets, vertical anchor, autofit shrink), since one
-KherveSlide box has a single size, alignment and fixed leading.
+kSlide box has a single size, alignment and fixed leading.
 """
 from __future__ import annotations
 
@@ -470,7 +470,7 @@ def _dominant_color(paras: list[Para]) -> str:
 
 def text_boxes(shape, prs, theme: Theme, rect_emu, slide_w: int,
                slide_h: int) -> list[SlideText]:
-    """Lay a shape's text frame out as stacked KherveSlide text boxes.
+    """Lay a shape's text frame out as stacked kSlide text boxes.
     *rect_emu* is the shape's (x, y, w, h) on the slide in EMU."""
     txb = shape._element.find(f".//{P}txBody")
     if txb is None:

@@ -1,4 +1,4 @@
-"""KherveSlide main window — a dedicated WYSIWYG slide designer.
+"""kSlide main window — a dedicated WYSIWYG slide designer.
 
 Editing happens directly on the objects, PowerPoint-style: double-click a
 text box to type into it in place, double-click a picture to swap the
@@ -237,7 +237,7 @@ class _InlineEditor(QTextEdit):
     spellcheck_enabled = True
 
     # Clipboard tag carrying a selection's LaTeX source, so copy/paste between
-    # KherveSlide text boxes preserves bullets, bold/italic and maths (native
+    # kSlide text boxes preserves bullets, bold/italic and maths (native
     # rich paste would also drag foreign fonts/colours in).
     _TEXT_MIME = "application/x-kherveslide-text"
 
@@ -302,7 +302,7 @@ class _InlineEditor(QTextEdit):
 
     def copy(self):
         # Put the selection's LaTeX on the clipboard (plus plain text for other
-        # apps) so a paste into another KherveSlide box restores its formatting
+        # apps) so a paste into another kSlide box restores its formatting
         # exactly. (PySide doesn't reliably call createMimeDataFromSelection,
         # so we build the clipboard here.)
         latex = self._selection_latex()
@@ -321,7 +321,7 @@ class _InlineEditor(QTextEdit):
             self.setTextCursor(cur)
 
     def insertFromMimeData(self, source):
-        # Content copied from another KherveSlide box carries its LaTeX source
+        # Content copied from another kSlide box carries its LaTeX source
         # — paste it back with bullets / bold / italic / maths preserved.
         # Foreign content still pastes as PLAIN text so its font / size /
         # colour don't override the box (it adopts the box's own font).
@@ -1064,7 +1064,7 @@ class SlideWindow(QMainWindow):
         self.updater = Updater(self)
         self.updater.add_menu_actions(m_help)
         m_help.addSeparator()
-        m_help.addAction("&About KherveSlide", self._about)
+        m_help.addAction("&About kSlide", self._about)
 
     # ---------------- toolbars ----------------
     def _build_toolbar(self):
@@ -1589,7 +1589,7 @@ class SlideWindow(QMainWindow):
         hlp = rb.add_tab("Help")
         hlp.add_group("Help", large=[
             help_, A(icons.welcome_icon, "Welcome", self.show_welcome)])
-        hlp.add_group("KherveSlide", large=[
+        hlp.add_group("kSlide", large=[
             A(icons.about_icon, "About", self._about)])
 
         # PowerPoint's contextual tabs: shown only while one is selected.
@@ -2801,7 +2801,7 @@ class SlideWindow(QMainWindow):
 
     def _update_title(self):
         name = self.path.name if self.path else "Untitled"
-        self.setWindowTitle(f"KherveSlide {version_string()} — {name}")
+        self.setWindowTitle(f"kSlide {version_string()} — {name}")
         if getattr(self, "_title_bar", None) is not None:
             self._title_bar.set_name(self._deck_stem(self.path)
                                      if self.path else "Presentation")
@@ -2976,7 +2976,7 @@ class SlideWindow(QMainWindow):
         compiling is fast and works offline — done by default, once."""
         settings = QSettings("kherveDOC", "KherveSlide")
         # v2 key: the v1 download used a generic bundle that missed beamer
-        # themes/textpos/tikz, so re-warm with the KherveSlide-specific set.
+        # themes/textpos/tikz, so re-warm with the kSlide-specific set.
         if settings.value("offline_packages_v2", False, type=bool):
             return
         if not tectonic_available():
@@ -3015,7 +3015,7 @@ class SlideWindow(QMainWindow):
                 QMessageBox.information(
                     self, "Offline LaTeX packages",
                     "All LaTeX packages have been downloaded.\n\n"
-                    "KherveSlide can now compile to PDF fully offline.")
+                    "kSlide can now compile to PDF fully offline.")
         else:
             self.console.appendPlainText(
                 "✗ Package download failed — check your internet connection "
@@ -3085,10 +3085,10 @@ class SlideWindow(QMainWindow):
             QApplication.restoreOverrideCursor()
         if st["path"] is None:
             rows = [("Engine", "<b style='color:#b91c1c'>tectonic not found"
-                     "</b> — reinstall KherveSlide, or install tectonic and "
+                     "</b> — reinstall kSlide, or install tectonic and "
                      "put it on the PATH.")]
         else:
-            where = ("bundled with KherveSlide" if st["bundled"]
+            where = ("bundled with kSlide" if st["bundled"]
                      else st["path"])
             ok = ("<b style='color:#15803d'>Yes</b> — slides compile "
                   "without internet") if st["offline"] else (
@@ -5407,7 +5407,7 @@ class SlideWindow(QMainWindow):
         if not self.has_unsaved_changes():
             return True
         ans = QMessageBox.question(
-            self, "KherveSlide",
+            self, "kSlide",
             f"Save the presentation before {doing}?",
             QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
             QMessageBox.Save)
@@ -5974,7 +5974,7 @@ class SlideWindow(QMainWindow):
         self._reset_history()
 
     def _new_window(self):
-        """Open a second, independent KherveSlide window (e.g. to work on
+        """Open a second, independent kSlide window (e.g. to work on
         another presentation, or copy objects between decks)."""
         win = SlideWindow(dark=self._dark, theme=self._theme)
         # Hold a reference so the new window isn't garbage-collected, and
@@ -5992,7 +5992,7 @@ class SlideWindow(QMainWindow):
     def _save_deck_as(self):
         path, _ = QFileDialog.getSaveFileName(
             self, "Save presentation as", "",
-            "KherveSlide presentation (*.kslide)")
+            "kSlide presentation (*.kslide)")
         if not path:
             return
         p = Path(path)
@@ -6053,7 +6053,7 @@ class SlideWindow(QMainWindow):
     def _open_deck(self):
         path, _ = QFileDialog.getOpenFileName(
             self, "Open presentation", "",
-            "KherveSlide presentation (*.kslide *.kslide.json *.json)")
+            "kSlide presentation (*.kslide *.kslide.json *.json)")
         if path:
             self.open_path(path)
 
@@ -6270,7 +6270,7 @@ class SlideWindow(QMainWindow):
         if self.path is None:
             QMessageBox.information(
                 self, "Connect to cloud",
-                "You need to save this presentation first so KherveSlide "
+                "You need to save this presentation first so kSlide "
                 "knows where to create the connection.\n\n"
                 "Use File → Save (Ctrl+S), then try again.")
             return
@@ -6294,7 +6294,7 @@ class SlideWindow(QMainWindow):
         if not git_backend.history_detailed(self.path.parent, limit=1):
             QMessageBox.information(
                 self, "Version history",
-                "No snapshots yet. Every time you save, KherveSlide "
+                "No snapshots yet. Every time you save, kSlide "
                 "automatically creates a snapshot.\n\n"
                 "Save your presentation and come back here to see its "
                 "history.")

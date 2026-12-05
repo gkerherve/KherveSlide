@@ -100,7 +100,7 @@ def _signature(repo: "pygit2.Repository | None" = None) -> "pygit2.Signature":
         except (KeyError, pygit2.GitError):
             pass
     return pygit2.Signature(
-        "KherveSlide", "kherveslide@local", int(datetime.now().timestamp()), 0)
+        "kSlide", "kherveslide@local", int(datetime.now().timestamp()), 0)
 
 
 def commit_all(repo_dir: Path, message: str | None = None,
@@ -281,7 +281,7 @@ def pull(repo_dir: Path, remote_name: str = "origin") -> tuple[bool, str]:
         return True, "Already up to date."
     if not (merge_analysis & pygit2.GIT_MERGE_ANALYSIS_FASTFORWARD):
         return False, (
-            "Local branch has diverged from the remote — KherveSlide only "
+            "Local branch has diverged from the remote — kSlide only "
             "fast-forwards. Resolve the merge from a terminal."
         )
     # Count incoming commits for a nicer status message. `.hide()`

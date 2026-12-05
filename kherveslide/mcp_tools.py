@@ -1,4 +1,4 @@
-"""The tools KherveSlide exposes to Claude (or any MCP client).
+"""The tools kSlide exposes to Claude (or any MCP client).
 
 `TOOLS` is the schema table the stdio server advertises; `ToolExecutor`
 runs one tool against a live `SlideWindow` on the GUI thread (the bridge

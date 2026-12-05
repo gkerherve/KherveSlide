@@ -31,7 +31,7 @@ def parse_headings(md: str) -> list[tuple[int, str, int]]:
 class HelpDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("KherveSlide — User Guide")
+        self.setWindowTitle("kSlide — User Guide")
         if parent is not None:
             self.setWindowIcon(parent.windowIcon())
         self.setModal(False)

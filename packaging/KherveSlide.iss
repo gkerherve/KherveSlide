@@ -25,21 +25,24 @@
 #endif
 
 #define AppName "KherveSlide"
+; What people see (Start menu, desktop, Apps & features): the app is
+; called kSlide. AppName above still names the folder and the files.
+#define AppTitle "kSlide"
 #define AppPublisher "Gwilherm Kerherve"
 #define AppURL "https://khervetools.com/tools/kherveslide"
 #define AppExe "KherveSlide.exe"
 
 [Setup]
 AppId={{643764D3-CC8F-45F9-9795-F7115B35E167}
-AppName={#AppName}
+AppName={#AppTitle}
 AppVersion={#APP_VERSION}
-AppVerName={#AppName} {#APP_VERSION}
+AppVerName={#AppTitle} {#APP_VERSION}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 VersionInfoVersion={#APP_VERSION}
 DefaultDirName={localappdata}\Programs\{#AppName}
-DefaultGroupName={#AppName}
+DefaultGroupName={#AppTitle}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -62,26 +65,29 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 ; not leave the old _internal tree beside the new one. It is all build
 ; output; nothing the user made lives under {app}.
 Type: filesandordirs; Name: "{app}\_internal"
+; The app used to be called KherveSlide: drop the old-named shortcuts.
+Type: filesandordirs; Name: "{userprograms}\KherveSlide"
+Type: files; Name: "{autodesktop}\KherveSlide.lnk"
 
 [Files]
 Source: "{#SRC_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{group}\{#AppTitle}"; Filename: "{app}\{#AppExe}"
+Name: "{group}\Uninstall {#AppTitle}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#AppTitle}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
 ; Per-user (HKCU) to match the per-user install.
 Root: HKCU; Subkey: "Software\Classes\.kslide"; ValueType: string; ValueName: ""; ValueData: "KherveSlide.Presentation"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\KherveSlide.Presentation"; ValueType: string; ValueName: ""; ValueData: "KherveSlide presentation"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\KherveSlide.Presentation"; ValueType: string; ValueName: ""; ValueData: "kSlide presentation"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\KherveSlide.Presentation\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\KherveSlide.Presentation\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 ; "Open with" for PowerPoint files: offered, not owned.
-Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppTitle}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".kslide"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".pptx"; ValueData: ""
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Launch {#AppTitle}"; Flags: nowait postinstall skipifsilent

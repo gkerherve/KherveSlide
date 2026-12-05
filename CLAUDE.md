@@ -1,6 +1,11 @@
 # CLAUDE.md — working conventions for KherveSlide
 
-Project: KherveSlide — a dedicated WYSIWYG slide designer. You drag,
+Project: KherveSlide — a dedicated WYSIWYG slide designer. **The app is
+called kSlide everywhere people see it** (window title, Welcome, About,
+splash, menus, messages, MCP texts, installer shortcuts, Dock/bundle
+name); "KherveSlide" stays only in identifiers — the repo and updater,
+QSettings keys, the per-user runtime folder, the `kherveslide` package and
+the build / download file names the website links to. You drag,
 resize and stack text/picture boxes freely on a slide; it produces
 beamer LaTeX and compiles to PDF with tectonic. Sister project to
 KherveTeX (kherveDOC); shares its look and engine but is its own app.

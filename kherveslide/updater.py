@@ -1,6 +1,6 @@
 """Automatic updates from the GitHub repository.
 
-KherveSlide runs from a source checkout (``KherveSlide.py`` or
+kSlide runs from a source checkout (``KherveSlide.py`` or
 ``python -m kherveslide``), so an update is the newest commits of the
 branch you are on. A few seconds after start-up — and every half hour
 while it stays open — the app fetches ``origin`` in the background. If the
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, \
 
 from . import __version__
 
-APP_NAME = "KherveSlide"
+APP_NAME = "kSlide"
 REPO = "gkerherve/KherveSlide"
 RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
@@ -291,7 +291,7 @@ class Updater(QObject):
         act = menu.addAction("Update &automatically")
         act.setCheckable(True)
         act.setChecked(auto_enabled())
-        act.setStatusTip("Look for a newer KherveSlide on GitHub in the "
+        act.setStatusTip("Look for a newer kSlide on GitHub in the "
                          "background and install it when it is safe to")
         act.toggled.connect(
             lambda on: QSettings(*SETTINGS).setValue(KEY_AUTO, bool(on)))

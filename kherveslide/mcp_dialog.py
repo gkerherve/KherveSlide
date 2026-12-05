@@ -1,4 +1,4 @@
-# KherveSlide — MCP server dialog
+# kSlide — MCP server dialog
 # Copyright (C) 2024-2026  Gwilherm Kerherve
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -10,7 +10,7 @@ Code and their relatives up to it.
 Nothing here says "MCP" unless the user has to type it somewhere: the
 protocol is our problem, not theirs.  What a person needs to know is
 which application to connect, that it must be restarted afterwards, and
-that they then say "KherveSlide" in the chat -- that last step is
+that they then say "kSlide" in the chat -- that last step is
 invisible, and skipping it makes a correctly connected assistant look
 broken.
 
@@ -115,7 +115,7 @@ class McpServerDialog(QDialog):
         host_box = QGroupBox("Connect an application")
         host_lay = QVBoxLayout(host_box)
         host_lay.addWidget(QLabel(
-            "Pick yours and press Connect — KherveSlide writes "
+            "Pick yours and press Connect — kSlide writes "
             "itself into that application's own settings, so there is "
             "no config file to edit by hand."))
         self._hosts = QListWidget()
@@ -131,7 +131,7 @@ class McpServerDialog(QDialog):
         hrow.addWidget(self._disconnect_btn)
         other = QPushButton("Other application\u2026")
         other.setToolTip(
-            "Pick any MCP client's JSON config file and add KherveSlide "
+            "Pick any MCP client's JSON config file and add kSlide "
             "to it.")
         other.clicked.connect(self._on_other_host)
         hrow.addWidget(other)
@@ -165,14 +165,14 @@ class McpServerDialog(QDialog):
         lay.addWidget(self._snippet)
 
         hint = QLabel(
-            "<b>Then say &quot;KherveSlide&quot; in the chat.</b> Claude "
+            "<b>Then say &quot;kSlide&quot; in the chat.</b> Claude "
             "only reaches for this presentation when you point it here "
-            "&mdash; <i>&quot;in KherveSlide, make an Imperial-style theme "
+            "&mdash; <i>&quot;in kSlide, make an Imperial-style theme "
             "with my logo and add a results slide&quot;</i>. After that "
             "it carries "
             "on in the open presentation.<br><br>"
             "Restart the application after connecting &mdash; it reads "
-            "its tool list once at startup &mdash; and leave KherveSlide "
+            "its tool list once at startup &mdash; and leave kSlide "
             "running with the box above ticked.")
         hint.setWordWrap(True)
         lay.addWidget(hint)
@@ -314,7 +314,7 @@ class McpServerDialog(QDialog):
                 "error", f"Could not configure {host}."))
             self._refresh_hosts()
             return
-        lines = [f"{host}: KherveSlide {result.get('action', 'updated')}.",
+        lines = [f"{host}: kSlide {result.get('action', 'updated')}.",
                  f"File: {result.get('path', '')}"]
         if result.get("backup"):
             lines.append(f"Previous version saved as "
@@ -326,8 +326,8 @@ class McpServerDialog(QDialog):
             # assistant sits there doing nothing until a chat names
             # this application.
             lines.append(
-                f"\nThen mention KherveSlide in your chat with {host} "
-                f"— say {DQ}in KherveSlide, proofread section 2{DQ} — "
+                f"\nThen mention kSlide in your chat with {host} "
+                f"— say {DQ}in kSlide, proofread section 2{DQ} — "
                 f"and it will work in the open presentation.")
         QMessageBox.information(self, "Connect to Claude",
                                 "\n".join(lines))
@@ -337,7 +337,7 @@ class McpServerDialog(QDialog):
         QMessageBox.information(
             self, "Connect to Claude",
             "Tick 'Let assistants connect to this presentation' first — "
-            "the entry is only useful while KherveSlide is listening.")
+            "the entry is only useful while kSlide is listening.")
 
     def _on_connect(self):
         host = self._selected_host()
@@ -349,7 +349,7 @@ class McpServerDialog(QDialog):
         self._report(host.connect())
 
     def _on_other_host(self):
-        """Add KherveSlide to a config file the user points us at.
+        """Add kSlide to a config file the user points us at.
 
         The named entries cannot cover every MCP client, and guessing a
         path wrongly is worse than asking.
@@ -385,7 +385,7 @@ class McpServerDialog(QDialog):
             return
         if QMessageBox.question(
                 self, "Connect to Claude",
-                f"Remove KherveSlide from {host.label}'s configuration?\n"
+                f"Remove kSlide from {host.label}'s configuration?\n"
                 "Other servers are left untouched.",
                 QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
             return

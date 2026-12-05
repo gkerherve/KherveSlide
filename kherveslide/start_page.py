@@ -122,7 +122,7 @@ class StartPage(QWidget):
         head.addWidget(logo)
         titles = QVBoxLayout()
         titles.setSpacing(0)
-        t = QLabel("KherveSlide")
+        t = QLabel("kSlide")
         f = QFont()
         f.setPointSizeF(24)
         f.setBold(True)
@@ -134,7 +134,7 @@ class StartPage(QWidget):
         sub.setStyleSheet("color:#666666;")
         titles.addWidget(sub)
         head.addLayout(titles, 1)
-        self.show_at_start = QCheckBox("Show this page when KherveSlide "
+        self.show_at_start = QCheckBox("Show this page when kSlide "
                                        "starts")
         self.show_at_start.setStyleSheet("color:#444444;")
         self.show_at_start.toggled.connect(self.showAtStartChanged)

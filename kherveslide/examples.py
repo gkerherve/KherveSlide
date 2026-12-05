@@ -1,4 +1,4 @@
-"""Example presentations — what KherveSlide can do, slide by slide.
+"""Example presentations — what kSlide can do, slide by slide.
 
 Templates ▸ Example presentations (and the Welcome page) open one of
 these as a new, untitled presentation. Each is a complete, realistic deck
@@ -501,7 +501,7 @@ def maths_seminar(assets: Path) -> Deck:
 def diagrams(assets: Path) -> Deck:
     purple, pink = "#500778", "#AC145A"
     s = [_title_slide("Diagrams with shapes", "Flowcharts, Venn diagrams, "
-                      "processes and comparisons", "KherveSlide examples",
+                      "processes and comparisons", "kSlide examples",
                       purple)]
     fc = [
         _shape("ellipse", 0.06, 0.4, 0.14, 0.16, purple),
@@ -555,7 +555,7 @@ def diagrams(assets: Path) -> Deck:
                    align="center", color=pink))
     s.append(Slide(title="A cycle as a process", objects=proc))
     s.append(Slide(title="Comparison", objects=[
-        _table([["", "KherveSlide", "Word", "Whiteboard"],
+        _table([["", "kSlide", "Word", "Whiteboard"],
                          ["Equations", "native", "add-in", "by hand"],
                          ["Reuse a theme", "yes", "partly", "no"],
                          ["Version control", "git", "no", "photo"],
@@ -565,7 +565,7 @@ def diagrams(assets: Path) -> Deck:
         _t("Tip: right-click a table to restyle it.", 0.06, 0.74, 0.88,
            0.06, 13, italic=True, align="center", color="#666666"),
     ]))
-    deck = Deck(title="Diagrams with shapes", author="KherveSlide",
+    deck = Deck(title="Diagrams with shapes", author="kSlide",
                 aspect="169", slides=s)
     return _themed(deck, _kit("UCL-style purple", footer_style="line"))
 
@@ -599,7 +599,7 @@ def lightning_talk(assets: Path) -> Deck:
     s.append(Slide(objects=[
         _t("Thank you", 0.1, 0.36, 0.8, 0.16, 40, align="center",
            bold=True, color=gold),
-        _t("slides made with KherveSlide", 0.1, 0.56, 0.8, 0.08, 15,
+        _t("slides made with kSlide", 0.1, 0.56, 0.8, 0.08, 15,
            align="center", color="#AAB4C8"),
     ]))
     deck = Deck(title="Five minutes on growth", author="@startup",
@@ -909,7 +909,7 @@ def materials_talk(assets: Path) -> Deck:
                   "change", "XPS quantifies it; XRD and UV–Vis confirm",
                   "Next: photocatalysis against vacancy density"),
            0.08, 0.52, 0.84, 0.32, 16),
-        _t("Spectra fitted in KherveFitting  ·  slides in KherveSlide",
+        _t("Spectra fitted in KherveFitting  ·  slides in kSlide",
            0.1, 0.86, 0.8, 0.05, 10, align="center", color="#777777"),
     ]))
     deck = Deck(title="Oxygen vacancies in TiO2 thin films",
@@ -978,7 +978,7 @@ _SUITE = [
     ("khervefitting", "KherveFitting", "XPS peak fitting", "#C8102E"),
     ("khervecad", "KherveCAD", "Vibe design in 3D", "#2E6B30"),
     ("khervemol", "KherveMol", "Molecules and crystals", "#00787A"),
-    ("kherveslide", "KherveSlide", "Slides that compile", "#5B2C83"),
+    ("kherveslide", "kSlide", "Slides that compile", "#5B2C83"),
 ]
 
 
@@ -1055,8 +1055,8 @@ def kherve_suite(assets: Path) -> Deck:
                       ["mol_tbg", "mol_srtio3", "mol_c60", "mol_mos2"],
                       ["Twisted bilayer graphene", "Perovskite SrTiO$_3$",
                        "Fullerene C$_{60}$", "MoS$_2$ surface"]))
-    # KherveSlide
-    s.append(_feature("KherveSlide — this presentation", "slide_editor", [
+    # kSlide
+    s.append(_feature("kSlide — this presentation", "slide_editor", [
         "Drag, resize and stack boxes freely",
         "Produces beamer LaTeX, compiled by tectonic",
         "Equations, chemistry, tables, shapes",
@@ -1139,7 +1139,7 @@ def fitting_tutorial(assets: Path) -> Deck:
         _caption("The results grid: position, FWHM, area and atomic \\%",
                  0.04, 0.43, 0.92),
         _t(_items("Export to Excel or KherveSheet",
-                  "Copy the plot straight into KherveTeX or KherveSlide",
+                  "Copy the plot straight into KherveTeX or kSlide",
                   "Monte Carlo uncertainties per parameter"),
            0.15, 0.53, 0.7, 0.3, 15),
     ]))
@@ -1231,7 +1231,7 @@ EXAMPLES = [
     ("Materials science talk", "TiO2 films: workflow, XRD, XPS fit, "
      "Tauc plot, Scherrer equation and conclusions", materials_talk),
     ("The Kherve tools", "KherveTeX, KherveFitting, KherveCAD, KherveMol "
-     "and KherveSlide — screenshots, features and a workflow", kherve_suite),
+     "and kSlide — screenshots, features and a workflow", kherve_suite),
     ("XPS fitting tutorial", "KherveFitting training with screenshots: "
      "calibration, backgrounds, doublets, results, maps and PCA", fitting_tutorial),
     ("Molecule to model", "KherveMol and KherveCAD: molecules, crystals, "

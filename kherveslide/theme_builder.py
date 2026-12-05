@@ -388,9 +388,9 @@ class ThemeBuilderDialog(QDialog):
         QMessageBox.information(
             self, "Theme exported",
             f"Saved {Path(path).name}.\n\nDrop it next to any .tex file and "
-            f"load it with \\usetheme{{{theme_name}}} — in KherveSlide, "
+            f"load it with \\usetheme{{{theme_name}}} — in kSlide, "
             "Overleaf or any LaTeX editor. (The master-slide drawings stay "
-            "in KherveSlide; only the theme styling is exported.)")
+            "in kSlide; only the theme styling is exported.)")
 
     def _import_sty(self):
         paths, _ = QFileDialog.getOpenFileNames(

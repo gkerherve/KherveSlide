@@ -1,4 +1,4 @@
-"""Bring a university (or any) slide template into KherveSlide.
+"""Bring a university (or any) slide template into kSlide.
 
 Three ways in, matching what institutions actually hand out:
 

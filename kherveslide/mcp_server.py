@@ -1,8 +1,8 @@
-"""MCP (Model Context Protocol) stdio server for KherveSlide.
+"""MCP (Model Context Protocol) stdio server for kSlide.
 
-The client-facing half of KherveSlide's MCP support. It speaks JSON-RPC
+The client-facing half of kSlide's MCP support. It speaks JSON-RPC
 2.0 over stdin/stdout — the transport Claude Desktop and Claude Code
-launch — and forwards each ``tools/call`` to a running KherveSlide window
+launch — and forwards each ``tools/call`` to a running kSlide window
 over a loopback socket (see ``mcp_bridge.py``).
 
 Document tools touch live Qt widgets, so they must run inside the
@@ -42,7 +42,7 @@ _CALL_TIMEOUT = 330.0     # a first compile can download packages
 # ── Endpoint discovery ─────────────────────────────────────────────
 
 def state_dir() -> str:
-    """Directory holding KherveSlide's per-user runtime state.
+    """Directory holding kSlide's per-user runtime state.
 
     Kept free of Qt so both halves of the MCP stack agree on the path
     without the stdio server having to import PySide6.
@@ -77,10 +77,10 @@ def read_endpoint(path: Optional[str] = None) -> Optional[dict]:
 
 
 _NOT_RUNNING = (
-    "KherveSlide is not reachable.\n\n"
-    "The MCP server drives a live KherveSlide window, so the "
+    "kSlide is not reachable.\n\n"
+    "The MCP server drives a live kSlide window, so the "
     "application must be running with its bridge enabled:\n"
-    "  1. Start KherveSlide.\n"
+    "  1. Start kSlide.\n"
     "  2. Enable AI ▸ Connect to Claude.\n"
     "Then retry — no need to restart this MCP connection."
 )
@@ -94,7 +94,7 @@ class BridgeError(RuntimeError):
 #: prompt, so anything a model must know before touching someone's
 #: open document has to travel with the connection.
 _INSTRUCTIONS = """\
-These tools drive a LIVE KherveSlide window — a PowerPoint-style slide \
+These tools drive a LIVE kSlide window — a PowerPoint-style slide \
 designer whose presentation is compiled to PDF with LaTeX beamer. \
 Everything you do lands in the presentation the user has open in front \
 of them, immediately.
@@ -135,7 +135,7 @@ class BridgeClient:
     """Line-delimited JSON client for the in-app bridge.
 
     Connects lazily and reconnects on demand so that the MCP host may
-    start this process before (or after) KherveSlide itself, and so a
+    start this process before (or after) kSlide itself, and so a
     restart of the application does not require a restart of the host.
     """
 
@@ -182,7 +182,7 @@ class BridgeClient:
             chunk = self._sock.recv(65536)
             if not chunk:
                 raise BridgeError(
-                    "KherveSlide closed the connection mid-request. "
+                    "kSlide closed the connection mid-request. "
                     "The application may have quit.")
             self._buf += chunk
         line, _, self._buf = self._buf.partition(b"\n")
@@ -219,7 +219,7 @@ class BridgeClient:
                 reply = json.loads(line.decode("utf-8"))
             except Exception:
                 self.close()
-                raise BridgeError("Malformed reply from KherveSlide.")
+                raise BridgeError("Malformed reply from kSlide.")
             if reply.get("error"):
                 raise BridgeError(str(reply["error"]))
             return reply.get("result")
@@ -310,7 +310,7 @@ class McpServer:
             },
             "serverInfo": {
                 "name": SERVER_NAME,
-                "title": "KherveSlide",
+                "title": "kSlide",
                 "version": app_version,
             },
             "instructions": _INSTRUCTIONS,

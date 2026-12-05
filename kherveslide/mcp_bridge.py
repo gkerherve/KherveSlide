@@ -1,4 +1,4 @@
-"""In-app half of KherveSlide's MCP support.
+"""In-app half of kSlide's MCP support.
 
 ``McpBridge`` listens on a loopback TCP port and answers newline-
 delimited JSON requests by running the tools in ``mcp_tools.py``
@@ -245,7 +245,7 @@ class McpBridge(QObject):
     def _status(self) -> dict:
         path = self._mw.path
         return {
-            "app": "KherveSlide",
+            "app": "kSlide",
             "version": __version__,
             "pid": os.getpid(),
             "access": self._access,
@@ -278,7 +278,7 @@ class McpBridge(QObject):
         # interleaving on one document would corrupt both.
         if self._busy:
             self._record(str(name), "busy")
-            return {"error": "KherveSlide is still running the previous "
+            return {"error": "kSlide is still running the previous "
                              "tool call. Retry when it finishes."}
         if self._executor is None:
             self._executor = ToolExecutor(self._mw)

@@ -1,8 +1,8 @@
-# KherveSlide — MCP host configuration
+# kSlide — MCP host configuration
 # Copyright (C) 2024-2026  Gwilherm Kerherve
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Write KherveSlide's entry into an MCP host's own config file.
+"""Write kSlide's entry into an MCP host's own config file.
 
 Hand-editing ``claude_desktop_config.json`` is the step that stops
 people using the bridge at all, and the installed application already
@@ -141,7 +141,7 @@ class Host:
         return os.path.exists(p) or os.path.isdir(os.path.dirname(p))
 
     def connected(self) -> bool:
-        """Is KherveSlide already in this host's config?"""
+        """Is kSlide already in this host's config?"""
         doc = self._read()
         if doc is None:
             return False
@@ -200,7 +200,7 @@ class Host:
 
     # ── Mutation ────────────────────────────────────────────────
     def connect(self) -> dict:
-        """Add or refresh KherveSlide's entry.  Returns a report."""
+        """Add or refresh kSlide's entry.  Returns a report."""
         if self.manual:
             return {"ok": False, "manual": True, "host": self.label,
                     "error": (f"{self.label} keeps comments in its "
@@ -236,7 +236,7 @@ class Host:
                 else "added", "restart": True}
 
     def disconnect(self) -> dict:
-        """Remove KherveSlide's entry, leaving every other one alone."""
+        """Remove kSlide's entry, leaving every other one alone."""
         if self.cli:
             return self._disconnect_via_cli()
         p = self.path()
@@ -354,7 +354,7 @@ HOSTS = [
         "darwin": "~/.config/zed/settings.json",
         "win": "%APPDATA%/Zed/settings.json",
         "linux": "~/.config/zed/settings.json",
-    }, note="Zed's settings file allows comments, so KherveSlide will "
+    }, note="Zed's settings file allows comments, so kSlide will "
             "not rewrite it. Copy the snippet in by hand.",
        manual=True),
 ]

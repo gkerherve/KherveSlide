@@ -33,7 +33,7 @@ from pathlib import Path
 
 MODE_EDITABLE, MODE_EXACT = "editable", "exact"
 
-#: KherveSlide's theme typefaces (serializer.FONT_FAMILIES keys) → the
+#: kSlide's theme typefaces (serializer.FONT_FAMILIES keys) → the
 #: font PowerPoint uses for them.
 PPT_FONTS = {"helvetica": "Arial", "fira": "Fira Sans",
              "sourcesans": "Source Sans Pro", "lato": "Lato",

@@ -1,4 +1,4 @@
-"""Import Microsoft PowerPoint (.pptx) decks into the KherveSlide model.
+"""Import Microsoft PowerPoint (.pptx) decks into the kSlide model.
 
 PowerPoint positions every shape absolutely, which maps cleanly onto our
 free-positioned (unlocked) objects: each shape's EMU geometry becomes a

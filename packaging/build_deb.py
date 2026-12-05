@@ -100,7 +100,7 @@ def build_deb(version: str, arch: str) -> Path:
     (apps / f"{_PKG}.desktop").write_text(
         "[Desktop Entry]\n"
         "Type=Application\n"
-        f"Name={_APP}\n"
+        "Name=kSlide\n"
         "GenericName=Slide designer\n"
         "Comment=WYSIWYG slide designer that produces Beamer LaTeX\n"
         f"Exec={_PKG} %f\n"
@@ -116,7 +116,7 @@ def build_deb(version: str, arch: str) -> Path:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n'
         '  <mime-type type="application/x-kslide">\n'
-        "    <comment>KherveSlide presentation</comment>\n"
+        "    <comment>kSlide presentation</comment>\n"
         '    <glob pattern="*.kslide"/>\n'
         "  </mime-type>\n"
         "</mime-info>\n", encoding="utf-8")

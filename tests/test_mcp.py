@@ -74,7 +74,7 @@ def test_initialize_reports_version_and_instructions():
          "params": {"protocolVersion": "2025-03-26"}})["result"]
     assert res["protocolVersion"] == "2025-03-26"
     assert res["serverInfo"]["name"] == "kherveslide"
-    assert "KherveSlide" in res["instructions"]
+    assert "kSlide" in res["instructions"]
     assert "import_theme" in res["instructions"]
 
 

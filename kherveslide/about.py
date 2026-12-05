@@ -1,8 +1,8 @@
-"""Help ▸ About KherveSlide: the app, its author and khervetools.com.
+"""Help ▸ About kSlide: the app, its author and khervetools.com.
 
 Laid out like KherveTeX's About — the big app icon beside the name and
 version, then the author, the Kherve tools family on khervetools.com, and
-what KherveSlide is built with.
+what kSlide is built with.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ KHERVE_TOOLS = (
     ("KherveFitting", "peak fitting for XPS spectra"),
     ("KhervePlot", "Origin-style plotting and data analysis"),
     ("KherveTeX", "Word-like writing that produces LaTeX"),
-    ("KherveSlide", "PowerPoint-like slides that produce beamer LaTeX"),
+    ("kSlide", "PowerPoint-like slides that produce beamer LaTeX"),
     ("KherveCAD", "easy CAD with OpenSCAD as the engine"),
     ("KherveSheet", "spreadsheets"),
     ("KherveBook", "notebooks"),
@@ -54,7 +54,7 @@ def about_html(version: str) -> str:
         "<p>Works on surface analysis and X-ray Photoelectron Spectroscopy "
         "(XPS), with a focus on materials for energy storage and "
         "catalysis, and writes free, open-source tools for scientists. "
-        "KherveSlide grew out of the same everyday need as KherveTeX: "
+        "kSlide grew out of the same everyday need as KherveTeX: "
         "talks and lectures in proper LaTeX (beamer) without leaving the "
         "drag-and-drop comfort of PowerPoint.</p>"
         "<p><a href='mailto:g.kerherve@imperial.ac.uk'>"
@@ -71,7 +71,7 @@ def about_html(version: str) -> str:
         f"<p>Visit <a href='{KHERVETOOLS_URL}'>khervetools.com</a> for "
         "the latest versions and the other tools.</p>"
         "<hr>"
-        "<h3>KherveSlide</h3>"
+        "<h3>kSlide</h3>"
         "<p>Design slides like in PowerPoint — drag, resize and stack "
         "text, pictures, equations, chemistry and flowcharts freely — and "
         "get beamer LaTeX, compiled to PDF with tectonic. Press <b>F1</b> "
@@ -92,7 +92,7 @@ def about_html(version: str) -> str:
 class AboutDialog(QDialog):
     def __init__(self, version: str, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("About KherveSlide")
+        self.setWindowTitle("About kSlide")
         self.resize(640, 720)
         lay = QVBoxLayout(self)
         head = QHBoxLayout()
@@ -102,7 +102,7 @@ class AboutDialog(QDialog):
         head.addWidget(logo, 0, Qt.AlignTop)
         name = QLabel(
             "<h2 style='margin-bottom:0'>"
-            "<span style='color:#242424'>Kherve</span>"
+            "<span style='color:#242424'>k</span>"
             "<span style='color:#C43E1C'>Slide</span></h2>"
             f"<p style='color:gray;margin-top:2px'>{version}</p>"
             "<p>Slides like PowerPoint, typeset like LaTeX.<br>"

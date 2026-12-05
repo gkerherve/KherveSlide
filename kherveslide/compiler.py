@@ -35,7 +35,7 @@ _INCLUDEGRAPHICS_RE = re.compile(
 _MISSING_RESOURCE_RE = re.compile(
     r"File `[^']+\.(?:sty|cls|clo|def|fd|cfg|tex|ldf|enc|map|tfm|pfb|otf|ttf)'"
     r" not found|not found in the bundle|unable to open main file"
-    # KherveSlide divergence: a font the PDF stage (xdvipdfmx) can't find
+    # kSlide divergence: a font the PDF stage (xdvipdfmx) can't find
     # in the cache — e.g. lmss12 for 11-14 pt sans — is fetchable too.
     r"|Could not locate a virtual/physical font|unable to generate PK font"
     # An EMPTY cache (a fresh install) fails before any package is looked
@@ -496,7 +496,7 @@ def compile_tex(
     `workdir` is created if missing. Returns a CompileResult; on failure the
     `log` field contains tectonic's full output for diagnosis.
 
-    KherveSlide is an offline LaTeX app, so by default (`prefer_cached=True`)
+    kSlide is an offline LaTeX app, so by default (`prefer_cached=True`)
     the compile runs against tectonic's LOCAL CACHE ONLY (`--only-cached`) and
     never touches the network. The one exception is self-healing: if the
     offline pass fails *because a package/font isn't cached yet* (e.g. a
@@ -542,7 +542,7 @@ def compile_tex(
             dest = workdir / f.name
             if not dest.exists() or f.stat().st_mtime > dest.stat().st_mtime:
                 shutil.copy2(f, dest)
-        # KherveSlide divergence: an imported beamer theme (e.g. an
+        # kSlide divergence: an imported beamer theme (e.g. an
         # Overleaf zip) brings its logos / backgrounds, often in a
         # subfolder its .sty points at (\includegraphics{logos/x.png}).
         for f in sd.iterdir():

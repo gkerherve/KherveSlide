@@ -31,7 +31,7 @@ TIPS = {
         "presentations instead."),
     "open": (
         "Open presentation",
-        "Opens a KherveSlide presentation (.kslide) — or imports a "
+        "Opens a kSlide presentation (.kslide) — or imports a "
         "PowerPoint file (.pptx), turning each of its slides into "
         "editable boxes.",
         ["Click Open and choose the file.",

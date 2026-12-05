@@ -1,4 +1,4 @@
-"""Entry point: ``python -m kherveslide`` opens KherveSlide."""
+"""Entry point: ``python -m kherveslide`` opens kSlide."""
 from __future__ import annotations
 
 import os
@@ -143,7 +143,7 @@ def _release_clipboard():
     we set from Python is otherwise destroyed after QApplication, during
     interpreter exit, and segfaults ("Python quit unexpectedly"). Plain
     text survives for other apps; slide/picture data is only useful
-    inside KherveSlide anyway."""
+    inside kSlide anyway."""
     cb = QApplication.clipboard()
     try:
         if cb.ownsClipboard():

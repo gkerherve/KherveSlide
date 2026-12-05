@@ -356,7 +356,7 @@ def file_save() -> QIcon:
 
 def _turn_arrow(mirror: bool) -> QIcon:
     """The classic undo arrow, ↶: an arc over the top that comes down on
-    the left into an arrowhead (mirrored for redo, ↷). KherveSlide draws
+    the left into an arrowhead (mirrored for redo, ↷). kSlide draws
     it arching upward; KherveTeX's hooks downward (intentional
     divergence)."""
     px, p = _new_canvas()
@@ -575,7 +575,7 @@ def equation_builder() -> QIcon:
 
 def flowchart_builder() -> QIcon:
     """A tiny flowchart: a rounded start box, an arrow, a decision diamond,
-    an arrow, a process box — the flowchart builder (KherveSlide)."""
+    an arrow, a process box — the flowchart builder (kSlide)."""
     px, p = _new_canvas()
     p.setRenderHint(QPainter.Antialiasing, True)
     line = QPen(_fg(), 1.3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
@@ -1866,7 +1866,7 @@ def chemfig_structure() -> QIcon:
 
 
 
-# ---- bottom view bar (KherveSlide): Normal / Overview / Master / show ----
+# ---- bottom view bar (kSlide): Normal / Overview / Master / show ----
 
 def _slide_frame(p, r: QRectF, fill=None) -> None:
     p.setPen(QPen(_fg(), 1.3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
@@ -1990,7 +1990,7 @@ def theme_palette() -> QIcon:
     return QIcon(px)
 
 
-# ----- KherveTeX's view / compile / help icons, drawn for KherveSlide -----
+# ----- KherveTeX's view / compile / help icons, drawn for kSlide -----
 
 def _paper_bg():
     return QBrush(QColor("#2d2d2d") if _dark else Qt.white)

@@ -79,11 +79,11 @@ app = BUNDLE(
     # CFBundleShortVersionString must be dot-separated digits: no '+sha'.
     version=SHORT_VERSION,
     info_plist={
-        "CFBundleName": "KherveSlide",
-        "CFBundleDisplayName": "KherveSlide",
+        "CFBundleName": "kSlide",
+        "CFBundleDisplayName": "kSlide",
         "CFBundleShortVersionString": SHORT_VERSION,
         "CFBundleVersion": SHORT_VERSION,
-        "CFBundleGetInfoString": f"KherveSlide {FULL_VERSION}",
+        "CFBundleGetInfoString": f"kSlide {FULL_VERSION}",
         "LSMinimumSystemVersion": "11.0",
         "LSApplicationCategoryType": "public.app-category.productivity",
         "NSHighResolutionCapable": True,          # sharp text on Retina
@@ -92,13 +92,13 @@ app = BUNDLE(
             "Copyright (C) 2026 Gwilherm Kerherve",
         "UTExportedTypeDeclarations": [{
             "UTTypeIdentifier": "com.kerherve.kherveslide.presentation",
-            "UTTypeDescription": "KherveSlide presentation",
+            "UTTypeDescription": "kSlide presentation",
             "UTTypeConformsTo": ["public.json", "public.data"],
             "UTTypeTagSpecification": {"public.filename-extension": ["kslide"]},
         }],
         "CFBundleDocumentTypes": [
             {
-                "CFBundleTypeName": "KherveSlide presentation",
+                "CFBundleTypeName": "kSlide presentation",
                 "CFBundleTypeRole": "Editor",
                 "LSHandlerRank": "Owner",
                 "LSItemContentTypes": ["com.kerherve.kherveslide.presentation"],

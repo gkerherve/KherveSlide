@@ -1,7 +1,7 @@
-"""Pre-cache exactly what KherveSlide compiles, for fast offline use.
+"""Pre-cache exactly what kSlide compiles, for fast offline use.
 
 KherveTeX's generic bundle download doesn't cache the beamer themes,
-textpos, tikz or colortbl that KherveSlide emits, so the first real
+textpos, tikz or colortbl that kSlide emits, so the first real
 compile still hit the network. This warms the tectonic cache with a
 beamer document per theme / colour theme plus all the packages, so once
 it's run online every later compile is fully offline.
@@ -58,7 +58,7 @@ def _documents() -> list[tuple[str, str]]:
 
 
 def packages_cached() -> bool:
-    """True when tectonic can compile a representative KherveSlide document
+    """True when tectonic can compile a representative kSlide document
     from its LOCAL CACHE alone (``--only-cached``, no network).
 
     Lets the app notice an already-warmed cache — packages fetched on an
