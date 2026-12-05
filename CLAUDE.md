@@ -118,7 +118,11 @@ follows TeX's spacing (first baseline = tallest glyph, fixed
 baselineskip, beamer's topsep/itemsep), and px-per-pt uses beamer's real
 paper height per aspect ratio (16:9 is 9 cm, not 9.6).
 
-Above the ribbon sits PowerPoint's coloured title bar (`title_bar.py`):
+Above the ribbon sits PowerPoint's coloured title bar (`title_bar.py`;
+on macOS it IS the window's title bar, beside the close / minimise /
+zoom buttons — the native bar made transparent through the Objective-C
+runtime, as KherveSheet does, plus Qt's WA_ContentsMarginsRespectsSafeArea
+off so the band can go up into it):
 AutoSave, Home, Save, Undo, Redo and a "···" menu at the left, the
 presentation's name in the middle, Comments, Share and Search at the
 right. The ribbon's right corner is icons only (Visual, Code, Console,

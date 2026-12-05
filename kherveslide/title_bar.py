@@ -3,10 +3,17 @@ with AutoSave, Home, Save, Undo and Redo at the left, the presentation's
 name in the middle, and Comments, Share and Search at the right.
 
 It only arranges the window's own actions and menus (it holds no state);
-the window keeps the AutoSave switch and the name up to date."""
+the window keeps the AutoSave switch and the name up to date.
+
+On macOS the native title bar is made transparent (through the
+Objective-C runtime, no extra package — as KherveSheet does) so the band
+takes its place beside the window's close / minimise / zoom buttons;
+elsewhere it sits right under the title bar."""
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt, Signal
+import sys
+
+from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QAbstractButton, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget,
@@ -19,6 +26,8 @@ from . import icons
 BAND = "#CF785D"
 BAND_DARK = "#8A3A24"
 SHARE_BG = "#F5DDD3"
+_H = 38
+_MAC_LIGHTS = 78          # room for the window's close / minimise / zoom
 
 
 class _Switch(QAbstractButton):
@@ -58,7 +67,7 @@ class TitleBar(QWidget):
         super().__init__(parent)
         self.setObjectName("PowerPointTitleBar")
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self.setFixedHeight(34)
+        self.setFixedHeight(_H)
         self.setStyleSheet(f"""
             QWidget#PowerPointTitleBar {{
                 background: {BAND_DARK if dark else BAND}; }}
@@ -81,7 +90,8 @@ class TitleBar(QWidget):
             QLabel#TitleName {{ font-weight: 600; font-size: 13px; }}
         """)
         h = QHBoxLayout(self)
-        h.setContentsMargins(10, 0, 10, 0)
+        h.setContentsMargins(_MAC_LIGHTS if sys.platform == "darwin" else 10,
+                             0, 10, 0)
         h.setSpacing(4)
 
         self.autosave_label = QLabel("AutoSave")
@@ -104,11 +114,12 @@ class TitleBar(QWidget):
         h.addWidget(more)
 
         h.addStretch(1)
-        self.name = QLabel("Presentation")
+        # Centred on the whole window, as in PowerPoint (placed in
+        # resizeEvent, not in the layout).
+        self.name = QLabel("Presentation", self)
         self.name.setObjectName("TitleName")
         self.name.setAlignment(Qt.AlignCenter)
-        h.addWidget(self.name)
-        h.addStretch(1)
+        self.name.setAttribute(Qt.WA_TransparentForMouseEvents)
 
         h.addWidget(self._icon_button(actions["comments"]))
         share = QToolButton()
@@ -137,9 +148,141 @@ class TitleBar(QWidget):
 
     def set_name(self, text: str) -> None:
         self.name.setText(text)
+        self._place_name()
+
+    def resizeEvent(self, ev) -> None:
+        super().resizeEvent(ev)
+        self._place_name()
+
+    def _place_name(self) -> None:
+        w = self.name.sizeHint().width() + 20
+        self.name.setGeometry((self.width() - w) // 2, 0, w, self.height())
+        self.name.lower()
+
+    # The band replaces the title bar: drag it to move the window,
+    # double-click it to zoom.
+    def mousePressEvent(self, ev) -> None:
+        if ev.button() == Qt.LeftButton:
+            wh = self.window().windowHandle()
+            if wh is not None:
+                wh.startSystemMove()
+                return
+        super().mousePressEvent(ev)
+
+    def mouseDoubleClickEvent(self, ev) -> None:
+        win = self.window()
+        if win.isMaximized():
+            win.showNormal()
+        else:
+            win.showMaximized()
 
     def set_autosave(self, on: bool) -> None:
         self.autosave.blockSignals(True)
         self.autosave.setChecked(on)
         self.autosave.blockSignals(False)
         self.autosave.update()
+
+
+# ---------------------------------------------------------------------
+# macOS: the band in place of the native title bar (from KherveSheet)
+# ---------------------------------------------------------------------
+
+def merge_into_title_bar(win, dark: bool = False) -> None:
+    """On macOS, merge the band into the window's title bar just after
+    the window's first real show (earlier AppKit keeps the bar opaque; a
+    window never shown, as in the tests, is not touched)."""
+    if sys.platform != "darwin":
+        return
+    win._title_merge_dark = dark
+    if win.isVisible():
+        QTimer.singleShot(0, lambda: _merge_if_alive(win))
+    else:
+        win.installEventFilter(_ShowHook(win))
+
+
+def unmerge_title_bar(win) -> None:
+    """Back to the plain native title bar (the classic toolbars)."""
+    from PySide6.QtGui import QGuiApplication
+    if (sys.platform == "darwin" and win.isVisible()
+            and QGuiApplication.platformName() == "cocoa"
+            and getattr(win, "_title_merged", False)):
+        _mac_title(win, False, False)
+
+
+class _ShowHook(QObject):
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Show and obj.isWindow():
+            obj.removeEventFilter(self)
+            QTimer.singleShot(0, lambda: _merge_if_alive(obj))
+        return False
+
+
+def _merge_if_alive(win) -> None:
+    from PySide6.QtGui import QGuiApplication
+    try:
+        import shiboken6
+        if not shiboken6.isValid(win):
+            return
+    except ImportError:
+        pass
+    if QGuiApplication.platformName() != "cocoa" or not win.isVisible():
+        return
+    bar = getattr(win, "_title_bar", None)
+    if bar is None or not bar.isVisibleTo(win):
+        return
+    _mac_title(win, True, getattr(win, "_title_merge_dark", False))
+
+
+def _mac_title(win, merged: bool, dark: bool) -> None:
+    """Transparent, title-less native bar with the content beneath it
+    and the window background in the band's colour — or back."""
+    from PySide6.QtGui import QGuiApplication
+    if QGuiApplication.platformName() != "cocoa":
+        return                       # offscreen / tests: no NSView
+    win._title_merged = merged
+    # Qt 6 keeps a window's contents out of the title bar's "safe area";
+    # here the band must go up into it, beside the window buttons.
+    win.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not merged)
+    cw = win.centralWidget()
+    if cw is not None:
+        cw.setAttribute(Qt.WA_ContentsMarginsRespectsSafeArea, not merged)
+    try:
+        import ctypes
+        import ctypes.util
+        objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("objc"))
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+        send = ctypes.cast(objc.objc_msgSend, ctypes.c_void_p).value
+
+        def fn(res, *args):
+            return ctypes.CFUNCTYPE(res, ctypes.c_void_p, ctypes.c_void_p,
+                                    *args)(send)
+
+        def sel(n):
+            return objc.sel_registerName(n.encode())
+
+        view = ctypes.c_void_p(int(win.winId()))
+        window = fn(ctypes.c_void_p)(view, sel("window"))
+        if not window:
+            return
+        fn(None, ctypes.c_bool)(window,
+                                sel("setTitlebarAppearsTransparent:"), merged)
+        fn(None, ctypes.c_long)(window, sel("setTitleVisibility:"),
+                                1 if merged else 0)
+        mask = fn(ctypes.c_ulong)(window, sel("styleMask"))
+        full = 1 << 15                       # full-size content view
+        fn(None, ctypes.c_ulong)(window, sel("setStyleMask:"),
+                                 (mask | full) if merged else (mask & ~full))
+        if merged:
+            c = QColor(BAND_DARK if dark else BAND)
+            ns_color = fn(ctypes.c_void_p, ctypes.c_double, ctypes.c_double,
+                          ctypes.c_double, ctypes.c_double)(
+                objc.objc_getClass(b"NSColor"),
+                sel("colorWithSRGBRed:green:blue:alpha:"),
+                c.redF(), c.greenF(), c.blueF(), 1.0)
+            fn(None, ctypes.c_void_p)(window, sel("setBackgroundColor:"),
+                                      ns_color)
+    except Exception:                    # never block start-up on this
+        pass

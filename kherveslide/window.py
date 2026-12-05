@@ -1353,8 +1353,14 @@ class SlideWindow(QMainWindow):
         # View > Views, so the tab bar above the slide goes.
         self.left_tabs.tabBar().setVisible(style == "classic")
         self.left_tabs.setDocumentMode(style != "classic")
+        from .title_bar import merge_into_title_bar, unmerge_title_bar
         if style == "powerpoint":
             self._build_ribbon()
+            # As KherveSheet: on macOS the coloured band IS the title bar
+            # (beside the window buttons), not a second bar under it.
+            merge_into_title_bar(self, self._dark)
+        else:
+            unmerge_title_bar(self)
         QSettings("kherveDOC", "KherveSlide").setValue("toolbar_style", style)
         self.act_style_ribbon.setChecked(style == "powerpoint")
         self.act_style_classic.setChecked(style == "classic")
