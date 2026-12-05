@@ -10,10 +10,10 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QSplashScreen
 
 WIDTH, HEIGHT = 640, 380
-_TOP = QColor("#F5924C")
-_BOTTOM = QColor("#A9470A")
+_TOP = QColor("#D35230")
+_BOTTOM = QColor("#B7472A")
 _INK = QColor("#ffffff")
-_ACCENT = QColor("#2c3e7a")   # a beamer-blue title bar on the slides
+_ACCENT = QColor("#0E2841")   # Office Text 2: the slides' title bar
 
 #: The steps main() reports, in order; the bar advances through them.
 STEPS = ("Preparing the LaTeX packages", "Loading the designer", "Building the window",
@@ -52,9 +52,9 @@ def _slides(p: QPainter, rect: QRectF) -> None:
         # picture box: a little mountain landscape
         pic = QRectF(s.left() + s.width() * 0.62, bar.bottom() + 10,
                      s.width() * 0.32, s.height() * 0.42)
-        p.setBrush(QColor("#cfe0f5"))
+        p.setBrush(QColor("#DCEAF7"))
         p.drawRect(pic)
-        p.setBrush(QColor("#6f9a54"))
+        p.setBrush(QColor("#4EA72E"))
         path = QPainterPath()
         path.moveTo(pic.bottomLeft())
         path.lineTo(pic.left() + pic.width() * 0.35, pic.top() + pic.height() * 0.4)
@@ -63,18 +63,18 @@ def _slides(p: QPainter, rect: QRectF) -> None:
         path.lineTo(pic.bottomRight())
         path.closeSubpath()
         p.drawPath(path)
-        p.setBrush(QColor("#f2c14e"))
+        p.setBrush(QColor("#FFC000"))
         p.drawEllipse(QPointF(pic.right() - 10, pic.top() + 9), 4.5, 4.5)
         # footline
         foot = QRectF(s.left(), s.bottom() - 9, s.width(), 9)
         p.setBrush(_ACCENT.lighter(130))
         p.drawRect(foot)
         # selection handles round the picture: it's a WYSIWYG designer
-        p.setPen(QPen(QColor("#DE6A14"), 1.2, Qt.DashLine))
+        p.setPen(QPen(QColor("#C43E1C"), 1.2, Qt.DashLine))
         p.setBrush(Qt.NoBrush)
         p.drawRect(pic.adjusted(-3, -3, 3, 3))
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#DE6A14"))
+        p.setBrush(QColor("#C43E1C"))
         for c in (pic.topLeft(), pic.topRight(), pic.bottomLeft(),
                   pic.bottomRight()):
             p.drawRect(QRectF(c.x() - 5, c.y() - 5, 7, 7).translated(1, 1))

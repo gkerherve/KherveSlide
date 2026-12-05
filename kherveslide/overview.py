@@ -49,7 +49,11 @@ class SlideOverview(QWidget):
         title.setFont(f)
         head.addWidget(title)
         hint = QLabel("click to go · double-click to edit · drag to reorder")
-        hint.setStyleSheet("color:#6b7280;")
+        hint.setStyleSheet("color:#616161;")
+        # The hint may be cut short: it must not hold the narrow PDF strip
+        # (this page shares it) wide open.
+        from PySide6.QtWidgets import QSizePolicy
+        hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         head.addWidget(hint, 1)
         head.addWidget(QLabel("Size"))
         self.size = QSlider(Qt.Horizontal)
@@ -72,11 +76,11 @@ class SlideOverview(QWidget):
         g.setDragDropMode(QListWidget.InternalMove)
         g.setDefaultDropAction(Qt.MoveAction)
         g.setStyleSheet(
-            "QListWidget { background: #e9ebee; border: none; }"
+            "QListWidget { background: #e6e6e6; border: none; }"
             "QListWidget::item { border: 2px solid transparent;"
             " border-radius: 3px; padding: 2px; }"
-            "QListWidget::item:selected { border-color: #DE6A14;"
-            " background: rgba(222, 106, 20, 30); }")
+            "QListWidget::item:selected { border-color: #C43E1C;"
+            " background: rgba(196, 62, 28, 30); }")
         g.itemClicked.connect(lambda it: self.slideChosen.emit(g.row(it)))
         g.itemDoubleClicked.connect(
             lambda it: self.slideOpened.emit(g.row(it)))
@@ -138,7 +142,7 @@ class SlideOverview(QWidget):
         f.setPixelSize(12)
         f.setStrikeOut(slide.hidden)
         p.setFont(f)
-        p.setPen(QColor("#9ca3af" if slide.hidden else "#374151"))
+        p.setPen(QColor("#a6a6a6" if slide.hidden else "#242424"))
         p.drawText(0, h, width, _NUMBER_H, Qt.AlignCenter, str(index + 1))
         p.end()
         return out

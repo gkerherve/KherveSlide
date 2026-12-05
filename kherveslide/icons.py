@@ -20,11 +20,12 @@ _dark = False
 def _fg() -> QColor:
     return QColor("#ddd") if _dark else QColor("#222")
 
+# PowerPoint's own colours: its orange-red, and the darker title-bar red.
 def _accent() -> QColor:
-    return QColor("#6cb4ff") if _dark else QColor("#1a6dd8")
+    return QColor("#ed6c47") if _dark else QColor("#c43e1c")
 
 def _accent2() -> QColor:
-    return QColor("#f0a050") if _dark else QColor("#d96b00")
+    return QColor("#f08a6c") if _dark else QColor("#b7472a")
 
 def set_dark(dark: bool) -> None:
     global _dark
@@ -1985,5 +1986,157 @@ def theme_palette() -> QIcon:
                       ((16, 8.5), QColor("#c0392b"))):
         p.setBrush(QBrush(c))
         p.drawEllipse(QRectF(x, y, 3.2, 3.2))
+    p.end()
+    return QIcon(px)
+
+
+# ----- KherveTeX's view / compile / help icons, drawn for KherveSlide -----
+
+def _paper_bg():
+    return QBrush(QColor("#2d2d2d") if _dark else Qt.white)
+
+
+def _green() -> QColor:
+    return QColor("#5fba7d") if _dark else QColor("#107c10")
+
+
+def page_view() -> QIcon:
+    """The Visual view: a slide with a title bar and two text lines."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.4)); p.setBrush(_paper_bg())
+    p.drawRoundedRect(QRectF(2.5, 5, 19, 14), 1.2, 1.2)
+    p.setPen(Qt.NoPen); p.setBrush(QBrush(_accent()))
+    p.drawRect(QRectF(3.2, 5.7, 17.6, 3.3))
+    p.setPen(QPen(_fg(), 1.2, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(5.5, 12.5), QPointF(16, 12.5))
+    p.drawLine(QPointF(5.5, 15.5), QPointF(13, 15.5))
+    p.end()
+    return QIcon(px)
+
+
+def console_view() -> QIcon:
+    """The compiler Console: a dark terminal with a prompt."""
+    px, p = _new_canvas()
+    p.setPen(Qt.NoPen); p.setBrush(QBrush(QColor("#1e1e1e")))
+    p.drawRoundedRect(QRectF(2.5, 4, 19, 16), 1.5, 1.5)
+    p.setPen(QPen(QColor("#7ec27e"), 1.5, Qt.SolidLine, Qt.RoundCap,
+                  Qt.RoundJoin))
+    p.drawPolyline([QPointF(6, 9), QPointF(9, 12), QPointF(6, 15)])
+    p.setPen(QPen(QColor("#d4d4d4"), 1.4, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(11, 15), QPointF(17, 15))
+    p.end()
+    return QIcon(px)
+
+
+def pdf_detach() -> QIcon:
+    """The PDF in its own window: a page with a window popping out."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.2)); p.setBrush(_paper_bg())
+    p.drawRoundedRect(QRectF(2.5, 6, 13, 15), 1, 1)
+    tint = QColor(_accent()); tint.setAlpha(50)
+    p.setPen(QPen(_accent(), 1.2)); p.setBrush(QBrush(tint))
+    p.drawRoundedRect(QRectF(9, 3, 12.5, 10), 1, 1)
+    p.setPen(QPen(_accent(), 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.drawLine(QPointF(13, 11), QPointF(19, 5))
+    p.drawPolyline([QPointF(15.5, 5), QPointF(19, 5), QPointF(19, 8.5)])
+    p.end()
+    return QIcon(px)
+
+
+def compile_pdf() -> QIcon:
+    """KherveTeX's Compile PDF: a page with a green play arrow."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.2)); p.setBrush(_paper_bg())
+    p.drawPolygon([QPointF(3, 2.5), QPointF(13, 2.5), QPointF(16, 5.5),
+                   QPointF(16, 20.5), QPointF(3, 20.5)])
+    p.setPen(Qt.NoPen); p.setBrush(QBrush(_green()))
+    p.drawPolygon([QPointF(13, 11), QPointF(21.5, 16), QPointF(13, 21)])
+    p.end()
+    return QIcon(px)
+
+
+def help_icon() -> QIcon:
+    """A ? in a circle — the user guide."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_accent(), 1.6)); p.setBrush(_paper_bg())
+    p.drawEllipse(QPointF(12, 12), 9, 9)
+    f = QFont(); f.setPointSizeF(11); f.setBold(True)
+    p.setFont(f); p.setPen(_accent())
+    p.drawText(QRectF(3, 3, 18, 18), Qt.AlignCenter, "?")
+    p.end()
+    return QIcon(px)
+
+
+def about_icon() -> QIcon:
+    """An i in a circle — About."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.5)); p.setBrush(_paper_bg())
+    p.drawEllipse(QPointF(12, 12), 9, 9)
+    p.setPen(Qt.NoPen); p.setBrush(QBrush(_accent()))
+    p.drawEllipse(QPointF(12, 7.5), 1.3, 1.3)
+    p.setPen(QPen(_accent(), 2, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(12, 11), QPointF(12, 17))
+    p.end()
+    return QIcon(px)
+
+
+def welcome_icon() -> QIcon:
+    """A small house — the Welcome page."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.setBrush(Qt.NoBrush)
+    p.drawPolyline([QPointF(3, 11.5), QPointF(12, 3.5), QPointF(21, 11.5)])
+    p.setBrush(_paper_bg())
+    p.drawPolyline([QPointF(5.5, 10), QPointF(5.5, 20.5),
+                    QPointF(18.5, 20.5), QPointF(18.5, 10)])
+    tint = QColor(_accent()); tint.setAlpha(50)
+    p.setPen(QPen(_accent(), 1.2)); p.setBrush(QBrush(tint))
+    p.drawRect(QRectF(10, 14, 4, 6.5))
+    p.end()
+    return QIcon(px)
+
+
+def _slide_with_foot(marks) -> QIcon:
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.4)); p.setBrush(_paper_bg())
+    p.drawRoundedRect(QRectF(2.5, 4.5, 19, 15), 1.2, 1.2)
+    p.setPen(Qt.NoPen)
+    for x, w, on in marks:
+        p.setBrush(QBrush(_accent() if on else QColor("#a6a6a6")))
+        p.drawRect(QRectF(x, 15.5, w, 2))
+    p.end()
+    return QIcon(px)
+
+
+def header_footer() -> QIcon:
+    """PowerPoint's Header & Footer: date, footer and number boxes."""
+    return _slide_with_foot([(4.5, 4, True), (9.5, 5, True),
+                             (16, 3.5, True)])
+
+
+def date_time() -> QIcon:
+    """Date & Time: a small calendar."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.3)); p.setBrush(_paper_bg())
+    p.drawRoundedRect(QRectF(3.5, 5, 17, 15), 1.5, 1.5)
+    p.setPen(Qt.NoPen); p.setBrush(QBrush(_accent()))
+    p.drawRect(QRectF(4.1, 5.6, 15.8, 3.6))
+    p.setBrush(QBrush(_fg()))
+    for y in (12, 15.5):
+        for x in (6.5, 10.5, 14.5):
+            p.drawRect(QRectF(x, y, 2.2, 2))
+    p.end()
+    return QIcon(px)
+
+
+def slide_number() -> QIcon:
+    """Slide Number: a slide with # at its bottom-right."""
+    px, p = _new_canvas()
+    p.setPen(QPen(_fg(), 1.4)); p.setBrush(_paper_bg())
+    p.drawRoundedRect(QRectF(2.5, 4.5, 19, 15), 1.2, 1.2)
+    f = QFont(); f.setPointSizeF(8); f.setBold(True)
+    p.setFont(f); p.setPen(_accent())
+    p.drawText(QRectF(11, 10.5, 9.5, 8.5), Qt.AlignRight | Qt.AlignBottom,
+               "#")
     p.end()
     return QIcon(px)

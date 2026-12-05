@@ -1,6 +1,8 @@
-"""PowerPoint-style ribbon (vendored from KherveTeX's Word ribbon): tabs
-of labelled groups, big buttons for the main command of a group and rows
-of small buttons beside them.
+"""PowerPoint ribbon (as KherveTeX's Word ribbon and KherveSheet's Excel
+one): flat text tabs with PowerPoint's orange-red bar under the open one,
+the groups on a white rounded band, big buttons with two-line labels for
+the main command of a group and three rows of small buttons beside them.
+Hover and pressed states are PowerPoint's neutral grey — no other colour.
 
 The ribbon only arranges things the window already owns — QActions and
 a few widgets (combos, galleries) — so the classic toolbars and the
@@ -14,8 +16,87 @@ from PySide6.QtWidgets import (
     QToolButton, QVBoxLayout, QWidget,
 )
 
+from .ppt_colors import ACCENT
+
 _LARGE = QSize(32, 32)
-_SMALL = QSize(20, 20)
+_SMALL = QSize(18, 18)
+# PowerPoint's grid: three small rows are as tall as one big button.
+_ROW_H = 24
+_BODY_H = 3 * _ROW_H + 2 * 2
+# PowerPoint's grey, translucent so it reads on the light and dark themes.
+HOVER = "rgba(128, 128, 128, 46)"
+PRESSED = "rgba(128, 128, 128, 84)"
+
+_QSS = """
+QTabWidget#PowerPointRibbon::pane {{
+    background: palette(base);
+    border: 1px solid rgba(128, 128, 128, 70);
+    border-radius: 8px; top: -1px; margin: 0 6px 4px 6px;
+}}
+QTabWidget#PowerPointRibbon > QTabBar {{ qproperty-drawBase: 0; }}
+QTabWidget#PowerPointRibbon > QTabBar::tab {{
+    background: transparent; border: none;
+    color: palette(window-text);
+    padding: 6px 10px 4px 10px; margin: 0 1px;
+    border-bottom: 3px solid transparent; font-size: 13px;
+}}
+QTabWidget#PowerPointRibbon > QTabBar::tab:first {{ margin-left: 8px; }}
+QTabWidget#PowerPointRibbon > QTabBar::tab:hover {{
+    background: {hover}; border-radius: 4px;
+}}
+QTabWidget#PowerPointRibbon > QTabBar::tab:selected {{
+    font-weight: 600; border-bottom: 3px solid {accent};
+    border-radius: 0;
+}}
+QWidget#RibbonPage {{ background: transparent; }}
+QWidget#RibbonPage QToolButton, QWidget#RibbonCorner QToolButton {{
+    font-size: 11px; padding: 1px 3px;
+    border: 1px solid transparent; border-radius: 4px;
+}}
+QWidget#RibbonPage QToolButton:hover,
+QWidget#RibbonCorner QToolButton:hover {{ background: {hover}; }}
+QWidget#RibbonPage QToolButton:checked,
+QWidget#RibbonPage QToolButton:pressed,
+QWidget#RibbonCorner QToolButton:checked,
+QWidget#RibbonCorner QToolButton:pressed {{ background: {pressed}; }}
+QWidget#RibbonPage QToolButton::menu-indicator {{
+    subcontrol-origin: padding; subcontrol-position: bottom center;
+    bottom: 1px;
+}}
+QWidget#RibbonPage QToolButton::menu-button {{ width: 11px; }}
+QWidget#RibbonPage QComboBox {{ font-size: 12px; min-height: 18px;
+    max-height: 20px; padding: 0 2px 0 4px; }}
+QLabel#RibbonCaption {{ font-size: 10px; color: palette(placeholder-text); }}
+QFrame#RibbonSeparator {{ background: rgba(128, 128, 128, 70);
+    margin: 4px 0 6px 0; }}
+"""
+
+
+def ribbon_qss(accent: str = ACCENT) -> str:
+    return _QSS.format(accent=accent, hover=HOVER, pressed=PRESSED)
+
+
+def _short(action: QAction) -> str:
+    """Menu text without the & accelerator or a trailing ellipsis."""
+    return action.text().replace("&&", "\0").replace("&", "") \
+        .replace("\0", "&").rstrip(".…").strip()
+
+
+def big_label(text: str) -> str:
+    """Always two lines, as PowerPoint's big buttons ("New\\nSlide",
+    "Header &\\nFooter"): a long label breaks at the space nearest its
+    middle, a one-word label gets a blank second line so every icon sits
+    at the same height."""
+    if " " not in text:
+        return text + "\n "
+    mid = len(text) / 2
+    at = min((i for i, ch in enumerate(text) if ch == " "),
+             key=lambda i: abs(i - mid))
+    return text[:at] + "\n" + text[at + 1:]
+
+
+def _shown(text: str) -> str:
+    return text.replace("&", "&&")        # a literal & (Qt reads mnemonics)
 
 
 def _button(action: QAction, large: bool, text: bool) -> QToolButton:
@@ -36,24 +117,32 @@ def _button(action: QAction, large: bool, text: bool) -> QToolButton:
     if large:
         b.setIconSize(_LARGE)
         b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        b.setMinimumWidth(52)
+        b.setMinimumWidth(50)
+        b.setFixedHeight(_BODY_H)
+        label = _shown(big_label(_short(action)))
     else:
         b.setIconSize(_SMALL)
-        b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if text
-                             else Qt.ToolButtonIconOnly)
+        b.setFixedHeight(_ROW_H)
+        if text:
+            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            label = _shown(_short(action))
+        else:
+            b.setToolButtonStyle(Qt.ToolButtonIconOnly)
+            b.setMinimumWidth(_ROW_H + 2)
+            return b
+    b.setText(label)
+    # The button resets its text to the action's whenever the action
+    # changes (a toggle, say), which would undo the label above.
+    action.changed.connect(lambda: b.setText(label))
     return b
-
-
-def _short(action: QAction) -> str:
-    """Menu text without the & accelerator or a trailing ellipsis."""
-    return action.text().replace("&", "").rstrip(".…").strip()
 
 
 class RibbonTab(QWidget):
     def __init__(self) -> None:
         super().__init__()
+        self.setObjectName("RibbonPage")
         self._lay = QHBoxLayout(self)
-        self._lay.setContentsMargins(4, 2, 4, 0)
+        self._lay.setContentsMargins(6, 4, 6, 0)
         self._lay.setSpacing(0)
         self._lay.addStretch(1)
 
@@ -64,82 +153,93 @@ class RibbonTab(QWidget):
         shows labels beside the small icons."""
         box = QWidget()
         v = QVBoxLayout(box)
-        v.setContentsMargins(6, 0, 6, 0)
+        v.setContentsMargins(4, 0, 4, 1)
         v.setSpacing(0)
         body = QHBoxLayout()
-        body.setSpacing(2)
+        body.setSpacing(1)
         for it in large:
             if isinstance(it, QAction):
-                btn = _button(it, True, True)
-                btn.setText(_short(it))
-                body.addWidget(btn, 0, Qt.AlignTop)
+                body.addWidget(_button(it, True, True))
             else:
-                body.addWidget(it, 0, Qt.AlignTop)
+                body.addWidget(it, 0, Qt.AlignVCenter)
         if rows:
             # Each row packs on its own (PowerPoint's Font group: combos on
             # top, B / I / x² below), not in shared grid columns.
-            grid = QVBoxLayout()
-            grid.setSpacing(1)
-            for r, row in enumerate(rows):
+            col = QVBoxLayout()
+            col.setSpacing(2)
+            col.addStretch(1)
+            for row in rows:
                 line = QHBoxLayout()
-                line.setSpacing(1)
-                grid.addLayout(line)
-                for c, it in enumerate(row):
+                line.setSpacing(0)
+                for it in row:
                     if isinstance(it, QAction):
-                        btn = _button(it, False, text)
-                        if text:
-                            btn.setText(_short(it))
-                        line.addWidget(btn)
+                        line.addWidget(_button(it, False, text))
                     else:
                         line.addWidget(it)
                 line.addStretch(1)
-            body.addLayout(grid)
-        v.addLayout(body)
+                col.addLayout(line)
+            col.addStretch(1)
+            body.addLayout(col)
+        holder = QWidget()
+        holder.setFixedHeight(_BODY_H)
+        holder.setLayout(body)
+        body.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(holder, 0, Qt.AlignLeft)
         v.addStretch(1)
         cap = QLabel(label)
+        cap.setObjectName("RibbonCaption")
         cap.setAlignment(Qt.AlignHCenter)
-        cap.setStyleSheet("color: palette(mid); font-size: 10px;")
         v.addWidget(cap)
         self._lay.insertWidget(self._lay.count() - 1, box)
         sep = QFrame()
-        sep.setFrameShape(QFrame.VLine)
-        sep.setStyleSheet("color: palette(midlight);")
+        sep.setObjectName("RibbonSeparator")
+        sep.setFixedWidth(1)
         self._lay.insertWidget(self._lay.count() - 1, sep)
+
+    def groups(self) -> list[str]:
+        """The group captions, left to right."""
+        return [w.text() for w in self.findChildren(QLabel, "RibbonCaption")]
 
 
 class Ribbon(QTabWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.setDocumentMode(True)
+        self.setObjectName("PowerPointRibbon")
+        self.setDocumentMode(False)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setFixedHeight(122)
-        # PowerPoint: flat text tabs, no boxes; the open tab is bold with
-        # a short coloured bar under it, and the groups sit on a plain band.
-        self.setStyleSheet("""
-            QTabWidget::pane { border: none;
-                border-top: 1px solid palette(midlight); top: -1px; }
-            QTabBar { qproperty-drawBase: 0; }
-            QTabBar::tab { background: transparent; border: none;
-                padding: 7px 11px 5px 11px; margin: 0 1px;
-                font-size: 13px; }
-            QTabBar::tab:hover { background: palette(midlight);
-                border-radius: 4px; }
-            QTabBar::tab:selected { font-weight: 600;
-                border-bottom: 3px solid #c43e1c;
-                padding-bottom: 2px; }
-        """)
+        self.setFixedHeight(_BODY_H + 58)
+        self.apply_accent(ACCENT)
+
+    def apply_accent(self, accent: str) -> None:
+        """PowerPoint's orange-red (a lighter one on the dark theme)."""
+        self.accent = accent
+        self.setStyleSheet(ribbon_qss(accent))
+        for i in range(self.count()):
+            if any(t is self.widget(i) for _k, t in
+                   getattr(self, "_contextual", [])):
+                self.tabBar().setTabTextColor(i, QColor(accent))
 
     def add_tab(self, name: str) -> RibbonTab:
         tab = RibbonTab()
         self.addTab(tab, name)
         return tab
 
+    def tab_names(self) -> list[str]:
+        return [self.tabText(i) for i in range(self.count())]
+
+    def tab(self, name: str) -> RibbonTab | None:
+        for i in range(self.count()):
+            if self.tabText(i) == name:
+                return self.widget(i)
+        return None
+
     def add_contextual_tab(self, name: str, kind: str) -> RibbonTab:
-        """A tab that appears only while the caret is in that kind of
-        object (PowerPoint's Shape Format / Picture Format / Table tabs)."""
+        """A tab that appears only while that kind of object is selected
+        (PowerPoint's Shape Format / Picture Format / Table tabs), its name
+        in PowerPoint's accent colour."""
         tab = self.add_tab(name)
         idx = self.indexOf(tab)
-        self.tabBar().setTabTextColor(idx, QColor("#c43e1c"))
+        self.tabBar().setTabTextColor(idx, QColor(self.accent))
         self.setTabVisible(idx, False)
         self._contextual = getattr(self, "_contextual", [])
         self._contextual.append((kind, tab))
@@ -154,18 +254,25 @@ class Ribbon(QTabWidget):
                     self.setCurrentIndex(0)
                 self.setTabVisible(idx, visible)
 
-    def set_corner(self, actions, corner: Qt.Corner) -> None:
-        """Always-visible buttons beside the tabs (PowerPoint's Quick Access)."""
+    def set_corner(self, actions, corner: Qt.Corner, labelled=()) -> None:
+        """Always-visible buttons beside the tabs (PowerPoint's Save / Undo
+        / Redo and, at the right, its Share-style buttons); those in
+        `labelled` show their name."""
         w = QWidget()
+        w.setObjectName("RibbonCorner")
         h = QHBoxLayout(w)
-        h.setContentsMargins(4, 0, 4, 0)
+        h.setContentsMargins(4, 0, 10, 0)
         h.setSpacing(0)
         for a in actions:
             if a is None:
-                line = QFrame(); line.setFrameShape(QFrame.VLine)
+                line = QFrame()
+                line.setObjectName("RibbonSeparator")
+                line.setFixedSize(1, _ROW_H)
+                h.addSpacing(4)
                 h.addWidget(line)
+                h.addSpacing(4)
             else:
-                h.addWidget(_button(a, False, False))
+                h.addWidget(_button(a, False, a in labelled))
         self.setCornerWidget(w, corner)
 
 

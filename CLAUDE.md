@@ -72,10 +72,18 @@ Prefix the commit subject with `v0.XX:` when it includes a version bump.
 
 ## Layout
 
-Window mirrors KherveTeX: left = the WYSIWYG (slide navigator you can
-drag to reorder + the live canvas); right = tabs for the generated
-LaTeX source and the compiler Console (+ a PDF preview). The LaTeX view
-stays live as you edit on the left.
+Window mirrors KherveTeX: the PowerPoint ribbon (Home, Insert, Draw,
+Design, Slide Show, Review, then KherveTeX's Compile and History, View,
+Help) over the Visual editor (slide thumbnails you can drag to reorder +
+the live canvas), with the compiled PDF as a narrow strip at the right
+(no tab over it). As in KherveTeX there is no tab bar above the slide in
+ribbon mode: View > Views switches Visual / Code (the live beamer source)
+/ Console; Compile PDF, Auto-compile and ? are small icons at the right
+of the tab row. Colours are PowerPoint's only (`ppt_colors.py`: Office
+theme grid + standard colours for text / fill / tables; `themes.py`
+holds just "PowerPoint" and "PowerPoint Dark"). Header & Footer
+(`header_footer.py`) places date / footer / slide number where
+PowerPoint does (`serializer.PPT_FOOTER_SLOTS`), on every slide.
 
 Start-up mirrors KherveTeX too: a runtime-painted splash
 (`splash.py`), then the Welcome page — shown inside the window, not as a

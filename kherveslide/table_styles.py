@@ -19,16 +19,18 @@ def _style(name, header_bg, header_fg, grid, striped, stripe, rule,
                 rule_color=rule, color=color, header=header)
 
 
-# Accent palette: (name, strong header colour, light banded tint).
-_ACCENTS = [
-    ("Blue", "#2E75B6", "#DEEBF7"),
-    ("Orange", "#ED7D31", "#FCE4D6"),
-    ("Green", "#548235", "#E2EFDA"),
-    ("Red", "#C00000", "#F8D7D2"),
-    ("Purple", "#7030A0", "#E6DBF2"),
-    ("Teal", "#2A9D8F", "#D7F0EC"),
-    ("Grey", "#595959", "#EDEDED"),
-]
+# PowerPoint's table colours: the Office theme's text and six accents,
+# each with its Lighter 80% shade for the banded rows.
+def _office_accents():
+    from .ppt_colors import THEME_COLORS, shade
+    out = []
+    for name, col in THEME_COLORS[3:]:
+        short = name.split(", ")[1]          # "Accent 1" … / "Text 2"
+        out.append((short, col, shade(col, 0.80)))
+    return out
+
+
+_ACCENTS = _office_accents()
 
 TABLE_STYLES: list[dict] = [
     _style("Plain", "#FFFFFF", "#000000", "all", False, "#F5F5F5", "#BFBFBF"),

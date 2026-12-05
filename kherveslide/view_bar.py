@@ -25,7 +25,7 @@ VIEW_TEXT = {
 def _sep() -> QFrame:
     f = QFrame()
     f.setFrameShape(QFrame.VLine)
-    f.setStyleSheet("color:#c8ccd2;")
+    f.setStyleSheet("color:#d1d1d1;")
     return f
 
 
@@ -42,7 +42,7 @@ class ViewBar(QWidget):
         lay.setContentsMargins(4, 0, 4, 0)
         lay.setSpacing(2)
         self.counter = QLabel("")
-        self.counter.setStyleSheet("color:#4b5563; padding:0 8px;")
+        self.counter.setStyleSheet("color:#444444; padding:0 8px;")
         lay.addWidget(self.counter)
         lay.addWidget(_sep())
 

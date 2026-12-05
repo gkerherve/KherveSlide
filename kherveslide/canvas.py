@@ -1821,9 +1821,14 @@ class SlideScene(QGraphicsScene):
         # shadow and a thin edge. Done here — not via the view's
         # backgroundBrush — because setting that brush stops the view from
         # ever calling this, leaving the page unpainted.
-        painter.fillRect(rect, QColor("#9aa0a6"))
+        # PowerPoint's light grey desk (near-black on the dark theme), with
+        # a soft shadow under the slide.
+        from PySide6.QtGui import QPalette
+        from PySide6.QtWidgets import QApplication
+        dark = QApplication.palette().color(QPalette.Window).lightness() < 128
+        painter.fillRect(rect, QColor("#141414" if dark else "#E6E6E6"))
         r = self.page_rect()
-        painter.fillRect(r.translated(7, 7), QColor(0, 0, 0, 45))
+        painter.fillRect(r.translated(3, 3), QColor(0, 0, 0, 30))
         bd = getattr(self, "backdrop", None)
         if bd is not None and not bd.isNull():
             # A pre-rendered image of the themed page sits under the objects.

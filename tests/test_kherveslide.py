@@ -303,30 +303,30 @@ def test_page_number_off_by_default():
 
 
 def test_page_number_simple():
-    # The number goes in the footline's right foot as \insertframenumber.
+    # The number is PowerPoint's slide-number box: bottom-right of every slide.
     deck = Deck(slides=[Slide()], page_number="number")
     tex = serialize_deck(deck)
     assert "\\insertframenumber" in tex
     assert "\\inserttotalframenumber" not in tex
-    assert "\\setbeamertemplate{footline}" in tex
+    assert "\\raggedleft{\\tiny\\color{black!55}\\insertframenumber}" in tex
+    # the theme footline makes way for it
+    assert "\\setbeamertemplate{footline}{}" in tex
 
 
 def test_page_number_of_total():
     deck = Deck(slides=[Slide(), Slide()], page_number="of_total")
     tex = serialize_deck(deck)
-    # The right foot carries a single footline template (not one per slide).
     assert "\\insertframenumber\\,/\\,\\inserttotalframenumber" in tex
-    assert "\\setbeamertemplate{footline}" in tex
-    assert tex.count("\\insertframenumber") == 1
+    assert tex.count("\\insertframenumber") == 2       # one box per slide
 
 
-def test_page_number_plain_frames_use_overlay():
-    # Plain frames suppress the footline, so the number is overlaid per slide.
-    deck = Deck(slides=[Slide(), Slide()], page_number="number",
-                plain_frames=True)
-    tex = serialize_deck(deck)
-    assert tex.count("\\insertframenumber") == 2      # one overlay per slide
-    assert "\\begin{textblock}" in tex
+def test_page_number_same_place_on_plain_frames():
+    for plain in (False, True):
+        deck = Deck(slides=[Slide(), Slide()], page_number="number",
+                    plain_frames=plain)
+        tex = serialize_deck(deck)
+        assert tex.count("\\insertframenumber") == 2
+        assert "\\begin{textblock}{0.225}(0.7063," in tex
 
 
 def test_page_number_round_trip():
@@ -1023,8 +1023,30 @@ def test_header_footer_templates():
                 foot_left="L", foot_center="C", foot_right="R")
     tex = serialize_deck(deck)
     assert "\\setbeamertemplate{headline}" in tex
-    assert "\\setbeamertemplate{footline}" in tex
-    assert "My header" in tex and "L" in tex and "C" in tex and "R" in tex
+    assert "\\setbeamertemplate{footline}{}" in tex
+    assert "My header" in tex
+
+
+def test_footer_boxes_where_powerpoint_puts_them():
+    from kherveslide.serializer import PPT_FOOTER_SLOTS
+    deck = Deck(slides=[Slide()], foot_left="\\today",
+                foot_center="My talk", page_number="number")
+    tex = serialize_deck(deck)
+    # date bottom-left, footer bottom-centre, number bottom-right
+    assert [n for n, *_ in PPT_FOOTER_SLOTS] == ["date", "footer", "number"]
+    assert "(0.0688," in tex and "\\raggedright{\\tiny" in tex
+    assert "\\begin{textblock}{0.3375}(0.3312," in tex
+    assert "\\centering{\\tiny\\color{black!55}My talk}" in tex
+    assert tex.index("\\today}") < tex.index("My talk}") < tex.index(
+        "\\insertframenumber}")
+
+
+def test_footer_not_on_title_slide():
+    deck = Deck(slides=[Slide(), Slide()], foot_center="Talk",
+                hf_skip_title=True)
+    tex = serialize_deck(deck)
+    assert tex.count("Talk}") == 1
+    assert deck_from_json(deck_to_json(deck)).hf_skip_title is True
 
 
 def test_no_header_footer_by_default():
@@ -1194,13 +1216,15 @@ def test_table_full_fields_round_trip():
 def test_table_style_gallery_applies_fields():
     from kherveslide.table_styles import TABLE_STYLES, apply_table_style
     from kherveslide.model import SlideTable
-    st = next(s for s in TABLE_STYLES if s["name"] == "Blue banded")
+    st = next(s for s in TABLE_STYLES if s["name"] == "Accent 1 banded")
     t = SlideTable(rows=[["a", "b"], ["c", "d"], ["e", "f"]])
     apply_table_style(t, st)
-    assert t.header_bg == "#2E75B6" and t.striped is True
+    # PowerPoint's Office theme Accent 1, banded in its Lighter 80% shade
+    assert t.header_bg == "#156082" and t.striped is True
+    assert t.stripe_color == "#C1E5F5"
     assert t.grid == "horizontal" and t.border is True
     tex = serialize_deck(Deck(slides=[Slide(objects=[t])], nav_symbols=False))
-    assert "\\definecolor{ksTH2E75B6}" in tex      # header colour emitted
+    assert "\\definecolor{ksTH156082}" in tex      # header colour emitted
 
 
 def test_insert_table_dimensions(monkeypatch):
@@ -1347,16 +1371,20 @@ def test_theme_spec_rules_round_trip():
 
 # --- app appearance themes ---
 
-def test_orange_theme_present_and_light():
+def test_only_powerpoint_themes():
     from kherveslide import themes
-    assert "Orange" in themes.THEME_NAMES
-    assert themes.is_dark("Orange") is False
-    assert themes.THEMES["Orange"]["accent"].lower() == "#ed7d31"
+    # Only PowerPoint's own colours: light and dark.
+    assert themes.THEME_NAMES == ["PowerPoint", "PowerPoint Dark"]
+    assert themes.is_dark("PowerPoint") is False
+    assert themes.THEMES["PowerPoint"]["accent"].lower() == "#c43e1c"
+    # a theme saved before the old colour themes were removed
+    assert themes.resolve("Orange Tangerine") == "PowerPoint"
+    assert themes.resolve("Dracula") == "PowerPoint Dark"
 
 
 def test_all_themes_share_the_same_keys():
     from kherveslide import themes
-    expected = set(themes.THEMES["Light"])
+    expected = set(themes.THEMES["PowerPoint"])
     for name, t in themes.THEMES.items():
         assert set(t) == expected, f"{name} has mismatched keys"
 
@@ -2234,7 +2262,7 @@ def test_window_themes_define_the_full_key_set():
     # builder and QSS generators read — a missing key is a runtime KeyError
     # the moment that theme is picked from View > Appearance.
     from kherveslide.themes import DEFAULT_THEME, THEMES
-    reference = set(THEMES["Light"])
+    reference = set(THEMES["PowerPoint"])
     for name, theme in THEMES.items():
         assert set(theme) == reference, f"{name} palette keys differ"
         assert theme["dark"] in ("0", "1")
@@ -3060,7 +3088,7 @@ def test_console_is_a_main_window_tab_after_latex(monkeypatch):
         monkeypatch.setattr(SlideWindow, name, lambda self, *a: None)
     w = SlideWindow()
     tabs = [w.left_tabs.tabText(i) for i in range(w.left_tabs.count())]
-    assert tabs == ["Visual", "LaTeX", "Console"]
+    assert tabs == ["Visual", "Code", "Console"]
     assert w.left_tabs.widget(2) is w.console
     assert w.right_tabs.indexOf(w.console) == -1     # not with the PDF
     w.close()
@@ -3215,3 +3243,19 @@ def test_compiler_menu_and_status(monkeypatch):
     monkeypatch.setattr(compiler, "_find_tectonic", lambda: None)
     st = w.compiler_status()
     assert st["path"] is None and st["offline"] is False
+
+
+# --- PowerPoint colours ---
+
+def test_powerpoint_palette_matches_office():
+    from kherveslide.ppt_colors import STANDARD_COLORS, shade, theme_grid
+    grid = theme_grid()
+    assert len(grid) == 6 and all(len(r) == 10 for r in grid)
+    # Office theme: Orange, Accent 2 and its Lighter 80% / Darker 50%
+    assert grid[0][5][1] == "#E97132"
+    assert grid[1][5][1] == "#FBE3D6"
+    assert grid[5][5][1] == "#80350E"
+    # white only darkens, black only lightens
+    assert grid[1][0][1] == "#F2F2F2" and grid[1][1][1] == "#808080"
+    assert [c for _n, c in STANDARD_COLORS][:2] == ["#C00000", "#FF0000"]
+    assert shade("#000000", 0.5) == "#808080"

@@ -981,23 +981,6 @@ def _overlay_object(obj, gap: float, counter: list) -> str | None:
     return None
 
 
-def _page_number_block(mode: str, gap: float) -> str:
-    """A small slide-number overlay at the bottom-right corner. Placed via
-    textpos so it shows on plain frames too (where the theme footline is
-    suppressed)."""
-    inner = _page_number_macro(mode) or "\\insertframenumber"
-    # Pin to the page's bottom-right regardless of the content gap, the same
-    # way the background panel un-insets the textpos grid.
-    span = 1 / (1 - 2 * gap) if gap < 0.5 else 1.0
-    off = -gap / (1 - 2 * gap) if gap < 0.5 else 0.0
-    x = off + 0.78 * span
-    y = off + 0.955 * span
-    w = 0.2 * span
-    return (f"\\begin{{textblock}}{{{_fmt(w)}}}({_fmt(x)},{_fmt(y)})\n"
-            f"\\raggedleft{{\\small\\color{{black!55}}{inner}}}\n"
-            f"\\end{{textblock}}")
-
-
 # beamer's clickable prev/next (and section/doc) navigation glyphs.
 _NAV_SYMBOLS = (
     "\\insertslidenavigationsymbol\\insertframenavigationsymbol"
@@ -1005,14 +988,15 @@ _NAV_SYMBOLS = (
     "\\insertdocnavigationsymbol\\insertbackfindforwardnavigationsymbol")
 
 
-def _nav_symbols_block(gap: float) -> str:
+def _nav_symbols_block(gap: float, lifted: bool = False) -> str:
     """Overlay beamer's navigation symbols at the bottom-right corner of the
     frame. We place them ourselves (instead of relying on the theme footline)
     so they appear even on the plain frames free positioning uses."""
     span = 1 / (1 - 2 * gap) if gap < 0.5 else 1.0
     off = -gap / (1 - 2 * gap) if gap < 0.5 else 0.0
     x = off + 0.50 * span
-    y = off + 0.93 * span
+    # Just above PowerPoint's footer boxes when they are in use.
+    y = off + (0.875 if lifted else 0.93) * span
     w = 0.48 * span
     return (f"\\begin{{textblock}}{{{_fmt(w)}}}({_fmt(x)},{_fmt(y)})\n"
             f"\\raggedleft{{{_NAV_SYMBOLS}}}\n"
@@ -1032,7 +1016,7 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
                      counter: list | None = None,
                      page_number: str = "none",
                      nav_symbols: bool = False, index: int = 0,
-                     master=None) -> str:
+                     master=None, footer=None) -> str:
     if counter is None:
         counter = [0]
     # [t] top-aligns the flowed (locked) content so a tall heading isn't
@@ -1120,16 +1104,19 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
                 parts.append(f"\n  % {_obj_label(objs[i])} (free-positioned)")
                 parts.append(block)
             i += 1
+    if footer is None and page_number and page_number != "none":
+        footer = ("", "", _page_number_macro(page_number))
+    if footer and any(footer):
+        # PowerPoint's date / footer / slide-number boxes, on every slide
+        # (plain or not) at PowerPoint's own place.
+        parts.append("\n  % footer: date (left), footer (centre), "
+                     "slide number (right)")
+        parts.append(_footer_block(footer, gap))
     if nav_symbols and plain:
         # Plain frames drop beamer's native symbols along with the footline,
         # so overlay them here; decorated frames show the native ones instead.
         parts.append("\n  % navigation symbols (bottom-right)")
-        parts.append(_nav_symbols_block(gap))
-    if page_number and page_number != "none" and plain:
-        # Plain frames drop the footline, so the number (normally in the right
-        # foot) is overlaid at the bottom-right here instead.
-        parts.append("\n  % slide number (plain frame — no footline)")
-        parts.append(_page_number_block(page_number, gap))
+        parts.append(_nav_symbols_block(gap, bool(footer and any(footer))))
     parts.append("\\end{frame}")
     if scoped:
         parts.append("}")     # close the scoped-background group
@@ -1146,26 +1133,62 @@ def _page_number_macro(mode: str) -> str:
     return ""
 
 
-def _header_footer_lines(deck) -> list[str]:
-    """Custom headline / footline templates from the deck's header and footer
-    slots, plus the slide number in the right foot. They only show when frames
-    aren't [plain] (decorations on); on plain frames the head/foot lines are
-    suppressed and the slide number falls back to a textpos overlay instead."""
-    lines: list[str] = []
-    header = getattr(deck, "header", "")
+# PowerPoint's footer placeholders (Office theme, any slide size): date at
+# the bottom-left, footer text in the middle, slide number at the
+# bottom-right — fractions of the slide, (x, width, alignment).
+PPT_FOOTER_Y = 0.92685          # top of the three boxes
+PPT_FOOTER_H = 0.05324          # their height
+PPT_FOOTER_SLOTS = (
+    ("date", 0.06875, 0.225, "\\raggedright"),
+    ("footer", 0.33125, 0.3375, "\\centering"),
+    ("number", 0.70625, 0.225, "\\raggedleft"),
+)
+
+
+def footer_slots(deck) -> tuple[str, str, str]:
+    """What the date, footer and number boxes hold (LaTeX), as PowerPoint's
+    Header & Footer sets them: the date slot is foot_left, the footer is
+    foot_center, and the number box carries foot_right and the slide
+    number. Empty strings for boxes that are off."""
     fl = getattr(deck, "foot_left", "")
     fc = getattr(deck, "foot_center", "")
     fr = getattr(deck, "foot_right", "")
-    # The slide number lives in the right foot, as beamer's own counters. On
-    # plain decks the footline is hidden, so leave it out here (an overlay
-    # carries it instead) to avoid emitting the number where it won't show.
     num = _page_number_macro(getattr(deck, "page_number", "none"))
     spec = getattr(deck, "theme_spec", None)
     if spec is not None and spec.enabled and getattr(spec, "footer_bar",
                                                      False):
         num = ""        # the theme's footer bar already shows n / N
-    if num and not getattr(deck, "plain_frames", False):
+    if num:
         fr = f"{fr}\\quad {num}" if fr else num
+    return fl, fc, fr
+
+
+def _footer_block(slots, gap: float) -> str:
+    """The footer boxes of one slide, placed where PowerPoint puts them:
+    small grey text just above the bottom edge, whatever the theme."""
+    span = 1 / (1 - 2 * gap) if gap < 0.5 else 1.0
+    off = -gap / (1 - 2 * gap) if gap < 0.5 else 0.0
+    # Vertically centred in PowerPoint's box, as its placeholders are.
+    y = off + (PPT_FOOTER_Y + PPT_FOOTER_H / 2 - 0.012) * span
+    out = []
+    for text, (_name, x, w, align) in zip(slots, PPT_FOOTER_SLOTS):
+        if not text:
+            continue
+        out.append(f"\\begin{{textblock}}{{{_fmt(w * span)}}}"
+                   f"({_fmt(off + x * span)},{_fmt(y)})\n"
+                   f"{align}{{\\tiny\\color{{black!55}}{text}}}\n"
+                   f"\\end{{textblock}}")
+    return "\n".join(out)
+
+
+def _header_footer_lines(deck) -> list[str]:
+    """The header line (a beamer headline, shown when frames aren't
+    [plain]) and, when any PowerPoint footer box is in use, an empty
+    footline: the boxes are placed on each slide where PowerPoint puts them
+    (see _footer_block), so the theme's own footline must not show a second
+    footer under them."""
+    lines: list[str] = []
+    header = getattr(deck, "header", "")
     if header:
         lines += [
             "\\setbeamertemplate{headline}{%",
@@ -1173,19 +1196,16 @@ def _header_footer_lines(deck) -> list[str]:
             "leftskip=1.5ex,rightskip=1.5ex]{section in head/foot}%",
             f"{header}\\hfill\\end{{beamercolorbox}}}}",
         ]
-    if fl or fc or fr:
-        lines += [
-            "\\setbeamertemplate{footline}{%",
-            "\\leavevmode\\hbox{%",
-            "\\begin{beamercolorbox}[wd=.333\\paperwidth,ht=2.5ex,dp=1.2ex,"
-            f"leftskip=1.5ex]{{author in head/foot}}{fl}\\end{{beamercolorbox}}%",
-            "\\begin{beamercolorbox}[wd=.334\\paperwidth,ht=2.5ex,dp=1.2ex,"
-            f"center]{{title in head/foot}}{fc}\\end{{beamercolorbox}}%",
-            "\\begin{beamercolorbox}[wd=.333\\paperwidth,ht=2.5ex,dp=1.2ex,"
-            f"rightskip=1.5ex]{{date in head/foot}}\\hfill {fr}"
-            "\\end{beamercolorbox}}%",
-            "\\vskip0pt}",
-        ]
+    fl, fc, fr = footer_slots(deck)
+    has_text = any(getattr(deck, a, "") for a in
+                   ("foot_left", "foot_center", "foot_right"))
+    spec = getattr(deck, "theme_spec", None)
+    bar = (spec is not None and spec.enabled
+           and getattr(spec, "footer_bar", False))
+    # The theme's footer bar shows n / N itself: kept unless text boxes
+    # take over the foot of the slide.
+    if (fl or fc or fr) and (has_text or not bar):
+        lines.append("\\setbeamertemplate{footline}{}")
     return lines
 
 
@@ -1291,14 +1311,19 @@ def serialize_deck(deck: Deck) -> str:
         lines.append(f"\\author{{{deck.author}}}")
     lines += ["", "\\begin{document}"]
     counter = [0]
+    slots = footer_slots(deck)
     for i, slide in enumerate(deck.slides):
         if getattr(slide, "hidden", False):
             continue              # hidden: not in the PDF / slideshow
         lines.append("")          # blank line between slides
+        # PowerPoint's "Don't show on title slide": the first slide.
+        foot = (("", "", "") if i == 0 and getattr(deck, "hf_skip_title",
+                                                     False) else slots)
         lines.append(_serialize_slide(slide, deck.plain_frames, g, counter,
                                       getattr(deck, "page_number", "none"),
                                       deck.nav_symbols, i,
-                                      master=getattr(deck, "master", None)))
+                                      master=getattr(deck, "master", None),
+                                      footer=foot))
     lines += ["", "\\end{document}"]
     return "\n".join(lines) + "\n"
 

@@ -340,11 +340,17 @@ class Deck:
     # Slide/page number shown at the bottom-right of every slide:
     # "none" | "number" (just the slide number) | "of_total" (n / N).
     page_number: str = "none"
-    # Custom header line and footer slots (shown when decorations are on).
+    # PowerPoint's Header & Footer: foot_left is the date box (bottom-left),
+    # foot_center the footer text (bottom-centre) and foot_right goes with
+    # the slide number (bottom-right) — placed where PowerPoint puts them,
+    # on every slide. header is an extra beamer headline (top of the slide,
+    # shown when decorations are on); PowerPoint slides have none.
     header: str = ""
     foot_left: str = ""
     foot_center: str = ""
     foot_right: str = ""
+    # "Don't show on title slide": no footer boxes on the first slide.
+    hf_skip_title: bool = False
     # User-built theme overrides (see ThemeSpec). Applied when enabled.
     theme_spec: ThemeSpec = field(default_factory=ThemeSpec)
     # A single "master" slide whose objects (text, pictures, lines, shapes,
@@ -609,6 +615,7 @@ def _build_deck(d: dict) -> Deck:
         foot_left=str(d.get("foot_left", "")),
         foot_center=str(d.get("foot_center", "")),
         foot_right=str(d.get("foot_right", "")),
+        hf_skip_title=bool(d.get("hf_skip_title", False)),
         theme_spec=_build_theme_spec(d.get("theme_spec", {})),
         master=_build_slide(d.get("master", {})),
     )

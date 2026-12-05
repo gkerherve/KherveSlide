@@ -69,7 +69,15 @@ class SlideNavigator(QListWidget):
         self._drop_row: int | None = None   # insertion row while dragging
         self.setUniformItemSizes(False)
         self.setFixedWidth(THUMB_W + 36)
-        self.setStyleSheet("QListWidget::item { padding: 2px; }")
+        # PowerPoint's thumbnails: the selected slide is outlined in its
+        # orange-red, a hovered one in grey — no coloured fill.
+        self.setStyleSheet(
+            "QListWidget::item { padding: 2px; border: 2px solid transparent;"
+            " border-radius: 5px; }"
+            "QListWidget::item:selected { background: transparent;"
+            " border: 2px solid #C43E1C; }"
+            "QListWidget::item:hover:!selected { background: transparent;"
+            " border: 2px solid rgba(128, 128, 128, 110); }")
         self.currentRowChanged.connect(self._on_row)
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self._on_context_menu)
@@ -122,7 +130,7 @@ class SlideNavigator(QListWidget):
             item = QListWidgetItem(QIcon(pm), f"  {i + 1}")
             if slide.hidden:
                 item.setFont(hidden_label_font(item.font()))
-                item.setForeground(QColor("#9ca3af"))
+                item.setForeground(QColor("#a6a6a6"))
                 item.setToolTip("Hidden — not in the PDF or the slideshow "
                                 "(right-click ▸ Show slide)")
             h = round(pm.height() / pm.devicePixelRatio())
@@ -204,7 +212,7 @@ class SlideNavigator(QListWidget):
         else:
             y = self.visualItemRect(self.item(self.count() - 1)).bottom() + 3
         p = QPainter(self.viewport())
-        p.setPen(QPen(QColor("#DE6A14"), 3, Qt.SolidLine, Qt.RoundCap))
+        p.setPen(QPen(QColor("#C43E1C"), 3, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(6, y, self.viewport().width() - 6, y)
         p.end()
 

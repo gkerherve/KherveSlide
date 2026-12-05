@@ -155,10 +155,10 @@ class StartPage(QWidget):
             b.setCursor(Qt.PointingHandCursor)
             b.setStyleSheet(
                 "QPushButton { background: #FFFFFF; border: 1px solid"
-                " #D8D2CC; border-radius: 8px; padding: 6px 14px;"
+                " #D1D1D1; border-radius: 8px; padding: 6px 14px;"
                 " color:#222222; }"
-                "QPushButton:hover { border-color: #DE6A14;"
-                " background: #FFF4EC; }")
+                "QPushButton:hover { border-color: #C43E1C;"
+                " background: #FBE3D6; }")
             b.clicked.connect(signal)
             row.addWidget(b)
         row.addStretch(1)
@@ -229,8 +229,8 @@ class StartPage(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         bg = QLinearGradient(0, 0, self.width(), self.height())
-        bg.setColorAt(0.0, QColor("#E9E4DF"))
-        bg.setColorAt(1.0, QColor("#CFC6BE"))
+        bg.setColorAt(0.0, QColor("#F3F3F3"))
+        bg.setColorAt(1.0, QColor("#E1E1E1"))
         p.fillRect(self.rect(), bg)
         r = self.slide_rect()
         for k, alpha in enumerate((28, 18, 10)):        # soft shadow
@@ -240,13 +240,13 @@ class StartPage(QWidget):
                 -k, -k, k, k), 10, 10)
         slide = QLinearGradient(r.topLeft(), r.bottomLeft())
         slide.setColorAt(0.0, QColor("#FFFFFF"))
-        slide.setColorAt(1.0, QColor("#FBF7F3"))
+        slide.setColorAt(1.0, QColor("#F7F7F7"))
         p.setBrush(QBrush(slide))
         p.drawRoundedRect(r, 10, 10)
         # a thin brand band along the slide's top, like a theme bar
         band = QPainterPath()
         band.addRoundedRect(QRectF(r.x(), r.y(), r.width(), 8), 4, 4)
-        p.fillPath(band, QColor("#DE6A14"))
+        p.fillPath(band, QColor("#C43E1C"))
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape:

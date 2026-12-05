@@ -102,8 +102,8 @@ class AboutDialog(QDialog):
         head.addWidget(logo, 0, Qt.AlignTop)
         name = QLabel(
             "<h2 style='margin-bottom:0'>"
-            "<span style='color:#1F4E79'>Kherve</span>"
-            "<span style='color:#DE6A14'>Slide</span></h2>"
+            "<span style='color:#242424'>Kherve</span>"
+            "<span style='color:#C43E1C'>Slide</span></h2>"
             f"<p style='color:gray;margin-top:2px'>{version}</p>"
             "<p>Slides like PowerPoint, typeset like LaTeX.<br>"
             f"Part of <a href='{KHERVETOOLS_URL}'>khervetools.com</a>.</p>")

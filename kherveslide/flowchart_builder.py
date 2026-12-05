@@ -151,7 +151,7 @@ class NodeItem(QGraphicsObject):
         doc.drawContents(p)
         p.restore()
         if self.isSelected():
-            p.setPen(QPen(QColor("#DE6A14"), 2, Qt.DashLine))
+            p.setPen(QPen(QColor("#C43E1C"), 2, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
             p.drawRect(self.rect.adjusted(-3, -3, 3, 3))
 
@@ -329,7 +329,7 @@ class EdgeItem(QGraphicsItem):
 
     def paint(self, p, _opt, _w=None):
         p.setRenderHint(QPainter.Antialiasing)
-        col = QColor("#DE6A14") if self.isSelected() else QColor("#404040")
+        col = QColor("#C43E1C") if self.isSelected() else QColor("#404040")
         pen = QPen(col, 2 if self.isSelected() else 1.4)
         if self.edge.dashed:
             pen.setStyle(Qt.DashLine)

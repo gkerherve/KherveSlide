@@ -23,7 +23,8 @@ from PySide6.QtCore import (
     QThread, QTimer, Qt, Signal,
 )
 from PySide6.QtGui import (
-    QAction, QActionGroup, QColor, QFont, QPainter, QPixmap, QTextCharFormat,
+    QAction, QActionGroup, QColor, QCursor, QFont, QPainter, QPixmap,
+    QTextCharFormat,
     QTextListFormat, QTransform,
 )
 from PySide6.QtWidgets import (
@@ -560,8 +561,9 @@ class SlideWindow(QMainWindow):
         self._skip_images = QSettings("kherveDOC", "KherveSlide").value(
             "skip_images", False, type=bool)
 
-        self._theme_name = QSettings("kherveDOC", "KherveSlide").value(
-            "theme_name", themes.DEFAULT_THEME)
+        self._theme_name = themes.resolve(QSettings(
+            "kherveDOC", "KherveSlide").value("theme_name",
+                                              themes.DEFAULT_THEME))
         self._editor_scheme = QSettings("kherveDOC", "KherveSlide").value(
             "editor_scheme", None) or None
         if self._editor_scheme not in EDITOR_SCHEMES:
@@ -573,6 +575,7 @@ class SlideWindow(QMainWindow):
         self._build_toolbar()
         self._build_slide_toolbar()
         self._build_ui()
+        self._make_page_actions()
         self._ribbon = None
         self._ribbon_bar = None
         self._apply_toolbar_style(QSettings("kherveDOC", "KherveSlide").value(
@@ -580,7 +583,7 @@ class SlideWindow(QMainWindow):
         # Permanent compile / download indicator on the right of the status bar.
         self._downloaded_this_run = False
         self._status_state = QLabel("Ready")
-        self._status_state.setStyleSheet("padding:0 10px; color:#4b5563;")
+        self._status_state.setStyleSheet("padding:0 10px; color:#444444;")
         self.statusBar().addPermanentWidget(self._status_state)
         # PowerPoint's bottom bar: slide n of N, theme, Normal / Overview /
         # Master, slideshow, zoom.
@@ -865,6 +868,7 @@ class SlideWindow(QMainWindow):
         self.act_nav.setChecked(self.deck.nav_symbols)
         self.act_nav.toggled.connect(self._set_nav_symbols)
 
+        m_pres.addAction("Header && Footer…", self._header_footer_dialog)
         m_pgnum = m_pres.addMenu("Slide numbers")
         self._pgnum_group = QActionGroup(self)
         self._pgnum_actions = {}
@@ -928,6 +932,8 @@ class SlideWindow(QMainWindow):
         m_insert.addAction(self.act_chemfig)
         m_insert.addAction(self.act_flowchart)
         m_insert.addAction("Drawing…", self._add_drawing)
+        m_insert.addSeparator()
+        m_insert.addAction("Header && Footer…", self._header_footer_dialog)
 
         m_insert.addSeparator()
         m_shapes = m_insert.addMenu("S&hapes")
@@ -1184,8 +1190,8 @@ class SlideWindow(QMainWindow):
             self._themed_icons.append((a, factory))
         ftb.addSeparator()
 
-        tc_factory = lambda: icons._glyph_icon("A", color=QColor("#1a6dd8"))
-        fill_factory = lambda: icons._glyph_icon("█", color=QColor("#d96b00"))
+        tc_factory = lambda: icons._glyph_icon("A", color=QColor("#C00000"))
+        fill_factory = lambda: icons._glyph_icon("█", color=QColor("#FFC000"))
         self.act_textcolor = QAction(tc_factory(), "Text colour", self)
         self.act_textcolor.triggered.connect(lambda: self._pick_obj_color("color"))
         self.act_fill = QAction(fill_factory(), "Fill colour", self)
@@ -1226,11 +1232,11 @@ class SlideWindow(QMainWindow):
         tb.addAction(self.act_skip_img)
         self._themed_icons.append((self.act_skip_img, icons.compile_no_images))
         # Force compile — a play button that always compiles now.
-        self.act_force = QAction(icons.play(), "Compile now", self)
-        self.act_force.setToolTip("Compile now (Ctrl+R)")
+        self.act_force = QAction(icons.compile_pdf(), "Compile PDF", self)
+        self.act_force.setToolTip("Compile PDF now (Ctrl+R)")
         self.act_force.triggered.connect(self._compile)
         tb.addAction(self.act_force)
-        self._themed_icons.append((self.act_force, icons.play))
+        self._themed_icons.append((self.act_force, icons.compile_pdf))
         # Auto-compile toggle — the circular-refresh icon is active (green)
         # when on and struck-through when off; no separate "Auto" checkbox.
         self.act_auto = QAction(self._auto_icon(), "Auto-compile", self)
@@ -1340,6 +1346,10 @@ class SlideWindow(QMainWindow):
         self._toolbar_style = style
         for bar in self._classic_bars:
             bar.setVisible(style == "classic")
+        # As KherveTeX: in the ribbon the Visual / Code / Console choice is
+        # View > Views, so the tab bar above the slide goes.
+        self.left_tabs.tabBar().setVisible(style == "classic")
+        self.left_tabs.setDocumentMode(style != "classic")
         if style == "powerpoint":
             self._build_ribbon()
         QSettings("kherveDOC", "KherveSlide").setValue("toolbar_style", style)
@@ -1351,7 +1361,7 @@ class SlideWindow(QMainWindow):
         """A ribbon-only action (the menu bar has its own entry)."""
         icon = factory() if callable(factory) else icons._glyph_icon(factory)
         a = QAction(icon, text, self)
-        a.setToolTip(text)
+        a.setToolTip(text.replace("&&", "&"))
         a.setCheckable(checkable)
         a.triggered.connect(slot)
         if callable(factory):
@@ -1359,18 +1369,25 @@ class SlideWindow(QMainWindow):
         return a
 
     def _build_ribbon(self) -> None:
+        """PowerPoint's tabs and groups, in PowerPoint's order, plus
+        KherveTeX's Compile and History tabs for the LaTeX side; the
+        Visual / Code / Console choice and the PDF panel live in View, as
+        in KherveTeX."""
         from .ribbon import Ribbon, menu_action
         rb = Ribbon()
+        rb.apply_accent("#ED6C47" if self._dark else "#C43E1C")
         A = self._rb_act
         new = A(icons.file_new, "New", self._new_deck)
         opn = A(icons.file_open, "Open", self._open_deck)
         save = A(icons.file_save, "Save", self._save_deck)
-        rb.set_corner([new, opn, save, None, self.act_undo, self.act_redo],
-                      Qt.TopLeftCorner)
-        rb.set_corner([self.act_pdf_side, None, self.act_skip_img,
-                       self.act_auto, self.act_force, None,
-                       A(icons.export_pdf, "Export PDF", self._export_pdf)],
-                      Qt.TopRightCorner)
+        prt = A(icons.export_pdf, "Print", self._print)
+        help_ = A(icons.help_icon, "User Guide", self.toggle_user_guide)
+        # As KherveTeX: Quick Access at the left, Compile PDF / Auto / ?
+        # as small icons at the right.
+        rb.set_corner([new, opn, save, prt, None, self.act_undo,
+                       self.act_redo], Qt.TopLeftCorner)
+        rb.set_corner([self.act_force, self.act_auto, None, help_],
+                      Qt.TopRightCorner, labelled=(self.act_force,))
 
         def box(w):
             h = QWidget()
@@ -1380,38 +1397,56 @@ class SlideWindow(QMainWindow):
             w.show()
             return h
 
+        def zorder_menu():
+            m = QMenu(self)
+            m.addAction(icons.to_front(), "Bring to Front",
+                        lambda: self._zorder("front"))
+            m.addAction(icons.raise_box(), "Bring Forward",
+                        lambda: self._zorder("raise"))
+            m.addAction(icons.lower_box(), "Send Backward",
+                        lambda: self._zorder("lower"))
+            m.addAction(icons.to_back(), "Send to Back",
+                        lambda: self._zorder("back"))
+            m.addSeparator()
+            m.addAction("Group", self._group_selected)
+            m.addAction("Ungroup", self._ungroup_selected)
+            return m
+
         new_slide = A(icons.slide_add, "New Slide", self._add_slide)
         new_slide.setProperty(
             "ribbon_menu", self._fill_new_slide_menu(QMenu(self)))
+        layout_btn = menu_action(
+            icons.view_overview(), "Layout",
+            self._fill_layout_menu(
+                QMenu(self), lambda n: self._apply_layout(self.current, n)),
+            self)
         paste = A(icons.paste, "Paste", self._paste)
         shapes_btn = menu_action(icons.rect_tool(), "Shapes",
                                  self._m_shapes, self)
-        arrange = QMenu(self)
-        arrange.addAction(icons.to_front(), "Bring to front",
-                          lambda: self._zorder("front"))
-        arrange.addAction(icons.raise_box(), "Bring forward",
-                          lambda: self._zorder("raise"))
-        arrange.addAction(icons.lower_box(), "Send backward",
-                          lambda: self._zorder("lower"))
-        arrange.addAction(icons.to_back(), "Send to back",
-                          lambda: self._zorder("back"))
-        arrange.addSeparator()
-        arrange.addAction("Group", self._group_selected)
-        arrange.addAction("Ungroup", self._ungroup_selected)
-        arrange_btn = menu_action(icons.to_front(), "Arrange", arrange, self)
+        arrange_btn = menu_action(icons.to_front(), "Arrange",
+                                  zorder_menu(), self)
+        picture = A(icons.image_box, "Picture", self._add_picture)
+        text_box = A(icons.text_box, "Text Box", self._add_text)
         bullets = A(icons.bullet_list, "Bullets", self._insert_bullets)
         numbered = A(icons.numbered_list, "Numbering", self._insert_numbered)
         delete = A(icons.delete_box, "Delete", self._delete_selected)
+        hide_slide = A(icons.slide_remove, "Hide Slide",
+                       lambda: self._toggle_hidden(self.current))
+        headfoot = A(icons.header_footer, "Header && Footer",
+                     self._header_footer_dialog)
+        designer = A(icons.theme_palette, "Designer",
+                     self._open_theme_wizard)
 
+        # ---- Home ----
         home = rb.add_tab("Home")
         home.add_group("Clipboard", large=[paste], rows=[
             [A("✂", "Cut", self._cut_selected)],
             [A("⧉", "Copy", self._copy_selected)],
             [A("⊕", "Duplicate", self._duplicate_selected)]], text=True)
         home.add_group("Slides", large=[new_slide], rows=[
-            [A(icons.slide_remove, "Delete slide", self._del_slide)],
-            [A(icons.prev_slide, "Previous", self._prev_slide)],
-            [A(icons.next_slide, "Next", self._next_slide)]], text=True)
+            [layout_btn],
+            [A(icons.slide_remove, "Delete Slide", self._del_slide)],
+            [hide_slide]], text=True)
         home.add_group("Font", rows=[
             [box(self.fmt_family), box(self.fmt_font)],
             [self.act_bold, self.act_italic, self.act_super, self.act_sub,
@@ -1419,75 +1454,116 @@ class SlideWindow(QMainWindow):
         home.add_group("Paragraph", rows=[
             [bullets, numbered],
             list(self._align_actions.values())])
-        home.add_group("Drawing", large=[shapes_btn, arrange_btn], rows=[
-            [box(self.type_combo)], [self.act_fill]])
+        home.add_group("Drawing", large=[picture, shapes_btn, text_box,
+                                         arrange_btn],
+                       rows=[[box(self.type_combo)], [self.act_fill]])
         home.add_group("Editing", rows=[
-            [A("⌕", "Find", self._show_find)],
-            [delete]], text=True)
+            [A("⌕", "Find", self._show_find)], [delete]], text=True)
+        home.add_group("Designer", large=[designer])
 
+        # ---- Insert ----
         ins = rb.add_tab("Insert")
         ins.add_group("Slides", large=[new_slide])
         ins.add_group("Tables", large=[
             A(icons.table, "Table", self._insert_table_picker)])
-        ins.add_group("Images", large=[
-            A(icons.image_box, "Picture", self._add_picture),
-            A(icons.video_box, "Video", self._add_video)])
-        ins.add_group("Illustrations", large=[shapes_btn], rows=[
-            [A(icons.drawing, "Drawing", self._add_drawing)],
-            [self.act_flowchart]], text=True)
+        ins.add_group("Images", large=[picture])
+        ins.add_group("Illustrations", large=[shapes_btn,
+                                              self.act_flowchart])
         ins.add_group("Text", large=[
-            A(icons.text_box, "Text Box", self._add_text)])
-        ins.add_group("Symbols", large=[self.act_equation_builder,
+            text_box, headfoot,
+            A(icons.date_time, "Date && Time", self._header_footer_dialog),
+            A(icons.slide_number, "Slide Number",
+              self._header_footer_dialog)])
+        ins.add_group("Symbols", large=[
+            self.act_equation_builder,
             A(icons.symbol, "Symbol", self._insert_symbol)])
-        ins.add_group("Chemistry", large=[self.act_chemistry],
+        ins.add_group("Media", large=[
+            A(icons.video_box, "Video", self._add_video)])
+        ins.add_group("Science", large=[self.act_chemistry],
                       rows=[[self.act_chemfig]], text=True)
 
+        # ---- Draw ----
+        drw = rb.add_tab("Draw")
+        drw.add_group("Drawing Tools", large=[
+            A(icons.drawing, "Draw", self._add_drawing)],
+            rows=[[A("╱", "Line", self._add_line)],
+                  [A("→", "Arrow", self._add_arrow)]], text=True)
+        drw.add_group("Shapes", large=[shapes_btn, self.act_flowchart])
+
+        # ---- Design ----
         des = rb.add_tab("Design")
         des.add_group("Themes", large=[
             menu_action(icons.theme_palette(), "Themes",
                         self._m_ptheme, self),
-            A(icons.theme_palette, "Preview themes",
+            A(icons.theme_palette, "Browse Themes",
               self._open_theme_gallery)])
         des.add_group("Variants", large=[
-            menu_action(icons.color_swatch("#c43e1c", 24), "Colours", self._m_ctheme, self)],
+            menu_action(icons.color_swatch("#C43E1C", 24), "Colours",
+                        self._m_ctheme, self)],
             rows=[[self.act_deco]], text=True)
-        des.add_group("Customize", large=[
+        des.add_group("Customise", large=[
             A("▭", "Slide Size", self._page_setup),
             A("◩", "Format Background", self._pick_slide_bg)],
-            rows=[[A("✕", "Clear background", self._clear_slide_bg)],
-                  [A("T", "Frame title", self._set_frame_title)]],
+            rows=[[A("✕", "Clear Background", self._clear_slide_bg)],
+                  [A("T", "Frame Title", self._set_frame_title)]],
             text=True)
         des.add_group("Designer", large=[
-            A(icons.theme_palette, "Theme wizard", self._open_theme_wizard),
-            A(icons.theme_palette, "Theme builder",
+            A(icons.theme_palette, "Design Ideas", self._open_theme_wizard),
+            A(icons.theme_palette, "Theme Builder",
               self._open_theme_builder)])
 
+        # ---- Slide Show ----
         show = rb.add_tab("Slide Show")
         show.add_group("Start Slide Show", large=[
-            A(icons.slideshow, "From Beginning",
+            A(icons.slideshow, "Play from Start",
               lambda: self.start_slideshow("full", False)),
-            A(icons.play, "From Current Slide",
+            A(icons.play, "Play from Current Slide",
               lambda: self.start_slideshow("full", True)),
             A(icons.view_master, "Presenter View",
               lambda: self.start_slideshow("presenter", True)),
             A(icons.pdf_side_panel, "In a Window",
               lambda: self.start_slideshow("window", True))])
         show.add_group("Set Up", large=[
-            A(icons.refresh, "Automatic", self._auto_slideshow),
+            A(icons.refresh, "Rehearse Timings", self._auto_slideshow),
+            hide_slide])
+        show.add_group("Monitors", large=[
             menu_action(icons.pdf_side_panel(), "Monitor",
                         self._m_show_screen, self)])
 
+        # ---- Review ----
         rev = rb.add_tab("Review")
         rev.add_group("Proofing", large=[
             A(icons.spell_check, "Spelling", self._check_spelling)],
             rows=[[self.act_spell]], text=True)
-        rev.add_group("Versions", large=[self.act_commit_now,
-                                         self.act_history,
-                                         self.act_branches])
 
+        # ---- KherveTeX's LaTeX tabs: Compile and History ----
+        comp = rb.add_tab("Compile")
+        comp.add_group("Compile", large=[self.act_force, self.act_auto])
+        comp.add_group("Options", large=[self.act_skip_img])
+        comp.add_group("Output", large=[
+            A(icons.export_pdf, "Export PDF", self._export_pdf),
+            A(icons.code, "Export LaTeX", self._export_tex),
+            A(icons.slide_add, "Export PowerPoint", self._export_pptx),
+            prt])
+        hist = rb.add_tab("History")
+        hist.add_group("Versions", large=[self.act_commit_now,
+                                          self.act_history,
+                                          self.act_branches])
+
+        # ---- View ----
         view = rb.add_tab("View")
-        view.add_group("Presentation Views",
-                       large=list(self._view_actions.values()))
+        view.add_group("Views", large=[self.act_page_visual,
+                                       self.act_page_code,
+                                       self.act_page_console])
+        view.add_group("Presentation Views", large=[
+            A(icons.view_normal, "Normal",
+              lambda: self.set_view_mode(VIEW_NORMAL)),
+            A(icons.view_overview, "Slide Sorter",
+              lambda: self.set_view_mode(VIEW_OVERVIEW))])
+        view.add_group("Master Views", large=[
+            A(icons.view_master, "Slide Master",
+              lambda: self.set_view_mode(VIEW_MASTER))])
+        view.add_group("PDF", large=[self.act_pdf_side, self.act_pdf_detach])
         view.add_group("Show", rows=[[self.act_show_nav], [self.act_grid],
                                      [self.act_canvas_theme]], text=True)
         view.add_group("Snap", rows=[[self.act_snap_grid],
@@ -1495,23 +1571,19 @@ class SlideWindow(QMainWindow):
         view.add_group("Zoom", large=[
             A(icons.fit_width, "Fit to Window",
               lambda: self.view.fit_to_window())], rows=[
-            [A(icons.zoom_in, "Zoom in", lambda: self.view.zoom_by(1.25))],
-            [A(icons.zoom_out, "Zoom out",
+            [A(icons.zoom_in, "Zoom In", lambda: self.view.zoom_by(1.25))],
+            [A(icons.zoom_out, "Zoom Out",
                lambda: self.view.zoom_by(1 / 1.25))]], text=True)
-        view.add_group("Window", rows=[[a] for a in
-                                       self._layout_actions.values()],
-                       text=True)
 
         hlp = rb.add_tab("Help")
         hlp.add_group("Help", large=[
-            A("?", "User Guide", self.toggle_user_guide),
-            A(icons.slideshow, "Welcome", self.show_welcome)])
+            help_, A(icons.welcome_icon, "Welcome", self.show_welcome)])
         hlp.add_group("KherveSlide", large=[
-            A("i", "About", self._about)])
+            A(icons.about_icon, "About", self._about)])
 
         # PowerPoint's contextual tabs: shown only while one is selected.
         sf = rb.add_contextual_tab("Shape Format", "shape")
-        sf.add_group("Insert Shapes", large=[shapes_btn])
+        sf.add_group("Insert Shapes", large=[shapes_btn, text_box])
         sf.add_group("Shape Styles", large=[self.act_fill,
                                             self.act_textcolor])
         sf.add_group("Arrange", large=[
@@ -1528,14 +1600,15 @@ class SlideWindow(QMainWindow):
         td.add_group("Table Style Options", large=[
             A(icons.table, "Header Row", lambda: self._table_op("header"))])
         td.add_group("Table Styles", large=[
-            A(icons.theme_palette, "Table design", self._table_design_dialog)])
-        tl = rb.add_contextual_tab("Table Layout", "table")
+            A(icons.theme_palette, "Table Styles",
+              self._table_design_dialog)])
+        tl = rb.add_contextual_tab("Layout", "table")
         tl.add_group("Rows & Columns", large=[
-            A("⊞", "Add row", lambda: self._table_op("add_row")),
-            A("⊞", "Add column", lambda: self._table_op("add_col"))])
+            A("⊞", "Insert Below", lambda: self._table_op("add_row")),
+            A("⊞", "Insert Right", lambda: self._table_op("add_col"))])
         tl.add_group("Delete", large=[
-            A("⊟", "Delete row", lambda: self._table_op("del_row")),
-            A("⊟", "Delete column", lambda: self._table_op("del_col"))])
+            A("⊟", "Delete Rows", lambda: self._table_op("del_row")),
+            A("⊟", "Delete Columns", lambda: self._table_op("del_col"))])
         tl.add_group("Table", large=[
             A("T", "Caption", lambda: self._table_op("caption")),
             A(icons.table, "Properties", self._table_props_dialog)])
@@ -1546,6 +1619,49 @@ class SlideWindow(QMainWindow):
         self.insertToolBar(self._classic_bars[0], bar)
         self._ribbon_bar = bar
         self._ribbon = rb
+
+    def _make_page_actions(self) -> None:
+        """KherveTeX's View > Visual / Code / Console, in place of the tab
+        bar above the slide, and the PDF in its own window."""
+        self._page_group = QActionGroup(self)
+        self.act_page_visual = QAction(icons.page_view(), "Visual", self,
+                                       checkable=True)
+        self.act_page_code = QAction(icons.code(), "Code", self,
+                                     checkable=True)
+        self.act_page_console = QAction(icons.console_view(), "Console",
+                                        self, checkable=True)
+        for a, w in ((self.act_page_visual, self._wysiwyg_page),
+                     (self.act_page_code, self.latex_view),
+                     (self.act_page_console, self.console)):
+            self._page_group.addAction(a)
+            a.triggered.connect(
+                lambda _=False, w=w: self.left_tabs.setCurrentWidget(w))
+        self._themed_icons += [(self.act_page_visual, icons.page_view),
+                               (self.act_page_code, icons.code),
+                               (self.act_page_console, icons.console_view)]
+        self.act_page_visual.setToolTip(
+            "Visual: edit the slides (the PowerPoint view)")
+        self.act_page_code.setToolTip(
+            "Code: the beamer LaTeX the slides make — edit it directly")
+        self.act_page_console.setToolTip("Console: the compiler's log")
+        self.act_page_visual.setChecked(True)
+        self.left_tabs.currentChanged.connect(self._sync_page_actions)
+        self.act_pdf_detach = QAction(icons.pdf_detach(), "Detach PDF",
+                                      self, checkable=True)
+        self.act_pdf_detach.setToolTip(
+            "The PDF in its own window (Ctrl+5) — close it to dock it back")
+        self.act_pdf_detach.triggered.connect(
+            lambda on: self.apply_layout_mode(
+                LAYOUT_WINDOW if on else LAYOUT_SIDE))
+        self._themed_icons.append((self.act_pdf_detach, icons.pdf_detach))
+
+    def _sync_page_actions(self, _i: int = 0) -> None:
+        w = self.left_tabs.currentWidget()
+        for a, page in ((self.act_page_visual, self._wysiwyg_page),
+                        (self.act_page_code, self.latex_view),
+                        (self.act_page_console, self.console)):
+            if page is w and not a.isChecked():
+                a.setChecked(True)
 
     def _sync_ribbon_context(self) -> None:
         """Show PowerPoint's Shape / Picture / Table tabs for the selection."""
@@ -1692,9 +1808,9 @@ class SlideWindow(QMainWindow):
         self._nav_strip.setFixedWidth(22)
         self._nav_strip.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
         self._nav_strip.setStyleSheet(
-            "QToolButton { border: none; border-right: 1px solid #c8ccd2;"
-            " padding: 8px 0; color: #4b5563; }"
-            "QToolButton:hover { background: rgba(222, 106, 20, 40); }")
+            "QToolButton { border: none; border-right: 1px solid #d1d1d1;"
+            " padding: 8px 0; color: #444444; }"
+            "QToolButton:hover { background: rgba(196, 62, 28, 40); }")
         self._nav_strip.clicked.connect(
             lambda: self.act_show_nav.setChecked(True))
         self._nav_strip.hide()
@@ -1791,7 +1907,7 @@ class SlideWindow(QMainWindow):
         # Shown while the master is edited, with the way back.
         self._master_banner = QWidget()
         self._master_banner.setStyleSheet(
-            "background: #FCE9DA; color: #7a3a0a;")
+            "background: #FBE3D6; color: #80350E;")
         mb_l = QHBoxLayout(self._master_banner)
         mb_l.setContentsMargins(10, 4, 6, 4)
         mb_text = QLabel(
@@ -1813,6 +1929,12 @@ class SlideWindow(QMainWindow):
         cv.addWidget(header)
         cv.addWidget(self.view, 1)
         cv.addWidget(footer)
+        # As in PowerPoint, nothing sits above or below the slide: the date,
+        # footer and number are set in Insert > Header & Footer and drawn
+        # on the slide itself. The fields stay (hidden) as the window's
+        # record of those values.
+        header.hide()
+        footer.hide()
 
         wysiwyg = QSplitter(Qt.Horizontal)
         wysiwyg.addWidget(nav_panel)
@@ -1859,8 +1981,9 @@ class SlideWindow(QMainWindow):
         self.latex_view.regenerateRequested.connect(
             self._regenerate_latex_from_slides)
         self.left_tabs = QTabWidget()
+        self._wysiwyg_page = wysiwyg
         self.left_tabs.addTab(wysiwyg, "Visual")
-        self.left_tabs.addTab(self.latex_view, "LaTeX")
+        self.left_tabs.addTab(self.latex_view, "Code")
         self.left_tabs.setCurrentIndex(0)
 
         # The compiler Console (a main-window tab) and, on the RIGHT, the PDF
@@ -1881,13 +2004,19 @@ class SlideWindow(QMainWindow):
         self.right_tabs.addTab(self.overview, "Overview")
         self.right_tabs.currentChanged.connect(self._on_right_tab)
         self.right_tabs.setCurrentIndex(0)
+        # As KherveTeX: no tab over the PDF (a lone "PDF" tab said nothing);
+        # the slide sorter there is View > Slide Sorter.
+        self.right_tabs.tabBar().hide()
+        self.right_tabs.setDocumentMode(True)
 
         main = QSplitter(Qt.Horizontal)
         self._main_split = main
         main.addWidget(self.left_tabs)
         main.addWidget(self.right_tabs)
-        main.setStretchFactor(0, 1); main.setStretchFactor(1, 1)
-        main.setSizes([800, 560])
+        # As KherveTeX: the PDF is a small preview strip at the right and
+        # the Visual editor keeps nearly all the width (drag to widen).
+        main.setStretchFactor(0, 6); main.setStretchFactor(1, 1)
+        main.setSizes([1100, 240])
 
         # A find bar shared by both left tabs (LaTeX source / WYSIWYG text),
         # hidden until Ctrl+F.
@@ -2225,6 +2354,25 @@ class SlideWindow(QMainWindow):
             self.slide.title = self.f_frame_title.text()
             self._touch_current()
 
+    def _header_footer_dialog(self):
+        """PowerPoint's Header & Footer: date, slide number and footer on
+        every slide (Apply to All), where PowerPoint places them."""
+        from .header_footer import HeaderFooterDialog
+        dlg = HeaderFooterDialog(self.deck, self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        changed = False
+        for attr, val in dlg.values().items():
+            if getattr(self.deck, attr) != val:
+                setattr(self.deck, attr, val)
+                changed = True
+        if changed:
+            self._sync_top_fields()
+            act = self._pgnum_actions.get(self.deck.page_number)
+            if act is not None:
+                act.setChecked(True)
+            self._recompile_now()
+
     def _apply_headfoot(self):
         if self._loading:
             return
@@ -2415,8 +2563,8 @@ class SlideWindow(QMainWindow):
 
     def _set_compile_status(self, text, kind="idle"):
         """Update the permanent right-side indicator. kind: busy | ok | err."""
-        color = {"busy": "#b45309", "ok": "#15803d",
-                 "err": "#b91c1c"}.get(kind, "#4b5563")
+        color = {"busy": "#C04F15", "ok": "#3B7D23",
+                 "err": "#C00000"}.get(kind, "#444444")
         self._status_state.setStyleSheet(f"padding:0 10px; color:{color};")
         self._status_state.setText(text)
 
@@ -2584,7 +2732,7 @@ class SlideWindow(QMainWindow):
                      else st["path"])
             ok = ("<b style='color:#15803d'>Yes</b> — slides compile "
                   "without internet") if st["offline"] else (
-                  "<b style='color:#b45309'>Not yet</b> — click Download "
+                  "<b style='color:#C04F15'>Not yet</b> — click Download "
                   "offline bundle (needs internet once)")
             rows = [("Engine", f"{st['version'] or 'tectonic'}"),
                     ("Location", where),
@@ -2808,7 +2956,7 @@ class SlideWindow(QMainWindow):
         # through from underneath the editor.
         editor.setStyleSheet(
             f"QTextEdit {{ background: {bg or '#ffffff'};"
-            " border: 1px solid #2878dc; }")
+            " border: 1px solid #C43E1C; }")
         proxy = self.scene.addWidget(editor)
         proxy.setGeometry(rect)
         proxy.setZValue(1e6)
@@ -4140,14 +4288,30 @@ class SlideWindow(QMainWindow):
         item.update()
         self._touch_current()
 
+    def _color_menu(self, which):
+        """PowerPoint's colour drop-down for the text colour (Automatic) or
+        the fill (No Fill) of the selected box."""
+        from .ppt_colors import color_menu
+        item = self._selected_item()
+        cur = getattr(item.obj, which, "") if item is not None else ""
+        kw = ({"automatic": "Automatic"} if which == "color"
+              else {"no_color": "No Fill"})
+        return color_menu(self, lambda c, w=which: self._set_obj_color(w, c),
+                          current=cur or "", **kw)
+
     def _pick_obj_color(self, which):
         item = self._selected_item()
         if item is None or not isinstance(item.obj, SlideText):
             return
-        cur = getattr(item.obj, which) or "#000000"
-        col = QColorDialog.getColor(QColor(cur), self)
-        if col.isValid():
-            setattr(item.obj, which, col.name())
+        self._color_menu(which).exec(QCursor.pos())
+
+    def _set_obj_color(self, which, col):
+        """Apply a palette colour ("" = Automatic / No Fill)."""
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideText):
+            return
+        if getattr(item.obj, which) != col:
+            setattr(item.obj, which, col)
             item.update()
             self._touch_current()
 
@@ -4651,6 +4815,8 @@ class SlideWindow(QMainWindow):
         self.act_pdf_side.blockSignals(True)
         self.act_pdf_side.setChecked(mode == LAYOUT_SIDE)
         self.act_pdf_side.blockSignals(False)
+        if hasattr(self, "act_pdf_detach"):
+            self.act_pdf_detach.setChecked(mode == LAYOUT_WINDOW)
         if pdf_on:
             # Bring the PDF up to date with what was edited meanwhile.
             if prev == LAYOUT_VISUAL and self._auto_compile:
@@ -4695,7 +4861,8 @@ class SlideWindow(QMainWindow):
                 win.resize(min(win.width(), avail.width() // 2),
                            min(win.height(), avail.height()))
                 win.move(avail.right() - win.width() + 1, avail.top())
-            self._docked_sizes = sizes
+            # Sizes read before the window is first shown are not real ones.
+            self._docked_sizes = sizes if self.isVisible() else None
             self._pdf_window = win
             win.show()
             win.raise_()
@@ -4710,7 +4877,7 @@ class SlideWindow(QMainWindow):
                 self._main_split.setSizes(sizes)
             else:
                 total = max(800, sum(self._main_split.sizes()))
-                self._main_split.setSizes([total * 3 // 5, total * 2 // 5])
+                self._main_split.setSizes([total - 240, 240])
             win.close_quietly()
 
     def show_welcome(self) -> None:
