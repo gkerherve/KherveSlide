@@ -215,7 +215,7 @@ def startup_pitch(assets: Path) -> Deck:
         _circle(0.8, 0.3, 0.2, sand),
         _circle(0.68, 0.8, 0.12, coral),
         _circle(0.94, 0.86, 0.06, ind),
-        _t("Brightpath", 0.07, 0.3, 0.46, 0.15, 44, bold=True,
+        _t("Brightpath", 0.07, 0.3, 0.47, 0.15, 34, bold=True,
            color="#FFFFFF"),
         _t("Tutoring that adapts to every child", 0.07, 0.48, 0.44, 0.12,
            18, color="#E8E6F5"),
