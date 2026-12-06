@@ -5,11 +5,11 @@
 name: macOS build
 
 # PyInstaller cannot cross-compile, so the .app has to be produced on a Mac.
-# Both architectures are built: macos-14 is Apple Silicon (arm64),
+# Both architectures are built: macos-15 is Apple Silicon (arm64),
 # macos-15-intel the x86_64 image, so Intel users get a native DMG rather
 # than running Rosetta.
 #
-# Not macos-13: that image was retired in December 2025 and the label no
+# Not macos-13 nor macos-14: both images are retired and their labels no
 # longer resolves, so a job asking for it queues for ever rather than
 # failing. macos-15-intel is GitHub's last x86_64 image and goes away in
 # August 2027, after which this matrix is arm64 only.
@@ -37,7 +37,7 @@ jobs:
       fail-fast: false     # an Intel failure should not hide a good arm64 build
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
           - runner: macos-15-intel
             arch: x86_64
