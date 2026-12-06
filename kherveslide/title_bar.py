@@ -204,14 +204,38 @@ class TitleBar(QWidget):
         self.name.lower()
 
     # The band replaces the title bar: drag it to move the window,
-    # double-click it to zoom.
+    # double-click it to zoom. The system's own move is tried first (it
+    # snaps to screen edges); when the system does not take the press —
+    # on macOS it only does while that press is still its current event —
+    # the window is moved by hand, so every empty spot of the band drags.
+    _drag_from = None
+
     def mousePressEvent(self, ev) -> None:
         if ev.button() == Qt.LeftButton:
+            self._drag_from = None
             wh = self.window().windowHandle()
-            if wh is not None:
-                wh.startSystemMove()
+            if wh is not None and not self.window().isMaximized() \
+                    and wh.startSystemMove():
+                ev.accept()
                 return
+            if not self.window().isMaximized():
+                self._drag_from = (ev.globalPosition().toPoint()
+                                   - self.window().frameGeometry().topLeft())
+            ev.accept()
+            return
         super().mousePressEvent(ev)
+
+    def mouseMoveEvent(self, ev) -> None:
+        if self._drag_from is not None and ev.buttons() & Qt.LeftButton:
+            self.window().move(ev.globalPosition().toPoint()
+                               - self._drag_from)
+            ev.accept()
+            return
+        super().mouseMoveEvent(ev)
+
+    def mouseReleaseEvent(self, ev) -> None:
+        self._drag_from = None
+        super().mouseReleaseEvent(ev)
 
     def mouseDoubleClickEvent(self, ev) -> None:
         win = self.window()
