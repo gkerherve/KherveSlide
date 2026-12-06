@@ -224,6 +224,22 @@ colours) is on a compact Format toolbar that tracks the selection;
 deck/slide settings (title, author, theme, aspect, frame title,
 background) live in the menus.
 
+## Overleaf (as kTeX)
+
+`overleaf.py` (Qt-free) + `overleaf_actions.py` (`OverleafSync`, the
+window's `self.overleaf`) mirror kTeX's actions/overleaf.ts: the account's
+Git token (keychain: keyring, else macOS `security`), a project link per
+presentation (QSettings `overleaf/<path>`, AutoSync `#autosync`, interval
+`overleaf/sync_minutes`). Send pushes `<main>.tex`, `<main>.kslide` and
+the pictures (paths made project-relative); co-authors' edits are read
+back by a 3-way compare against the stored base (frame titles, text-box
+words, replaced pictures) and merged through `_reload_all` /
+`_refresh_latex`, so they are undoable. Anything else is reported; Send
+asks (AutoSync holds). Free plan: zip down / zip back. UI: title bar
+(Save, .pdf, Overleaf switch + ▾, Sync), Compile ▸ Overleaf, File ▸
+Share. Tests use a local bare repo as the server (`git_url` accepts
+paths).
+
 ## Building a release (Windows + macOS)
 
 Packaging mirrors KherveNoise. Both specs share `packaging/spec_common.py`

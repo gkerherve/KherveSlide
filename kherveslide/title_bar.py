@@ -17,7 +17,8 @@ import sys
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QAbstractButton, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget,
+    QAbstractButton, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton,
+    QWidget,
 )
 
 from . import icons
@@ -59,12 +60,16 @@ class _Switch(QAbstractButton):
 
 class TitleBar(QWidget):
     """The band. `actions` maps "home", "save", "undo", "redo", "comments"
-    and "search" to QActions; `share_menu` and `more_menu` are QMenus."""
+    and "search" (and, optionally, "export_pdf" and "sync") to QActions;
+    `share_menu` and `more_menu` are QMenus; `overleaf_menu`, when given,
+    is the ▾ beside the Overleaf AutoSync switch, as in kTeX."""
 
     autosaveToggled = Signal(bool)
+    overleafToggled = Signal(bool)
 
     def __init__(self, actions: dict, share_menu, more_menu,
-                 dark: bool = False, parent=None) -> None:
+                 dark: bool = False, parent=None,
+                 overleaf_menu=None) -> None:
         super().__init__(parent)
         self.setObjectName("PowerPointTitleBar")
         self.setAttribute(Qt.WA_StyledBackground, True)
@@ -89,6 +94,7 @@ class TitleBar(QWidget):
             QWidget#PowerPointTitleBar QToolButton#TitleShare:hover {{
                 background: #ffffff; }}
             QLabel#TitleName {{ font-weight: 600; font-size: 13px; }}
+            QFrame#TitleSep {{ background: rgba(255, 255, 255, 110); }}
         """)
         h = QHBoxLayout(self)
         h.setContentsMargins(_MAC_LIGHTS if sys.platform == "darwin" else 10,
@@ -104,8 +110,9 @@ class TitleBar(QWidget):
         h.addWidget(self.autosave_label)
         h.addWidget(self.autosave)
         h.addSpacing(6)
-        for key in ("home", "save", "undo", "redo"):
-            h.addWidget(self._icon_button(actions[key]))
+        for key in ("home", "save", "export_pdf", "undo", "redo"):
+            if key in actions:
+                h.addWidget(self._icon_button(actions[key]))
         more = QToolButton()
         more.setText("···")
         more.setToolTip("More commands")
@@ -113,6 +120,42 @@ class TitleBar(QWidget):
         more.setPopupMode(QToolButton.InstantPopup)
         more.setFocusPolicy(Qt.NoFocus)
         h.addWidget(more)
+
+        # kTeX's Overleaf AutoSync: a switch, its ▾ (link, how often,
+        # set up…) and Sync now.
+        self.overleaf = None
+        if overleaf_menu is not None:
+            sep = QFrame()
+            sep.setObjectName("TitleSep")
+            sep.setFixedSize(1, 18)
+            h.addSpacing(6)
+            h.addWidget(sep)
+            h.addSpacing(6)
+            lab = QLabel("Overleaf")
+            lab.setToolTip("Overleaf AutoSync: sync this presentation with "
+                           "its Overleaf project every minute")
+            self.overleaf = _Switch()
+            self.overleaf.setToolTip(lab.toolTip())
+            self.overleaf.toggled.connect(self.overleafToggled)
+            h.addWidget(lab)
+            h.addWidget(self.overleaf)
+            drop = QToolButton()
+            drop.setText("Off ▾")
+            drop.setToolTip("Overleaf: the linked project, how often to "
+                            "sync, set up")
+            drop.setMenu(overleaf_menu)
+            drop.setPopupMode(QToolButton.InstantPopup)
+            drop.setFocusPolicy(Qt.NoFocus)
+            self.overleaf_state = drop
+            h.addWidget(drop)
+            if "sync" in actions:
+                sync = QToolButton()
+                sync.setDefaultAction(actions["sync"])
+                sync.setText("Sync")
+                sync.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+                sync.setIconSize(QSize(16, 16))
+                sync.setFocusPolicy(Qt.NoFocus)
+                h.addWidget(sync)
 
         h.addStretch(1)
         # Centred on the whole window, as in PowerPoint (placed in
@@ -176,6 +219,16 @@ class TitleBar(QWidget):
             win.showNormal()
         else:
             win.showMaximized()
+
+    def set_overleaf(self, on: bool, linked: bool = True) -> None:
+        """The Overleaf AutoSync switch and its On / Off label."""
+        if self.overleaf is None:
+            return
+        self.overleaf.blockSignals(True)
+        self.overleaf.setChecked(on)
+        self.overleaf.blockSignals(False)
+        self.overleaf.update()
+        self.overleaf_state.setText(("On" if on else "Off") + " ▾")
 
     def set_autosave(self, on: bool) -> None:
         self.autosave.blockSignals(True)

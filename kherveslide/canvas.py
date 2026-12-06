@@ -1533,6 +1533,7 @@ class TableBoxItem(BoxItem):
                 painter.drawLine(self._rect.bottomLeft(),
                                  self._rect.bottomRight())
         base_font = canvas_font(max(6, int(obj.font_pt * self._font_scale)))
+        _apply_font_family(base_font, getattr(obj, "font_family", ""))
         for r in range(nrows):
             is_head = obj.header and r == 0
             font = QFont(base_font)

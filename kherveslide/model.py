@@ -150,6 +150,7 @@ class SlideTable:
     h: float = 0.25
     rows: list[list[str]] = field(default_factory=_default_rows)
     font_pt: int = 18
+    font_family: str = ""      # "" theme | rm serif | sf sans | tt mono
     color: str = "#000000"
     border: bool = True        # legacy flag; migrated to ``grid`` on load
     header: bool = True        # first row styled as a coloured header
@@ -483,6 +484,7 @@ def _build_object(d: dict) -> SlideObject:
             w=float(d.get("w", 0.5)), h=float(d.get("h", 0.25)),
             rows=[[str(c) for c in row] for row in rows],
             font_pt=int(d.get("font_pt", 18)),
+            font_family=str(d.get("font_family", "")),
             color=str(d.get("color", "#000000")),
             border=border,
             header=bool(d.get("header", True)),

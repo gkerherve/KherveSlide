@@ -743,6 +743,9 @@ class SlideWindow(QMainWindow):
         # (action, icon-factory) pairs so a theme switch can recolour icons.
         self._themed_icons: list = []
         self._update_title()
+        # kTeX's Overleaf sync (title bar, Compile > Overleaf, File > Share).
+        from .overleaf_actions import OverleafSync
+        self.overleaf = OverleafSync(self)
         self._build_menus()
         self._build_toolbar()
         self._build_slide_toolbar()
@@ -817,6 +820,10 @@ class SlideWindow(QMainWindow):
         m_file.addAction("Export PDF…", self._export_pdf)
         m_file.addAction("Export PowerPoint (.pptx)…", self._export_pptx)
         m_file.addAction("Compile to PDF", self._compile).setShortcut("Ctrl+R")
+        m_file.addSeparator()
+        # As kTeX: File > Share holds Overleaf.
+        m_share = m_file.addMenu("Share")
+        self._fill_overleaf_menu(m_share)
         m_file.addSeparator()
         m_file.addAction("Print preview…", self._print)
         m_file.addAction("Print…", self._print).setShortcut("Ctrl+P")
@@ -1310,7 +1317,7 @@ class SlideWindow(QMainWindow):
         for label, key in (("Default", ""), ("Sans-serif", "sf"),
                            ("Serif", "rm"), ("Monospace", "tt")):
             self.fmt_family.addItem(label, key)
-        self.fmt_family.setToolTip("Font type of the selected text box")
+        self.fmt_family.setToolTip("Font type of the selected text box or table")
         self.fmt_family.currentIndexChanged.connect(self._set_font_family)
         ftb.addWidget(self._holder(self.fmt_family))
         self.fmt_font = QSpinBox(); self.fmt_font.setRange(6, 160)
@@ -1804,6 +1811,14 @@ class SlideWindow(QMainWindow):
         comp = rb.add_tab("Compile")
         comp.add_group("Compile", large=[self.act_force, self.act_auto])
         comp.add_group("Options", large=[self.act_skip_img])
+        # As kTeX's Compile ribbon: the Overleaf group.
+        ov = self.overleaf
+        comp.add_group("Overleaf", large=[
+            A(icons.overleaf_sync, "Sync with Overleaf", ov.sync)], rows=[
+            [A(icons.overleaf_setup, "Set up Overleaf…", ov.setup)],
+            [A(icons.overleaf_link, "Link to Overleaf project…", ov.link)],
+            [A(icons.overleaf_open, "Open in Overleaf", ov.open)]],
+            text=True)
         comp.add_group("Output", large=[
             A(icons.export_pdf, "Export PDF", self._export_pdf),
             A(icons.code, "Export LaTeX", self._export_tex),
@@ -1906,6 +1921,9 @@ class SlideWindow(QMainWindow):
             dst.setEnabled(src.isEnabled())
             src.changed.connect(
                 lambda s_=src, d_=dst: d_.setEnabled(s_.isEnabled()))
+        ov_menu = QMenu(self)
+        ov_menu.aboutToShow.connect(
+            lambda m=ov_menu: self.overleaf.settings_menu(m))
         more = QMenu(self)
         more.addAction(icons.file_new(), "New", self._new_deck)
         more.addAction(icons.file_open(), "Open…", self._open_deck)
@@ -1919,6 +1937,16 @@ class SlideWindow(QMainWindow):
         share.addAction(icons.code(), "Send the LaTeX source (.tex)…",
                         self._export_tex)
         share.addSeparator()
+        share.addAction(icons.overleaf_sync(), "Sync with Overleaf",
+                        self.overleaf.sync)
+        share.addAction(icons.overleaf_send(), "Send to Overleaf…",
+                        self.overleaf.send)
+        share.addAction(icons.overleaf_get(), "Get changes from Overleaf…",
+                        self.overleaf.get)
+        share.addAction(icons.overleaf_zip(),
+                        "Download for Overleaf (.zip)…",
+                        self.overleaf.download_zip)
+        share.addSeparator()
         share.addAction("Save and push to the Git remote",
                         self._share_push)
         share.addAction("Show in folder", self._open_file_location)
@@ -1926,16 +1954,25 @@ class SlideWindow(QMainWindow):
                                     self.show_welcome),
                        "save": tact(icons.title_save, "Save (Ctrl+S)",
                                     self._save_deck),
+                       "export_pdf": tact(icons.title_pdf,
+                                          "Export PDF…", self._export_pdf),
+                       "sync": tact(icons.title_sync,
+                                    "Sync with Overleaf now",
+                                    self.overleaf.sync),
                        "undo": t_undo, "redo": t_redo,
                        "comments": tact(icons.title_comments, "Comments",
                                         self.act_show_comments.toggle),
                        "search": tact(icons.title_search, "Search (Ctrl+F)",
                                       self._show_find)},
-                      share, more, dark=self._dark)
+                      share, more, dark=self._dark,
+                      overleaf_menu=ov_menu)
         tb.set_autosave(self._autosave_on)
         tb.autosaveToggled.connect(self._set_autosave)
+        tb.overleafToggled.connect(
+            lambda _on: self.overleaf.toggle_auto())
         self._title_bar = tb
         self._update_title()
+        self._sync_overleaf_ui()
 
         holder = QWidget()
         hv = QVBoxLayout(holder)
@@ -2073,6 +2110,33 @@ class SlideWindow(QMainWindow):
                 return
         self.statusBar().showMessage("No comments on other slides", 3000)
 
+    def _fill_overleaf_menu(self, menu) -> None:
+        """kTeX's File > Share: Overleaf's commands, with the free plan's
+        zip round trip in a submenu."""
+        ov = self.overleaf
+        menu.addAction(icons.overleaf_send(), "Send to Overleaf…", ov.send)
+        menu.addAction(icons.overleaf_get(), "Get changes from Overleaf…",
+                       ov.get)
+        menu.addAction(icons.overleaf_sync(), "Sync with Overleaf", ov.sync)
+        menu.addAction(icons.overleaf_open(), "Open in Overleaf", ov.open)
+        menu.addSeparator()
+        menu.addAction(icons.overleaf_setup(), "Set up Overleaf…", ov.setup)
+        menu.addAction(icons.overleaf_link(), "Link to an Overleaf project…",
+                       ov.link)
+        free = menu.addMenu("Free Overleaf plan")
+        free.addAction(icons.overleaf_zip(), "Download for Overleaf (.zip)…",
+                       ov.download_zip)
+        free.addAction(icons.overleaf_get(),
+                       "Get changes from an Overleaf .zip…", ov.get_zip)
+
+    def _sync_overleaf_ui(self) -> None:
+        """The title bar's Overleaf switch follows this presentation's
+        AutoSync."""
+        tb = getattr(self, "_title_bar", None)
+        ov = getattr(self, "overleaf", None)
+        if tb is not None and ov is not None:
+            tb.set_overleaf(ov.auto_on(), bool(ov.linked()))
+
     def _set_autosave(self, on: bool) -> None:
         if on and self.path is None:
             self._save_deck_as()           # PowerPoint asks where, too
@@ -2201,20 +2265,25 @@ class SlideWindow(QMainWindow):
                             "octagon") else 0.18
         self._add_object(SlideShape(shape=key, w=w, h=h), offset=True)
 
-    def _enable_format(self, on, is_text=True, is_pic=False):
+    def _enable_format(self, on, is_text=True, is_pic=False,
+                       is_table=False):
         self._sync_ribbon_context()
         for w in (self.fmt_font, self.fmt_family, self.act_bold,
                   self.act_italic, self.act_super, self.act_sub,
                   self.act_textcolor, self.act_fill,
                   *self._align_actions.values()):
             w.setEnabled(on and is_text)
+        # A table: the whole table's font type and size, from Home.
+        if on and is_table:
+            self.fmt_font.setEnabled(True)
+            self.fmt_family.setEnabled(True)
         self.act_pic.setEnabled(on and is_pic)
 
     def _set_font_family(self):
         if self._loading:
             return
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or not isinstance(item.obj, (SlideText, SlideTable)):
             return
         item.obj.font_family = self.fmt_family.currentData()
         item.update()
@@ -4866,8 +4935,16 @@ class SlideWindow(QMainWindow):
                 break
         self._loading = False
         is_text = isinstance(obj, SlideText)
+        is_table = isinstance(obj, SlideTable)
         self._enable_format(True, is_text=is_text,
-                            is_pic=isinstance(obj, SlidePicture))
+                            is_pic=isinstance(obj, SlidePicture),
+                            is_table=is_table)
+        if is_table:
+            self._loading = True
+            self.fmt_font.setValue(obj.font_pt)
+            fi = self.fmt_family.findData(getattr(obj, "font_family", ""))
+            self.fmt_family.setCurrentIndex(fi if fi >= 0 else 0)
+            self._loading = False
         if is_text:
             self._loading = True
             self.fmt_font.setValue(obj.font_pt)
@@ -4889,7 +4966,7 @@ class SlideWindow(QMainWindow):
         if self._loading:
             return
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or not isinstance(item.obj, (SlideText, SlideTable)):
             return
         item.obj.font_pt = self.fmt_font.value()
         item.update()
@@ -4976,7 +5053,9 @@ class SlideWindow(QMainWindow):
                 if self._edit_proxy is not None else None)
 
     def _font_step(self, up: bool):
-        item = self._text_target("Increase / Decrease Font Size")
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideTable):
+            item = self._text_target("Increase / Decrease Font Size")
         if item is None:
             return
         cur = item.obj.font_pt

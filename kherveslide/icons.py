@@ -2664,6 +2664,96 @@ def _cloud(up: bool, arrow: QColor) -> QIcon:
     return c.done()
 
 
+def _sync_arrows(p, colour: QColor, cx: float, cy: float, r: float,
+                 w: float) -> None:
+    """Two round arrows chasing each other (sync)."""
+    p.setPen(QPen(colour, w, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.setBrush(Qt.NoBrush)
+    box = QRectF(cx - r, cy - r, 2 * r, 2 * r)
+    p.drawArc(box, 20 * 16, 140 * 16)
+    p.drawArc(box, 200 * 16, 140 * 16)
+    import math
+    for ang, sgn in ((20, 1), (200, 1)):
+        a = math.radians(ang)
+        x, y = cx + r * math.cos(a), cy - r * math.sin(a)
+        # the arrow head at the arc's start, pointing along the turn
+        tx, ty = -math.sin(a), -math.cos(a)
+        nx, ny = math.cos(a), -math.sin(a)
+        s = 2.6
+        p.drawPolyline([QPointF(x - tx * s + nx * s, y - ty * s + ny * s),
+                        QPointF(x, y),
+                        QPointF(x - tx * s - nx * s, y - ty * s - ny * s)])
+
+
+def overleaf_sync() -> QIcon:
+    """Sync with Overleaf: a cloud with two green round arrows."""
+    c = _W(); c.pen(_ink(), 1.5).brush(_paper())
+    path = QPainterPath(); path.moveTo(6.5, 19.5)
+    path.cubicTo(1.5, 19.5, 1.5, 11, 6.5, 11)
+    path.cubicTo(7.5, 4.5, 16.5, 4.5, 17.5, 10)
+    path.cubicTo(22.5, 10, 22.5, 19.5, 17.5, 19.5)
+    path.closeSubpath()
+    c.p.drawPath(path)
+    _sync_arrows(c.p, _OVERLEAF_GREEN, 12, 14.5, 3.6, 1.6)
+    return c.done()
+
+
+def overleaf_open() -> QIcon:
+    """Open in Overleaf: a browser window with Overleaf's green leaf."""
+    c = _W()
+    c.rect(3, 5, 18, 15, fill=_paper())
+    c.line(3, 8.5, 21, 8.5)
+    path = QPainterPath(); path.moveTo(8, 18)
+    path.cubicTo(8, 12, 12, 10, 17, 10.5)
+    path.cubicTo(17, 15, 14, 18, 8, 18)
+    c.p.setPen(Qt.NoPen); c.p.setBrush(_OVERLEAF_GREEN)
+    c.p.drawPath(path)
+    return c.done()
+
+
+def overleaf_setup() -> QIcon:
+    """Set up Overleaf: the account's key (its Git token)."""
+    c = _W(); c.pen(_ink(), 1.5).brush(_paper())
+    c.p.drawEllipse(QPointF(8, 12), 4.5, 4.5)
+    c.line(12.5, 12, 21, 12, _OVERLEAF_GREEN, 1.8)
+    c.line(18, 12, 18, 15.5, _OVERLEAF_GREEN, 1.8)
+    c.line(21, 12, 21, 15, _OVERLEAF_GREEN, 1.8)
+    c.dot(8, 12, 1.3, _ink())
+    return c.done()
+
+
+def overleaf_link() -> QIcon:
+    """Link to an Overleaf project: two chain links, one green."""
+    c = _W()
+    c.pen(_ink(), 1.7)
+    c.p.setBrush(Qt.NoBrush)
+    c.p.drawRoundedRect(QRectF(2.5, 9, 11, 6), 3, 3)
+    c.pen(_OVERLEAF_GREEN, 1.7)
+    c.p.drawRoundedRect(QRectF(10.5, 9, 11, 6), 3, 3)
+    return c.done()
+
+
+def title_pdf() -> QIcon:
+    """The title bar's Export PDF: a white page marked PDF."""
+    px, p = _title_canvas()
+    path = QPainterPath()
+    path.moveTo(6, 3.5); path.lineTo(14.5, 3.5); path.lineTo(18.5, 7.5)
+    path.lineTo(18.5, 20.5); path.lineTo(6, 20.5); path.closeSubpath()
+    p.drawPath(path)
+    f = p.font(); f.setPixelSize(6); f.setBold(True); p.setFont(f)
+    p.drawText(QRectF(4, 10, 16, 8), Qt.AlignCenter, "PDF")
+    p.end()
+    return QIcon(px)
+
+
+def title_sync() -> QIcon:
+    """The title bar's Sync (with Overleaf): white round arrows."""
+    px, p = _title_canvas()
+    _sync_arrows(p, QColor("#ffffff"), 12, 12, 6.5, 1.6)
+    p.end()
+    return QIcon(px)
+
+
 def branch() -> QIcon:
     c = _W()
     c.line(7, 5, 7, 19, w=1.5)

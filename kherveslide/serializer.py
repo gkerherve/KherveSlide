@@ -423,6 +423,10 @@ def _table_inner(obj: SlideTable) -> str:
                   f"\\textcolor{{ksTblCap}}{{{obj.caption}}}}}")
     lead = int(round(obj.font_pt * 1.2))
     sized = f"\\fontsize{{{obj.font_pt}}}{{{lead}}}\\selectfont"
+    fam = {"rm": "\\rmfamily", "sf": "\\sffamily",
+           "tt": "\\ttfamily"}.get(getattr(obj, "font_family", ""), "")
+    if fam:
+        sized += fam
     rule_w = f"\\setlength{{\\arrayrulewidth}}{{{_fmt(obj.rule_width)}pt}}"
     return _frame_wrap(
         f"{{{defs}{rule_w}\\arrayrulecolor{{{rule_n}}} {sized} {table}}}", obj)

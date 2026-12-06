@@ -3016,3 +3016,16 @@ def test_theme_switch_in_the_status_bar(monkeypatch):
     w._capture_state()
     w._undo()
     assert w.deck.theme == "Light" and not sw.isChecked()
+
+
+def test_table_font_family_and_size():
+    """Home's font type and size apply to a whole table."""
+    from kherveslide.model import SlideTable, deck_from_json, deck_to_json
+    from kherveslide.serializer import _table_inner
+    t = SlideTable(font_pt=12, font_family="tt")
+    inner = _table_inner(t)
+    assert "\\fontsize{12}{14}\\selectfont\\ttfamily" in inner
+    assert "family" not in _table_inner(SlideTable())
+    deck = Deck(slides=[Slide(objects=[t])])
+    back = deck_from_json(deck_to_json(deck)).slides[0].objects[0]
+    assert back.font_family == "tt" and back.font_pt == 12

@@ -217,7 +217,9 @@ edit it again. Its TikZ code is saved beside the presentation
 
 - **Insert → Table** — pick the size; double-click a cell to type in it.
   **Table design…** offers ready-made styles; right-click for rows,
-  columns, header row, caption and properties.
+  columns, header row, caption and properties. With the table selected,
+  **Home → Font** sets the font type and size of the whole table (and
+  A^ / A˅ step it up or down).
 - **Insert → Shapes** — rectangles, ellipses, arrows, stars, speech
   bubbles… Right-click a shape for its colours, outline and transparency.
   Put a text box on top of a shape to label it.
@@ -390,6 +392,34 @@ ends the show.
   **View version history…**, **Branches…**, and **Connect to GitHub /
   GitLab…** to keep a copy online (**Save snapshot and upload** /
   **Download latest from cloud**).
+
+## Overleaf
+
+A kSlide presentation is beamer LaTeX, so co-authors can work on it on
+overleaf.com, as in kTeX.
+
+- **Set up Overleaf…** (Compile → Overleaf, File → Share, or the ▾ beside
+  the title bar's Overleaf switch) — paste the Git token of your Overleaf
+  account (Account Settings → Git Integration → Generate token). You do
+  this once; it is kept in your keychain.
+- **Link to an Overleaf project…** — paste the project's address from the
+  browser (`https://www.overleaf.com/project/…`). Each presentation has
+  its own project.
+- **Sync** (title bar, or Compile → Overleaf → Sync with Overleaf) — saves,
+  brings in what co-authors changed on Overleaf, then sends your changes.
+  The status bar says which way things went.
+- **Overleaf switch** in the title bar — AutoSync: the same every minute
+  (or every 2, 5 or 10 minutes, from its ▾), for this presentation only.
+- What comes back into the slides: slide titles, the words of text boxes,
+  and pictures co-authors replaced. Other edits made on Overleaf (new
+  frames, the preamble…) are reported; sending then asks before writing
+  over them (Overleaf keeps them in its History). If you both changed the
+  same box, theirs is kept and `Ctrl+Z` brings yours back.
+- **Free Overleaf plan** (no Git): File → Share → Free Overleaf plan →
+  **Download for Overleaf (.zip)** to upload as a new project, and **Get
+  changes from an Overleaf .zip** (Overleaf's Menu → Download → Source)
+  to bring their edits back.
+- The title bar also has **Save** and **Export PDF** beside AutoSave.
 
 ## Spelling and finding text
 
