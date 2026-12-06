@@ -68,7 +68,7 @@ def _run(cmd, **kwargs):
 
 # --------------------------------------------------------------- version
 def stamp_version() -> str:
-    """Write ``kherveslide/VERSION`` from git and return ``0.158.N`` (no
+    """Write ``kherveslide/VERSION`` from git and return ``N``, the commit count (no
     sha: safe in file names, Inno and Info.plist). Rewritten on every
     build; refuses a shallow clone, which would give the wrong count."""
     sys.path.insert(0, str(_HERE))

@@ -30,10 +30,8 @@ EXCLUDES = [
 
 
 def git_version():
-    """(full, short): '0.158.N+sha7' and '0.158.N' — the same number the
-    window title shows, from ``__version__`` plus the commit count."""
-    sys.path.insert(0, str(ROOT))
-    from kherveslide import __version__
+    """(full, short): 'N+sha7' and 'N' — the commit count, the same
+    number the title bar shows (as kTeX)."""
     git = lambda *a: subprocess.run(  # noqa: E731
         ["git", *a], cwd=ROOT, capture_output=True, text=True,
         check=True).stdout.strip()
@@ -44,7 +42,7 @@ def git_version():
     if int(count) < 50:
         raise SystemExit(f"git reports only {count} commits — shallow clone? "
                          "(use fetch-depth: 0)")
-    short = f"{__version__}.{count}"
+    short = str(int(count))
     return f"{short}+{sha}", short
 
 

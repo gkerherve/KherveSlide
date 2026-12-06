@@ -30,19 +30,17 @@ Workflow every change:
 
 ## Every message: bump the version, commit and push
 
-After **every** message that touches the repo, bump `__version__` and
-end with a commit + push to `origin/dev`. Never leave changes
-uncommitted. The version tracks the number of messages.
+After **every** message that touches the repo, set the version and end
+with a commit + push to `origin/dev`. Never leave changes uncommitted.
 
-`kherveslide/__init__.py` defines `__version__` as `"<major>.<minor>"`
-only (e.g. `"0.1"`). The window title renders it as
-`KherveSlide v<major>.<minor>.<commit_count>+<sha7>` — the patch count
-and build tag are appended automatically from pygit2 at startup. **Never
-put a third number in `__version__`.** Bump the **minor** every message;
-bump the **major** only at the user's explicit request, in the same
-commit as the change that justifies it.
-
-Prefix the commit subject with `v0.XX:` when it includes a version bump.
+As kTeX (since 2026-12-06, at the user's request): **the version is the
+commit count.** `kherveslide/__init__.py` `__version__ = "N"` with
+N = `git rev-list --count HEAD` + 1 (the commit being made); it shows as
+`vN` — in the orange title bar ("kSlide vN — name"), the window title,
+About, splash and the updater. `version_string()` reads the live count
+from git, or the stamped `kherveslide/VERSION` in a frozen build. Every
+commit subject starts with `vN: `. Commits before the switch keep their
+old numbers (v0.1 to v0.184).
 
 ## Architectural invariants
 
@@ -116,7 +114,11 @@ The Slideshow menu (`slideshow.py`) presents the compiled PDF — never
 the Visual canvas — full screen, in a presenter view (slides on the
 other screen; current + next slide, timer and clock here) or as current
 + next slide on two screens. Templates ▸ Example presentations
-(`examples.py`) are complete decks built in code.
+(`examples.py`) are complete decks built in code; the PowerPoint-style
+ones (`examples_designed.py`: pitch, company overview, marketing plan,
+thesis defence, workshop, dark QBR) come first and carry their design on
+the slide itself — full-bleed colour, cards, no beamer bars or nav icons.
+As kTeX, the status bar's left end is a "Recent files" combo.
 
 The canvas is drawn to look like the PDF: text uses beamer's Latin
 Modern faces from tectonic's cache (`latex_fonts.py`), and the theme's
@@ -175,9 +177,10 @@ background) live in the menus.
 Packaging mirrors KherveNoise. Both specs share `packaging/spec_common.py`
 (data files, hidden imports, excludes) so the platforms cannot drift.
 
-- Version: `<__version__>.<commit count>`, e.g. `0.159.161`, stamped into
-  `kherveslide/VERSION` at build time (a frozen app has no `.git`;
-  `version_string()` falls back to that file). Same number as the title bar.
+- Version: the commit count N (e.g. `194`), stamped into
+  `kherveslide/VERSION` as `N+sha7` at build time (a frozen app has no
+  `.git`; `version_string()` falls back to that file). Same number as the
+  title bar.
 - tectonic is bundled: `packaging/fetch_tectonic.py` downloads the official
   self-contained release binary into `build/tectonic/`. Never bundle a
   Homebrew tectonic — it links `/opt/homebrew` dylibs users don't have.

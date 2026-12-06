@@ -28,7 +28,7 @@ from PySide6.QtGui import (
     QTextListFormat, QTransform,
 )
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
+    QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QStatusBar,
     QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit,
@@ -524,6 +524,40 @@ class _GitNetworkWorker(QThread):
         self.finished_with.emit(self._op, ok, msg)
 
 
+class _StatusBar(QStatusBar):
+    """The status bar, with kTeX's recent-files combo always at its left:
+    messages show in a label beside it instead of covering it (Qt hides a
+    status bar's normal widgets while a message is up)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._msg = QLabel("")
+        self._msg.setStyleSheet("padding-left: 8px;")
+        self._msg_timer = QTimer(self)
+        self._msg_timer.setSingleShot(True)
+        self._msg_timer.timeout.connect(self.clearMessage)
+
+    def add_left(self, widget) -> None:
+        self.addWidget(widget)
+        self.addWidget(self._msg, 1)
+
+    def showMessage(self, text, timeout=0):
+        self._msg.setText(text)
+        self._msg_timer.stop()
+        if timeout:
+            self._msg_timer.start(timeout)
+        self.messageChanged.emit(text)
+
+    def clearMessage(self):
+        self._msg_timer.stop()
+        if self._msg.text():
+            self._msg.setText("")
+            self.messageChanged.emit("")
+
+    def currentMessage(self):
+        return self._msg.text()
+
+
 class SlideWindow(QMainWindow):
     # Extra windows opened via File ▸ New window, kept referenced so they
     # aren't garbage-collected while open.
@@ -531,6 +565,7 @@ class SlideWindow(QMainWindow):
 
     def __init__(self, parent=None, *, dark=False, theme=None):
         super().__init__(parent)
+        self.setStatusBar(_StatusBar(self))
         self.setWindowIcon(icons.app_icon())
         self.resize(1360, 820)
         self._dark = dark
@@ -627,6 +662,17 @@ class SlideWindow(QMainWindow):
         self._ribbon_bar = None
         self._apply_toolbar_style(QSettings("kherveDOC", "KherveSlide").value(
             "toolbar_style", "powerpoint"))
+        # As kTeX: the recent files in a combo at the left of the status bar.
+        self._recent_combo = QComboBox()
+        self._recent_combo.setObjectName("RecentCombo")
+        self._recent_combo.setToolTip("Open a recent file")
+        self._recent_combo.setMinimumContentsLength(18)
+        self._recent_combo.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self._recent_combo.setFocusPolicy(Qt.NoFocus)
+        self._recent_combo.activated.connect(self._open_recent_from_combo)
+        self.statusBar().add_left(self._recent_combo)
+        self._refresh_recent_combo()
         # Permanent compile / download indicator on the right of the status bar.
         self._downloaded_this_run = False
         self._status_state = QLabel("Ready")
@@ -2914,8 +2960,9 @@ class SlideWindow(QMainWindow):
         name = self.path.name if self.path else "Untitled"
         self.setWindowTitle(f"kSlide {version_string()} — {name}")
         if getattr(self, "_title_bar", None) is not None:
-            self._title_bar.set_name(self._deck_stem(self.path)
-                                     if self.path else "Presentation")
+            # As kTeX's title bar: "kSlide vN — name".
+            stem = self._deck_stem(self.path) if self.path else "Presentation"
+            self._title_bar.set_name(f"kSlide {version_string()} — {stem}")
         if getattr(self, "_pdf_window", None) is not None:
             self._pdf_window.setWindowTitle(f"{self.windowTitle()} — PDF")
 
@@ -6841,6 +6888,30 @@ class SlideWindow(QMainWindow):
 
     def _set_recent_files(self, files):
         QSettings("kherveDOC", "KherveSlide").setValue(self._RECENT_KEY, files)
+        self._refresh_recent_combo()
+
+    def _refresh_recent_combo(self):
+        """The status bar's recent files: names, the full path as tip; a
+        "Recent files" placeholder stays at the top, as in kTeX."""
+        combo = getattr(self, "_recent_combo", None)
+        if combo is None:
+            return
+        files = self._recent_files()
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem("Recent files" if files else "No recent files")
+        for p in files:
+            combo.addItem(Path(p).name, p)
+            combo.setItemData(combo.count() - 1, p, Qt.ToolTipRole)
+        combo.setCurrentIndex(0)
+        combo.setEnabled(bool(files))
+        combo.blockSignals(False)
+
+    def _open_recent_from_combo(self, index):
+        path = self._recent_combo.itemData(index)
+        self._recent_combo.setCurrentIndex(0)
+        if path:
+            self.open_path(path)
 
     def _add_recent(self, path):
         p = str(Path(path))

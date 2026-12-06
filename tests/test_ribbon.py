@@ -308,3 +308,38 @@ def test_home_formatting_is_undoable(monkeypatch):
     o = w.slide.objects[-1]
     assert (o.text, o.font_pt, o.line_spacing) == ("hello world", 20, 1.0)
     w.close()
+
+
+def test_recent_files_combo_at_the_left_of_the_status_bar(monkeypatch,
+                                                          tmp_path):
+    w = _window(monkeypatch)
+    saved = w._recent_files()
+    try:
+        w._set_recent_files([])
+        assert w._recent_combo.itemText(0) == "No recent files"
+        assert not w._recent_combo.isEnabled()
+        talk = tmp_path / "talk.kslide"
+        w._add_recent(talk)
+        assert w._recent_combo.isEnabled()
+        assert w._recent_combo.itemText(0) == "Recent files"
+        assert w._recent_combo.itemText(1) == "talk.kslide"
+        opened = []
+        monkeypatch.setattr(w, "open_path", opened.append)
+        w._open_recent_from_combo(1)
+        assert opened == [str(talk)]
+        assert w._recent_combo.currentIndex() == 0
+    finally:
+        w._set_recent_files(saved)
+        w.close()
+
+
+def test_status_messages_never_hide_the_recent_combo(monkeypatch):
+    w = _window(monkeypatch)
+    w.show()
+    w.statusBar().showMessage("Compiled", 5000)
+    QApplication.processEvents()
+    assert w._recent_combo.isVisible()
+    assert w.statusBar().currentMessage() == "Compiled"
+    w.statusBar().clearMessage()
+    assert w.statusBar().currentMessage() == ""
+    w.close()

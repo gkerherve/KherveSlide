@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# Minor is bumped by hand for behaviour changes; the patch component is
-# the repo's total commit count, appended automatically at runtime.
-__version__ = "0.184"
+# As kTeX: the version IS the commit count — "N", with N = `git rev-list
+# --count HEAD` once the commit that sets it is made — shown "vN". Set it
+# in every commit (the subject starts "vN: ").
+__version__ = "194"
 
 
 def _git_build_info() -> tuple[int, str] | None:
@@ -32,8 +33,9 @@ def version_string() -> str:
         # A frozen build has no .git: the packaging stamps VERSION instead.
         stamped = Path(__file__).resolve().parent / "VERSION"
         try:
-            return f"v{stamped.read_text(encoding='ascii').strip()}"
+            return "v" + stamped.read_text(encoding="ascii").strip() \
+                .split("+")[0]
         except OSError:
             return f"v{__version__}"
-    count, sha = info
-    return f"v{__version__}.{count}+{sha}"
+    count, _sha = info
+    return f"v{count}"
