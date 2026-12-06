@@ -42,7 +42,7 @@ jobs:
           - runner: macos-15-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45    # a hung test must not hold a runner for 6 hours
+    timeout-minutes: 90    # the Intel runner needs ~45 min; a hang must not hold it 6 hours
 
     steps:
       - uses: actions/checkout@v4
