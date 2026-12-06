@@ -89,7 +89,14 @@ the PDF to it. There is NO PDF / Slides switch — the user wants the frame
 to be just the PDF; the thumbnail list only stands in when no PDF can
 exist (Visual only, no compiler, the master). The pages fit the frame's
 width and the canvas re-fits on every resize, so dragging the splitter
-shows the PDF bigger. There is no PDF strip
+shows the PDF bigger. The divider works like kTeX's PDF panel (on the
+left instead of the right): a fold-arrow pill in its middle folds /
+unfolds the frame (View > Show the PDF, Ctrl+B), dragging resizes it —
+no header or strip above it. Moving / resizing a box shows PowerPoint's
+smart guides (page edges and centre, other boxes' edges and centres;
+`SlideScene.smart_rect`). The box padlock explains itself: a tooltip and
+a status message say "Locked to LaTeX" (beamer's normal flow) vs
+"Placed freely" (`BoxItem.lock_tip`). There is no PDF strip
 beside the slide — the full viewer only shows in its own window (Detach
 PDF, Ctrl+5). The user asked for exactly this; don't bring the strip back. As in KherveTeX there is no tab bar above the slide in
 ribbon mode: View > Views switches Visual / Code (the live beamer source)

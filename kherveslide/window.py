@@ -28,7 +28,7 @@ from PySide6.QtGui import (
     QTextListFormat, QTransform,
 )
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QStatusBar,
+    QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QStatusBar, QSplitterHandle,
     QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit,
@@ -524,6 +524,105 @@ class _GitNetworkWorker(QThread):
         self.finished_with.emit(self._op, ok, msg)
 
 
+class _FoldButton(QToolButton):
+    """kTeX's pill on the divider: a small rounded tab with an arrow that
+    folds the left frame away (◀) or brings it back (▶)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.folded = False
+        self.setFixedSize(16, 46)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.NoFocus)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = self.rect().adjusted(1, 1, -1, -1)
+        p.setPen(QColor(0, 0, 0, 50))
+        p.setBrush(QColor("#FFFFFF") if not self.underMouse()
+                   else QColor("#F3E3DE"))
+        p.drawRoundedRect(r, 7, 7)
+        from PySide6.QtGui import QPen as _Pen
+        p.setPen(_Pen(QColor("#444444"), 1.6))
+        cx, cy = self.width() / 2, self.height() / 2
+        d = 1 if self.folded else -1          # ▶ when folded, ◀ when shown
+        from PySide6.QtCore import QPointF as _P
+        p.drawPolyline([_P(cx - 2 * d, cy - 5), _P(cx + 2.5 * d, cy),
+                        _P(cx - 2 * d, cy + 5)])
+        p.end()
+
+
+class _FoldHandle(QSplitterHandle):
+    def __init__(self, orientation, parent):
+        super().__init__(orientation, parent)
+        self.button = _FoldButton(self)
+        self.button.clicked.connect(lambda: parent.toggle_fold())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        b = self.button
+        b.move((self.width() - b.width()) // 2,
+               (self.height() - b.height()) // 2)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor("#D6D6D6"))
+        p.end()
+
+
+class _FoldSplitter(QSplitter):
+    """The left frame's divider, as kTeX's PDF panel: drag it to make the
+    PDF bigger or smaller; the arrow in its middle folds the frame away
+    and brings it back at the width it had."""
+
+    foldChanged = Signal(bool)
+
+    def __init__(self, parent=None):
+        super().__init__(Qt.Horizontal, parent)
+        self.setHandleWidth(8)
+        self._open_width = 260
+        self.folded = False
+        self.splitterMoved.connect(self._moved)
+
+    def createHandle(self):
+        return _FoldHandle(self.orientation(), self)
+
+    def _moved(self, pos, _index):
+        folded = pos < 4
+        if not folded:
+            self._open_width = pos
+        if folded != self.folded:
+            self._set_folded(folded)
+
+    def _set_folded(self, folded):
+        self.folded = folded
+        h = self.handle(1)
+        if isinstance(h, _FoldHandle):
+            h.button.folded = folded
+            h.button.setToolTip("Show the PDF" if folded
+                                else "Hide the PDF")
+            h.button.update()
+        self.foldChanged.emit(folded)
+
+    def set_folded(self, folded: bool) -> None:
+        if folded == self.folded:
+            return
+        sizes = self.sizes()
+        total = sum(sizes) or 1000
+        if folded:
+            if sizes and sizes[0] > 4:
+                self._open_width = sizes[0]
+            self.setSizes([0, total])
+        else:
+            w = max(160, min(self._open_width, total - 300))
+            self.setSizes([w, total - w])
+        self._set_folded(folded)
+
+    def toggle_fold(self) -> None:
+        self.set_folded(not self.folded)
+
+
 class _StatusBar(QStatusBar):
     """The status bar, with kTeX's recent-files combo always at its left:
     messages show in a label beside it instead of covering it (Qt hides a
@@ -818,11 +917,11 @@ class SlideWindow(QMainWindow):
             self._view_actions[key] = a
         self._view_actions[VIEW_NORMAL].setChecked(True)
         m_view.addSeparator()
-        self.act_show_nav = m_view.addAction("Show slides list")
+        self.act_show_nav = m_view.addAction("Show the PDF")
         self.act_show_nav.setCheckable(True)
         self.act_show_nav.setChecked(True)
         self.act_show_nav.setShortcut("Ctrl+B")
-        self.act_show_nav.setToolTip("Show / hide the slides list (Ctrl+B)")
+        self.act_show_nav.setToolTip("Show / hide the PDF at the left (Ctrl+B)")
         self.act_show_nav.toggled.connect(self._toggle_navigator)
         self._themed_icons.append((self.act_show_nav, icons.toggle_navigator))
         self.act_show_nav.setIcon(icons.toggle_navigator())
@@ -2153,13 +2252,10 @@ class SlideWindow(QMainWindow):
         # The left frame IS the compiled beamer PDF (click a page to edit
         # that slide) — no switch: the thumbnail list only stands in while
         # no PDF can exist (Visual only, no compiler, the master slide).
-        fold = QToolButton()
-        fold.setText("«")
-        fold.setAutoRaise(True)
-        fold.setToolTip("Hide the slides list (Ctrl+B)")
-        fold.clicked.connect(lambda: self.act_show_nav.setChecked(False))
-        nav_head.addWidget(fold)
-        nv.addLayout(nav_head)
+        # Folding is the arrow on the divider (as kTeX); no header button.
+        self._nav_head = QWidget()
+        self._nav_head.setLayout(nav_head)
+        nv.addWidget(self._nav_head)
         # The slides list, or — while the start page shows — recent files.
         from PySide6.QtWidgets import QStackedWidget
         from .start_page import RecentPanel, StartPage
@@ -2181,19 +2277,6 @@ class SlideWindow(QMainWindow):
         self._nav_stack.addWidget(self.pdf_nav)
         nv.addWidget(self._nav_stack)
 
-        self._nav_strip = QToolButton()
-        self._nav_strip.setText("»\nS\nl\ni\nd\ne\ns")
-        self._nav_strip.setToolTip("Show the slides list (Ctrl+B)")
-        self._nav_strip.setAutoRaise(True)
-        self._nav_strip.setFixedWidth(22)
-        self._nav_strip.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
-        self._nav_strip.setStyleSheet(
-            "QToolButton { border: none; border-right: 1px solid #d1d1d1;"
-            " padding: 8px 0; color: #444444; }"
-            "QToolButton:hover { background: rgba(196, 62, 28, 40); }")
-        self._nav_strip.clicked.connect(
-            lambda: self.act_show_nav.setChecked(True))
-        self._nav_strip.hide()
 
         nav_panel = QWidget()
         self._nav_panel = nav_panel
@@ -2201,7 +2284,6 @@ class SlideWindow(QMainWindow):
         nh.setContentsMargins(0, 0, 0, 0)
         nh.setSpacing(0)
         nh.addWidget(self._nav_list_panel)
-        nh.addWidget(self._nav_strip)
 
         self.scene = SlideScene(self.deck.aspect)
         self.scene.grid_frac = 1.0 / max(2, getattr(self, "_grid_divisions", 40))
@@ -2317,7 +2399,7 @@ class SlideWindow(QMainWindow):
         header.hide()
         footer.hide()
 
-        wysiwyg = QSplitter(Qt.Horizontal)
+        wysiwyg = _FoldSplitter()
         wysiwyg.addWidget(nav_panel)
         # The slide editor, or the start page (the Welcome page in-window).
         self._start_page = StartPage()
@@ -2347,7 +2429,9 @@ class SlideWindow(QMainWindow):
         self._right_stack.addWidget(self._overview_center)
         wysiwyg.addWidget(self._right_stack)
         wysiwyg.setStretchFactor(1, 1)
-        wysiwyg.setCollapsible(0, False)
+        wysiwyg.setCollapsible(0, True)
+        wysiwyg.foldChanged.connect(
+            lambda f: self.act_show_nav.setChecked(not f))
         wysiwyg.setSizes([220, 760])
         self._wysiwyg_split = wysiwyg
 
@@ -3787,7 +3871,9 @@ class SlideWindow(QMainWindow):
             return
         pdf = self._pdf_frame_usable()
         self._nav_stack.setCurrentWidget(self.pdf_nav if pdf else self.nav)
-        self._nav_title.setText("PDF" if pdf else "Slides")
+        self._nav_title.setText("Slides")
+        # As kTeX: the PDF has no header — just the pages.
+        self._nav_head.setVisible(not pdf)
         if pdf:
             QTimer.singleShot(0, lambda: self.pdf_nav.go_to_page(
                 self._pdf_page_of(self.current)))
@@ -5541,7 +5627,10 @@ class SlideWindow(QMainWindow):
 
     def _on_lock_toggled(self):
         # A box was locked/unlocked from its lock badge: re-flow the LaTeX
-        # and record the change for undo.
+        # and record the change for undo — and say what the padlock means.
+        item = self.sender()
+        if hasattr(item, "lock_tip"):
+            self.statusBar().showMessage(item.lock_tip(), 9000)
         self._touch_current()
 
     def _set_selected_locked(self, locked: bool):
@@ -5750,14 +5839,9 @@ class SlideWindow(QMainWindow):
 
     # ---------------- view ----------------
     def _toggle_navigator(self, show):
-        """Fold the slides list to a slim strip (or open it again)."""
-        self._nav_list_panel.setVisible(show)
-        self._nav_strip.setVisible(not show)
-        if show:
-            sizes = self._wysiwyg_split.sizes()
-            if len(sizes) == 2 and sizes[0] < 150:
-                total = sum(sizes)
-                self._wysiwyg_split.setSizes([220, max(200, total - 220)])
+        """Fold the left frame away (or bring it back), as the arrow on
+        the divider does."""
+        self._wysiwyg_split.set_folded(not show)
         if self.view.fit_mode:
             QTimer.singleShot(0, self.view.fit_to_window)
 
@@ -5861,6 +5945,7 @@ class SlideWindow(QMainWindow):
         self._right_stack.setCurrentWidget(sp)
         self._nav_stack.setCurrentWidget(self._recent_panel)
         self._nav_title.setText("Recent")
+        self._nav_head.setVisible(True)
         sp.setFocus()
         if not self._start_cards_ready:
             # Thumbnails after the page is up (examples draw their charts

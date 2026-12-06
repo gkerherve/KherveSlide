@@ -343,3 +343,61 @@ def test_status_messages_never_hide_the_recent_combo(monkeypatch):
     w.statusBar().clearMessage()
     assert w.statusBar().currentMessage() == ""
     w.close()
+
+
+def test_smart_guides_snap_to_page_centre_and_other_boxes(monkeypatch):
+    from PySide6.QtCore import QRectF
+    from kherveslide.model import SlideText
+    w = _window(monkeypatch)
+    w.slide.objects = [SlideText(text="a", x=0.1, y=0.1, w=0.2, h=0.1),
+                       SlideText(text="b", x=0.6, y=0.6, w=0.2, h=0.1)]
+    w._reload_all()
+    sc = w.scene
+    a = next(i for i in w._items if i.obj.text == "a")
+    b = next(i for i in w._items if i.obj.text == "b")
+    r = a.scene_rect()
+    # Near the page's vertical centre line: the box centres on it.
+    near = QRectF(sc.page_w / 2 - r.width() / 2 + 3, r.y(), r.width(),
+                  r.height())
+    got = sc.smart_rect(near, exclude=a)
+    assert abs(got.center().x() - sc.page_w / 2) < 1e-6
+    assert any(abs(x1 - sc.page_w / 2) < 1e-6 and x1 == x2
+               for x1, _y1, x2, _y2 in sc._guides)
+    # Near the other box's left edge: it lines up with it.
+    br = b.scene_rect()
+    near = QRectF(br.left() + 4, r.y(), r.width(), r.height())
+    got = sc.smart_rect(near, exclude=a)
+    assert abs(got.left() - br.left()) < 1e-6
+    sc.clear_guides()
+    assert sc._guides == []
+    # Far from everything: left alone.
+    far = QRectF(sc.page_w * 0.33, sc.page_h * 0.37, 13, 11)
+    assert sc.smart_rect(far, exclude=a) == far
+    w.close()
+
+
+def test_left_frame_folds_from_the_divider_arrow(monkeypatch):
+    w = _window(monkeypatch)
+    w.show()
+    sp = w._wysiwyg_split
+    sp.setSizes([300, 900])
+    QApplication.processEvents()
+    sp.handle(1).button.click()            # ◀ folds the PDF away
+    assert sp.folded and sp.sizes()[0] == 0
+    assert not w.act_show_nav.isChecked()
+    w.act_show_nav.setChecked(True)        # Ctrl+B brings it back
+    assert not sp.folded and sp.sizes()[0] >= 160
+    w.close()
+
+
+def test_padlock_explains_itself(monkeypatch):
+    from kherveslide.model import SlideText
+    w = _window(monkeypatch)
+    w.slide.objects = [SlideText(text="a", locked=False)]
+    w._reload_all()
+    item = w._items[0]
+    assert "Placed freely" in item.lock_tip()
+    item.toggle_lock()
+    assert "Locked to LaTeX" in item.lock_tip()
+    assert "Locked to LaTeX" in w.statusBar().currentMessage()
+    w.close()

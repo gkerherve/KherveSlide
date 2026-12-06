@@ -771,8 +771,10 @@ class BoxItem(QGraphicsObject):
     def hoverMoveEvent(self, event):
         if self._lock_rect().contains(event.pos()):
             self.setCursor(Qt.PointingHandCursor)
+            self.setToolTip(self.lock_tip())
             super().hoverMoveEvent(event)
             return
+        self.setToolTip("")
         h = self._handle_at(event.pos()) if self.isSelected() else None
         cursors = {
             TL: Qt.SizeFDiagCursor, BR: Qt.SizeFDiagCursor,
@@ -783,6 +785,24 @@ class BoxItem(QGraphicsObject):
         default = Qt.ArrowCursor if self._is_locked() else Qt.SizeAllCursor
         self.setCursor(cursors.get(h, default))
         super().hoverMoveEvent(event)
+
+    def lock_tip(self) -> str:
+        """What the padlock means, shown on hover and after a click."""
+        free_only = type(self.obj).__name__ in ("SlideLine", "SlideShape",
+                                                "SlideVideo")
+        if free_only:
+            return ("Locked: it stays put and can't be dragged by accident. "
+                    "Click the padlock to unlock it." if self._is_locked()
+                    else "Unlocked: drag it anywhere on the slide. "
+                    "Click the padlock to lock it in place.")
+        if self._is_locked():
+            return ("Locked to LaTeX: beamer places this box in the slide's "
+                    "normal flow, one after the other, as LaTeX text — so "
+                    "it can't be dragged (it can still be resized). Click "
+                    "the padlock to place it freely.")
+        return ("Placed freely: the box sits exactly where you put it, at "
+                "the same spot in the PDF. Click the padlock to let LaTeX "
+                "place it in the slide's flow instead.")
 
     def toggle_lock(self) -> None:
         self.obj.locked = not self._is_locked()
@@ -842,6 +862,13 @@ class BoxItem(QGraphicsObject):
             h = max(MIN_PX, w / ratio)
             if hd in _TOP:
                 y = self._start_pos.y() + self._start_rect.height() - h
+        if hasattr(sc, "smart_rect") and not self._aspect_locked():
+            edges = ([*("l" if hd in _LEFT else "r" if hd in _RIGHT else "")]
+                     + [*("t" if hd in _TOP else "b" if hd in _BOTTOM else "")])
+            r = sc.smart_rect(QRectF(x, y, w, h), exclude=self, move=False,
+                              edges=tuple(edges))
+            if r.width() >= MIN_PX and r.height() >= MIN_PX:
+                x, y, w, h = r.x(), r.y(), r.width(), r.height()
         self.prepareGeometryChange()
         self._rect = QRectF(0, 0, w, h)
         self.setPos(x, y)
@@ -850,6 +877,9 @@ class BoxItem(QGraphicsObject):
         self.geometryChanged.emit()
 
     def mouseReleaseEvent(self, event):
+        sc = self.scene()
+        if hasattr(sc, "clear_guides"):
+            sc.clear_guides()
         self._resize_handle = None
         self._write_geometry()
         self.geometryChanged.emit()
@@ -886,6 +916,10 @@ class BoxItem(QGraphicsObject):
             # Snap the top-left to the grid / other objects when enabled.
             if hasattr(sc, "snap_point"):
                 pos = sc.snap_point(QPointF(value), exclude=self)
+            if (hasattr(sc, "smart_rect") and sc.mouseGrabberItem() is self
+                    and len(sc.selectedItems()) <= 1):
+                pos = sc.smart_rect(QRectF(pos, self._rect.size()),
+                                    exclude=self).topLeft()
             # Allow parking a box on the grey pasteboard around the slide (it
             # just won't render in the PDF) — clamp only to the scene rect so
             # it can't be dragged out of reach entirely.
@@ -1662,7 +1696,9 @@ class LineBoxItem(BoxItem):
         super().mouseReleaseEvent(event)
 
     def hoverMoveEvent(self, event):
-        if self._lock_rect().contains(event.pos()):
+        over_lock = self._lock_rect().contains(event.pos())
+        self.setToolTip(self.lock_tip() if over_lock else "")
+        if over_lock:
             self.setCursor(Qt.PointingHandCursor)
         elif self.isSelected() and self._endpoint_at(event.pos()):
             self.setCursor(Qt.SizeAllCursor)
@@ -1819,7 +1855,107 @@ class SlideScene(QGraphicsScene):
         self.snap_grid = False
         self.snap_objects = False
         self.grid_frac = 0.025        # grid spacing as a fraction of the page
+        # PowerPoint's smart guides: while a box is dragged it snaps to the
+        # page's centre / edges and to other boxes' edges and centres, and
+        # a dashed line shows what it lines up with.
+        self.smart_guides = True
+        self._guides: list[tuple[float, float, float, float]] = []
         self._set_rect()
+
+    # ---------------- smart guides ----------------
+    _GUIDE_PX = 6.0                   # snap distance, scene px
+
+    def _guide_targets(self, exclude):
+        """(x targets, y targets): each (value, span start, span end) —
+        the page's edges and centre lines, then every other box's edges
+        and centre."""
+        pw, ph = self.page_w, self.page_h
+        xs = [(0.0, 0.0, ph), (pw / 2, 0.0, ph), (pw, 0.0, ph)]
+        ys = [(0.0, 0.0, pw), (ph / 2, 0.0, pw), (ph, 0.0, pw)]
+        for it in self.items():
+            if it is exclude or not isinstance(it, BoxItem) \
+                    or not it.isVisible() or it.isSelected():
+                continue
+            try:
+                r = it.scene_rect()
+            except RuntimeError:
+                continue
+            for v in (r.left(), r.center().x(), r.right()):
+                xs.append((v, r.top(), r.bottom()))
+            for v in (r.top(), r.center().y(), r.bottom()):
+                ys.append((v, r.left(), r.right()))
+        return xs, ys
+
+    @staticmethod
+    def _best(values, targets, thr):
+        """The shift (or None) that brings one of *values* onto the nearest
+        target within *thr*."""
+        best = None
+        for v in values:
+            for t, _a, _b in targets:
+                d = t - v
+                if abs(d) < thr and (best is None or abs(d) < abs(best)):
+                    best = d
+        return best
+
+    def smart_rect(self, rect: QRectF, exclude=None, move=True,
+                   edges=("l", "c", "r", "t", "m", "b")) -> QRectF:
+        """Snap *rect* (scene coords) to the guides and remember the lines
+        to draw. *move*: shift the whole rect; else (a resize) move only
+        the dragged *edges*."""
+        self._guides = []
+        if not self.smart_guides:
+            return rect
+        thr = self._GUIDE_PX
+        xs_t, ys_t = self._guide_targets(exclude)
+        r = QRectF(rect)
+        xv = {"l": r.left(), "c": r.center().x(), "r": r.right()}
+        yv = {"t": r.top(), "m": r.center().y(), "b": r.bottom()}
+        dx = self._best([xv[k] for k in xv if k in edges], xs_t, thr)
+        dy = self._best([yv[k] for k in yv if k in edges], ys_t, thr)
+        if move:
+            r.translate(dx or 0.0, dy or 0.0)
+        else:
+            if dx is not None:
+                if "l" in edges:
+                    r.setLeft(r.left() + dx)
+                if "r" in edges:
+                    r.setRight(r.right() + dx)
+            if dy is not None:
+                if "t" in edges:
+                    r.setTop(r.top() + dy)
+                if "b" in edges:
+                    r.setBottom(r.bottom() + dy)
+        # Every target the snapped box now lines up with gets its line.
+        for v in (r.left(), r.center().x(), r.right()):
+            for t, a, b in xs_t:
+                if abs(t - v) < 0.5:
+                    self._guides.append((t, min(a, r.top()), t,
+                                         max(b, r.bottom())))
+        for v in (r.top(), r.center().y(), r.bottom()):
+            for t, a, b in ys_t:
+                if abs(t - v) < 0.5:
+                    self._guides.append((min(a, r.left()), t,
+                                         max(b, r.right()), t))
+        self.update()
+        return r
+
+    def clear_guides(self):
+        if self._guides:
+            self._guides = []
+            self.update()
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        if not self._guides:
+            return
+        painter.save()
+        pen = QPen(QColor("#E8582A"), 0, Qt.DashLine)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        for x1, y1, x2, y2 in self._guides:
+            painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        painter.restore()
 
     def grid_step(self):
         return self.grid_frac * self.page_w, self.grid_frac * self.page_h
