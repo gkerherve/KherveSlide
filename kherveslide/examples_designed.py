@@ -51,7 +51,7 @@ def _section(number, title, colour, light="#FFFFFF", note=""):
 
 
 def _card(x, y, w, h, title, body, colour, fill="#FFFFFF", badge="",
-          pt=13):
+          pt=11):
     """A content card: tinted box, coloured top edge, an optional round
     badge (number or letter), a bold title and a short text."""
     objs = [_shape("rounded_rect", x, y, w, h, fill, border="#D9D9D9"),
@@ -62,7 +62,7 @@ def _card(x, y, w, h, title, body, colour, fill="#FFFFFF", badge="",
                  _label(badge, x + 0.025, y + 0.11 - 0.03 * _AR, 0.06,
                         0.06 * _AR, 16)]
         ty = y + 0.2
-    objs += [_t(title, x + 0.025, ty, w - 0.05, 0.07, 14, bold=True,
+    objs += [_t(title, x + 0.025, ty, w - 0.05, 0.07, 13, bold=True,
                 color=colour),
              _t(body, x + 0.025, ty + 0.08, w - 0.05, h - (ty - y) - 0.1,
                 pt, color="#404040")]
@@ -226,8 +226,8 @@ def startup_pitch(assets: Path) -> Deck:
     s.append(Slide(objects=[
         *_heading("The problem", coral),
         _t("1 in 3 pupils leaves primary school behind in maths — and "
-           "one-to-one tutoring costs £40 an hour.", 0.06, 0.28, 0.88,
-           0.14, 20),
+           "one-to-one tutoring costs £40 an hour.", 0.06, 0.27, 0.88,
+           0.14, 17),
         *_card(0.06, 0.44, 0.27, 0.48, "Big classes",
                "30 pupils, one teacher: the slow and the fast both lose.",
                coral, badge="1"),
@@ -383,9 +383,9 @@ def company_overview(assets: Path) -> Deck:
         x = 0.12 + i * 0.19
         up = i % 2 == 0
         tl += [_circle(x, 0.55, 0.018, teal if i == 4 else navy),
-               _t(yr, x - 0.09, 0.36 if up else 0.62, 0.18, 0.07, 20,
+               _t(yr, x - 0.09, 0.27 if up else 0.62, 0.18, 0.07, 20,
                   bold=True, align="center", color=navy),
-               _t(what, x - 0.09, 0.43 if up else 0.69, 0.18, 0.08, 12,
+               _t(what, x - 0.09, 0.35 if up else 0.7, 0.18, 0.12, 11,
                   align="center", color="#555555")]
     s.append(Slide(objects=[*_heading("Our journey", teal, navy), *tl]))
     s.append(_section("02", "Results and outlook", teal))
@@ -393,10 +393,10 @@ def company_overview(assets: Path) -> Deck:
         *_heading("Revenue keeps growing", teal, navy,
                   sub="Group revenue, £ million"),
         _pic(c["revenue"], 0.05, 0.32, 0.55, 0.6),
-        _shape("rounded_rect", 0.64, 0.34, 0.3, 0.5, light),
-        _t("+21\\%", 0.66, 0.38, 0.26, 0.12, 36, bold=True, color=teal),
+        _shape("rounded_rect", 0.62, 0.32, 0.33, 0.58, light),
+        _t("+21\\%", 0.65, 0.36, 0.27, 0.12, 36, bold=True, color=teal),
         _t(_items("Five years of growth", "Rail now 30\\% of volume",
-                  "2026 target: £110M"), 0.66, 0.53, 0.27, 0.3, 13),
+                  "2026 target: £110M"), 0.65, 0.51, 0.29, 0.36, 12),
     ]))
     s.append(Slide(objects=[
         _bg(navy),
@@ -560,7 +560,8 @@ def thesis_defence(assets: Path) -> Deck:
         rc += [_shape("rounded_rect", 0.06, y, 0.88, 0.15, light),
                _shape("rounded_rect", 0.06, y, 0.12, 0.15, navy),
                _label(q, 0.06, y, 0.12, 0.15, 18, color=gold),
-               _t(text, 0.21, y + 0.045, 0.7, 0.08, 17, color=navy)]
+               _t(text, 0.21, y, 0.7, 0.15, 15, color=navy,
+                  valign="middle")]
     s.append(Slide(objects=[*_heading("Research questions", gold, navy),
                             *rc]))
     steps = ["Synthesis", "Characterise", "Test under light", "Model"]
@@ -569,7 +570,7 @@ def thesis_defence(assets: Path) -> Deck:
         x = 0.06 + i * 0.235
         fl += [_shape("rounded_rect", x, 0.4, 0.19, 0.2,
                       navy if i % 2 == 0 else gold),
-               _label(name, x, 0.4, 0.19, 0.2, 13)]
+               _label(name, x, 0.4, 0.19, 0.2, 12)]
         if i < len(steps) - 1:
             fl.append(_arrow(x + 0.195, 0.5, x + 0.23, 0.5, navy, 2.4))
     fl.append(_t("XRD · XPS · UV-vis · photocurrent · kinetic model",
@@ -580,12 +581,12 @@ def thesis_defence(assets: Path) -> Deck:
         *_heading("Results", gold, navy,
                   sub="Hydrogen yield follows first-order kinetics"),
         _pic(c["thesis"], 0.05, 0.32, 0.55, 0.6),
-        _t("\\[ X(t) = 1 - e^{-t/\\tau} \\]", 0.62, 0.36, 0.32, 0.12, 22,
+        _t("\\[ X(t) = 1 - e^{-t/\\tau} \\]", 0.62, 0.3, 0.32, 0.14, 22,
            align="center"),
-        _t("$\\tau = 2.4$ h: 3× faster than titania alone", 0.62, 0.5,
+        _t("$\\tau = 2.4$ h: 3× faster than titania alone", 0.62, 0.52,
            0.32, 0.14, 14, align="center", fill=light, corner="rounded",
            valign="middle"),
-        _t("Stable for 120 h", 0.62, 0.68, 0.32, 0.08, 18, bold=True,
+        _t("Stable for 120 h", 0.62, 0.71, 0.32, 0.08, 18, bold=True,
            align="center", color=gold),
     ]))
     contrib = ["A visible-light junction made in one step",

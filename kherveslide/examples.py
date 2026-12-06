@@ -92,6 +92,8 @@ def _card(x, y, w, h, value, caption, colour, value_pt=30):
 def _themed(deck: Deck, dark: bool = False) -> Deck:
     """The slide theme: PowerPoint's Light, or Dark."""
     deck.theme = "Dark" if dark else "Light"
+    # PowerPoint's look: no beamer navigation icons in the corner.
+    deck.nav_symbols = False
     return deck
 
 
@@ -99,8 +101,8 @@ def _title_slide(title, subtitle, author, colour, *, dark=False):
     ink = "#F2F2F2" if dark else "#1A1A1A"
     soft = "#BBBBBB" if dark else "#555555"
     return Slide(objects=[
-        _t(title, 0.08, 0.16, 0.84, 0.32, 32, align="center", bold=True,
-           color=ink),
+        _t(title, 0.08, 0.08, 0.84, 0.36, 30, align="center", bold=True,
+           color=ink, valign="bottom"),
         SlideLine(x=0.38, y=0.52, w=0.24, h=0.0, color=colour,
                   width_pt=2.5),
         _t(subtitle, 0.08, 0.57, 0.84, 0.12, 17, align="center",
@@ -210,9 +212,9 @@ def research_talk(assets: Path) -> Deck:
                   "Near-unity quantum yield"),
            0.52, 0.3, 0.42, 0.4, 15),
         _t("\\textbf{Goal:} a green QD-LED above 20\\,\\% external "
-           "quantum efficiency.", 0.1, 0.74, 0.8, 0.08, 15,
+           "quantum efficiency.", 0.06, 0.74, 0.88, 0.1, 14,
            align="center", fill="#E6EEF6", border_color=navy,
-           corner="rounded"),
+           corner="rounded", valign="middle"),
     ]))
     method = [
         _t("Confinement shifts the gap with size:", 0.05, 0.22, 0.52,
@@ -350,7 +352,7 @@ def lecture(assets: Path) -> Deck:
     deck = Deck(title="Thermodynamics, lecture 4", author="Dr. Teacher",
                 aspect="169", slides=s, theme="Light",
                 page_number="of_total")
-    return deck
+    return _themed(deck)
 
 
 # ==================================================== 3. project update
@@ -762,8 +764,9 @@ def project_kickoff(assets: Path) -> Deck:
         _t("A validated process transferred to the pilot line.",
            0.68, 0.3, 0.27, 0.3, 15),
         _t("Success = 1000\\,h stability, < 5\\,\\% cost increase, one "
-           "pilot customer.", 0.1, 0.7, 0.8, 0.09, 15, align="center",
-           fill=light, border_color=purple, corner="rounded"),
+           "pilot customer.", 0.06, 0.7, 0.88, 0.12, 14, align="center",
+           fill=light, border_color=purple, corner="rounded",
+           valign="middle"),
     ]))
     tasks = [("WP1 Requirements", 0, 2, 1.0), ("WP2 Synthesis", 1, 4, 0.6),
              ("WP3 Analysis", 2, 6, 0.3),
@@ -844,9 +847,9 @@ def materials_talk(assets: Path) -> Deck:
                                      ("Anneal", blue),
                                      ("XRD", teal), ("XPS", "#C8102E"),
                                      ("UV–Vis", "#B8860B"))):
-        x = 0.04 + i * 0.19
-        flow += [_shape("chevron", x, 0.24, 0.2, 0.16, col),
-                 _label(name, x + 0.02, 0.24, 0.16, 0.16, 11)]
+        x = 0.05 + i * 0.175
+        flow += [_shape("chevron", x, 0.24, 0.19, 0.16, col),
+                 _label(name, x + 0.035, 0.24, 0.12, 0.16, 10)]
     flow += [
         _t(_items("Reactive DC sputtering, Ar/O$_2$ = 4:1, 300\\,W",
                   "Anneal 450\\,°C, 2\\,h, in air or vacuum",
@@ -939,7 +942,8 @@ def _app_title(app, name, tagline, colour, pt=36):
     return Slide(objects=[
         _shape("rect", 0.0, 0.0, 0.38, 1.0, colour),
         _icon(app, 0.09, 0.3, 0.2),
-        _t(name, 0.43, 0.3, 0.54, 0.14, pt, bold=True, color=colour),
+        _t(name, 0.43, 0.14, 0.54, 0.28, pt, bold=True, color=colour,
+           valign="bottom"),
         SlideLine(x=0.43, y=0.48, w=0.2, h=0.0, color=colour,
                   width_pt=2.5),
         _t(tagline, 0.43, 0.53, 0.52, 0.2, 18, color="#444444"),
@@ -1090,7 +1094,7 @@ def fitting_tutorial(assets: Path) -> Deck:
         x = 0.04 + i * 0.185
         flow += [_shape("chevron", x, 0.2, 0.2, 0.13,
                         red if i % 2 == 0 else "#8E0B20"),
-                 _label(name, x + 0.025, 0.2, 0.15, 0.13, 9)]
+                 _label(name, x + 0.045, 0.2, 0.11, 0.13, 8)]
     flow += [_shot("fit_main", 0.04, 0.38, 0.5, 0.5),
              _t(_items("Open .vms, Kratos, PHI or Thermo files",
                        "Charge-correct to C 1s = 284.8\\,eV",
