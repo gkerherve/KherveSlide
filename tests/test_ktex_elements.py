@@ -330,3 +330,19 @@ def test_editor_offers_ktex_optional_settings():
     dlg = ElementDialog(None, "crystal", K.defaults("crystal"), 12,
                         preview=False)
     assert {"cif", "miller", "mono"} <= set(dlg.form._fields)
+
+
+def test_file_tab_opens_the_backstage(monkeypatch):
+    """PowerPoint's File tab, left of Home: the backstage, every page."""
+    w = _window(monkeypatch)
+    rb = w._ribbon
+    assert rb.tab_names()[:2] == ["File", "Home"]
+    assert rb.tabText(rb.currentIndex()) == "Home"
+    rb.setCurrentIndex(0)
+    bs = w._backstage
+    assert bs.isVisibleTo(w) and rb.tabText(rb.currentIndex()) == "Home"
+    for page in ("Home", "New", "Open", "Info", "Share", "Export"):
+        bs.show_page(page)
+        assert bs.pages[page].layout().count() > 1, page
+    bs.close_view()
+    assert not bs.isVisibleTo(w)

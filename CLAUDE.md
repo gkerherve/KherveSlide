@@ -204,6 +204,11 @@ slot opens Header & Footer). Review > Comments opens a Comments pane
 as `%` lines in the .tex. AutoSave writes the .kslide and .tex a few
 seconds after each change, without a Git commit.
 
+The ribbon's first tab is **File**: PowerPoint's backstage
+(`backstage.py`, `Ribbon.add_file_tab` — the tab opens the view and the
+ribbon stays on its tab), covering the window under the title bar: Home,
+New, Open, Info, Save, Save As, Print, Share, Export, Close.
+
 The Home tab mirrors PowerPoint's button for button: Clipboard (Paste,
 Cut, Copy, Format Painter), Slides (New Slide, Layout, Reset, Section),
 Font (A^/A˅, Clear Formatting, B I U S, x² x₂, Character Spacing, Change

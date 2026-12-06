@@ -19,7 +19,8 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import (
-    QByteArray, QEvent, QMimeData, QObject, QPointF, QRectF, QSettings, QSize,
+    QByteArray, QEvent, QMimeData, QObject, QPoint, QPointF, QRectF,
+    QSettings, QSize,
     QThread, QTimer, Qt, Signal,
 )
 from PySide6.QtGui import (
@@ -1989,6 +1990,8 @@ class SlideWindow(QMainWindow):
         self.insertToolBar(self._classic_bars[0], bar)
         self._ribbon_bar = bar
         self._ribbon = rb
+        # PowerPoint's File tab, left of Home: the backstage.
+        rb.add_file_tab(self.show_backstage)
 
     def _make_page_actions(self) -> None:
         """KherveTeX's View > Visual / Code / Console, in place of the tab
@@ -3444,6 +3447,79 @@ class SlideWindow(QMainWindow):
         super().resizeEvent(event)
         if self.view.fit_mode:
             self.view.fit_to_window()
+        self._place_backstage()
+
+    # ---------------- File: PowerPoint's backstage ----------------
+    def show_backstage(self, page: str = "Home") -> None:
+        """File: the backstage over the window, under the title bar."""
+        from .backstage import Backstage
+        from .examples import example_names
+        bs = getattr(self, "_backstage", None)
+        if bs is None:
+            ov = self.overleaf
+            cmd = {
+                "new": self._new_deck, "open": self._open_deck,
+                "open_path": self.open_path,
+                "template": self._new_from_template,
+                "example": self.open_example,
+                "import_pptx": self._import_pptx,
+                "save": self._save_deck, "save_as": self._save_deck_as,
+                "print": self._print, "close": self.close,
+                "show_folder": self._open_file_location,
+                "history": self._show_history,
+                "header_footer": self._header_footer_dialog,
+                "export_pdf": self._export_pdf,
+                "export_pptx": self._export_pptx,
+                "export_tex": self._export_tex, "git_push": self._share_push,
+                "overleaf_sync": ov.sync, "overleaf_send": ov.send,
+                "overleaf_get": ov.get, "overleaf_open": ov.open,
+                "overleaf_setup": ov.setup, "overleaf_link": ov.link,
+                "overleaf_zip": ov.download_zip,
+                "overleaf_zip_get": ov.get_zip,
+            }
+            bs = Backstage(cmd, recent=self._recent_files,
+                           templates=self.store.all_names,
+                           examples=example_names, info=self._backstage_info,
+                           accent="#ED6C47" if self._dark else "#C43E1C",
+                           dark=self._dark, parent=self)
+            self._backstage = bs
+        self._place_backstage()
+        bs.open_view(page)
+
+    def _place_backstage(self) -> None:
+        bs = getattr(self, "_backstage", None)
+        if bs is None:
+            return
+        top = 0
+        tb = getattr(self, "_title_bar", None)
+        if tb is not None and tb.isVisible():
+            top = tb.mapTo(self, QPoint(0, tb.height())).y()
+        bs.setGeometry(0, top, self.width(), self.height() - top)
+
+    def _backstage_info(self) -> list[tuple[str, str]]:
+        """File > Info: about the open presentation."""
+        from .model import slide_theme
+        d = self.deck
+        shown = sum(1 for s in d.slides if not s.hidden)
+        rows = [("Presentation", self._deck_stem(self.path) if self.path
+                 else "Untitled (not saved yet)"),
+                ("Location", str(self.path.parent) if self.path else "—"),
+                ("Slides", f"{len(d.slides)}"
+                 + (f" ({len(d.slides) - shown} hidden)"
+                    if shown != len(d.slides) else "")),
+                ("Title", d.title or "—"), ("Author", d.author or "—"),
+                ("Theme", slide_theme(d.theme)),
+                ("Changes", "Unsaved changes" if self.has_unsaved_changes()
+                 else "All saved")]
+        if self.path and self.path.exists():
+            import time as _t
+            st = self.path.stat()
+            rows.append(("Modified", _t.strftime(
+                "%d %b %Y %H:%M", _t.localtime(st.st_mtime))))
+            rows.append(("Size", f"{st.st_size / 1024:.0f} KB"))
+        link = self.overleaf.linked()
+        rows.append(("Overleaf", link or "Not linked"))
+        return rows
 
     def closeEvent(self, event):
         # Don't tear down while a worker thread is still running.

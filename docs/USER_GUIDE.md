@@ -398,6 +398,14 @@ ends the show.
 
 ## Saving and version history
 
+- **File** (the first ribbon tab, left of Home) opens PowerPoint's
+  backstage: **Home** (new + recent), **New** (blank, templates, example
+  presentations), **Open** (browse, recent, import PowerPoint, an Overleaf
+  .zip), **Info** (where it is saved, slides, theme, Overleaf link),
+  **Save**, **Save As**, **Print**, **Share** (Overleaf, send a copy),
+  **Export** (PDF, PowerPoint, LaTeX, Overleaf .zip) and **Close**. `Esc`
+  or ← goes back to the slides.
+
 - **File → Save** (`Ctrl+S`) saves a `.kslide` file (a `.tex` copy is
   written next to it). Every action can be undone with `Ctrl+Z` and
   redone with `Ctrl+Y`.

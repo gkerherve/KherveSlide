@@ -27,7 +27,7 @@ def test_ribbon_has_powerpoint_tabs(monkeypatch):
     # PowerPoint's tabs in PowerPoint's order, kTeX's element tabs (Math,
     # Science, Office) after Insert and its LaTeX tabs (Compile, History)
     # before View, as in kTeX.
-    assert tabs[:13] == ["Home", "Insert", "Math", "Science", "Office",
+    assert tabs[:14] == ["File", "Home", "Insert", "Math", "Science", "Office",
                          "Draw", "Design", "Slide Show", "Review",
                          "Compile", "History", "View", "Help"]
     home = w._ribbon.tab("Home").groups()

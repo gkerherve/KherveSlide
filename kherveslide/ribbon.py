@@ -237,6 +237,30 @@ class Ribbon(QTabWidget):
                    getattr(self, "_contextual", [])):
                 self.tabBar().setTabTextColor(i, QColor(accent))
 
+    def add_file_tab(self, open_backstage) -> None:
+        """PowerPoint's File tab, first: clicking it opens the backstage
+        (*open_backstage*) and the ribbon stays on the tab it was on."""
+        self.insertTab(0, QWidget(), "File")
+        self.tabBar().setTabToolTip(
+            0, "File: new, open, info, save, print, share, export")
+        self._file_cb = open_backstage
+        self._last = 1 if self.count() > 1 else 0
+        self.setCurrentIndex(self._last)
+        self.currentChanged.connect(self._on_current)
+
+    def _on_current(self, index: int) -> None:
+        if index == 0 and getattr(self, "_file_cb", None) is not None:
+            self.blockSignals(True)
+            self.setCurrentIndex(self._last)
+            self.blockSignals(False)
+            self._file_cb()
+        else:
+            self._last = index
+
+    def first_tab(self) -> int:
+        """The first real tab (Home): after File when there is one."""
+        return 1 if getattr(self, "_file_cb", None) is not None else 0
+
     def add_tab(self, name: str) -> RibbonTab:
         tab = RibbonTab()
         self.addTab(tab, name)
@@ -269,7 +293,7 @@ class Ribbon(QTabWidget):
             visible = k == kind
             if self.isTabVisible(idx) != visible:
                 if not visible and self.currentIndex() == idx:
-                    self.setCurrentIndex(0)
+                    self.setCurrentIndex(self.first_tab())
                 self.setTabVisible(idx, visible)
 
     def set_corner(self, actions, corner: Qt.Corner, labelled=()) -> None:
