@@ -24,7 +24,7 @@ EXCLUDES = [
     "IPython", "jedi", "notebook", "jupyter_client",
     "pytest", "_pytest", "setuptools", "pip",
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
-    "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtMultimedia",
+    "PySide6.QtQuick", "PySide6.QtMultimedia",
     "PySide6.QtBluetooth", "PySide6.QtPositioning", "PySide6.QtSql",
 ]
 
@@ -105,6 +105,8 @@ def analysis_inputs():
     hiddenimports = collect_submodules("kherveslide") + [
         "PySide6.QtNetwork", "PySide6.QtPrintSupport", "PySide6.QtSvg",
         "PySide6.QtPdf", "PySide6.QtPdfWidgets",
+        # QJSEngine runs kTeX's elements (ktex_elements.py).
+        "PySide6.QtQml",
         "matplotlib.backends.backend_agg",
         "matplotlib.backends.backend_qtagg",
         "matplotlib.mathtext",

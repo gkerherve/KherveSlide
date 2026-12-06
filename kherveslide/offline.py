@@ -54,6 +54,15 @@ def _documents() -> list[tuple[str, str]]:
         "\\chemfig{*6(=-=-=-)}\\quad\\ce{2H2 + O2 -> 2H2O}").replace(
         "\\usepackage{chemfig}",
         "\\usepackage{chemfig}\\usepackage[version=4]{mhchem}")))
+    # kTeX's elements (Insert / Math / Science / Office): each one's own
+    # packages — circuitikz, modiagram, quantikz, tkz-euclide, tikzlings…
+    from . import ktex_elements
+    if ktex_elements.available():
+        for k in ktex_elements.kinds():
+            if k in ktex_elements.PAGE_KINDS:
+                continue
+            docs.append((f"element {k}", ktex_elements.figure_doc(
+                k, ktex_elements.defaults(k), 12)))
     return docs
 
 

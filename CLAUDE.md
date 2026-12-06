@@ -52,7 +52,8 @@ old numbers (v0.1 to v0.184).
 - Object positioning uses `textpos` (`absolute,overlay`) bound to
   `\paperwidth`/`\paperheight` so the canvas matches the PDF.
 - Toolbar icons are drawn at runtime in `icons.py` with QPainter — do
-  not ship PNG/SVG files. Ribbon icons are KherveTeX's Office (Fluent) set — grey
+  not ship PNG/SVG files (the one exception: kTeX's element icons come
+  from kTeX's own icon code in `ktex/elements.js`, see below). Ribbon icons are KherveTeX's Office (Fluent) set — grey
   outlines, Office blue, one light fill, green "+" for new — ported as
   the "Office (Fluent)" section; slide-only icons (New Slide, Arrange,
   views…) follow the same style in the section after it. Never use a
@@ -76,6 +77,30 @@ old numbers (v0.1 to v0.184).
   without going through one of those. Do not add a parallel "skip undo"
   path. The user-facing terminology is **"presentation"**, never "deck"
   (deck remains the internal class name only).
+
+## kTeX's elements (Insert / Math / Science / Office)
+
+The timeline, checklist, Gantt chart, charts, diagrams, unit cells, 3D
+molecules, circuits, invoices… (~120 kinds) are **kTeX's own code**, not
+a port: `packaging/vendor_ktex.py` bundles KherveTeX-React's
+`src/core/widgets.ts` (+ its icons and ribbon model) with kTeX's rolldown
+into `kherveslide/ktex/elements.js`, `ribbon.json` and `schema.json`
+(each element's settings type, read from kTeX's TypeScript types).
+`ktex_elements.py` runs the bundle in QJSEngine (PySide6.QtQml — so it
+is NOT excluded from the installers; one engine per thread). Re-run the
+vendor script when kTeX's elements change and commit the three files;
+never edit them. `ktex_ribbon.py` builds the Math, Science and Office
+tabs and Insert's Boxes / Illustrations / Elements groups from
+`ribbon.json` (kTeX's labels, icons, tooltips, menus); a command that is
+not an element maps to kSlide's own action (equation builder, chemistry,
+chemfig, symbol, flowchart, drawing) or is left out (Word-only: page
+breaks, contents, theorems…; and `PAGE_KINDS`, whole printed pages). An
+element is compiled (article + geometry, then `crop_pdf` to its ink —
+not standalone nor preview, which break kTeX's algorithm and TikZ's ball
+shading) to `figures/<kind>_NNN.pdf`, placed as a SlidePicture, its
+settings beside it in `<kind>_NNN.ktex.json`; double-click reopens
+`element_editor.ElementDialog` (a form generated from schema.json + a
+live preview). `offline.py` warms tectonic's cache with every element.
 
 ## Layout
 

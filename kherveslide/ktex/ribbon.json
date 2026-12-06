@@ -1,0 +1,2766 @@
+{
+ "tabs": [
+  {
+   "name": "Insert",
+   "groups": [
+    {
+     "label": "Pages",
+     "large": [
+      "pagebreak",
+      "hf_pagenum"
+     ],
+     "rows": [
+      [
+       "hrule"
+      ],
+      [
+       "of_ornament"
+      ],
+      [
+       "show_date"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Tables & Boxes",
+     "large": [
+      "table_menu"
+     ],
+     "rows": [
+      [
+       "callout"
+      ],
+      [
+       "ins_checklist"
+      ],
+      [
+       "of_sheet"
+      ]
+     ],
+     "text": true,
+     "keep": true
+    },
+    {
+     "label": "Illustrations",
+     "large": [
+      "figure",
+      "ill_drawing",
+      "ill_diagrams"
+     ],
+     "rows": [
+      [
+       "ill_charts"
+      ],
+      [
+       "ins_icon"
+      ],
+      [
+       "of_animals"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Elements",
+     "rows": [
+      [
+       "ins_pullquote",
+       "ins_sidebar"
+      ],
+      [
+       "ins_codes",
+       "ins_code"
+      ],
+      [
+       "ins_manual",
+       "ins_rating"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Contents",
+     "rows": [
+      [
+       "toc"
+      ],
+      [
+       "table_of_figures"
+      ],
+      [
+       "update_toc"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Links",
+     "rows": [
+      [
+       "link"
+      ],
+      [
+       "crossref"
+      ],
+      [
+       "citation"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Book",
+     "large": [
+      "of_epigraph",
+      "of_poem"
+     ],
+     "rows": [
+      [
+       "of_chaptoc"
+      ],
+      [
+       "of_endnotes"
+      ]
+     ],
+     "text": true
+    }
+   ]
+  },
+  {
+   "name": "Math",
+   "groups": [
+    {
+     "label": "Equations",
+     "large": [
+      "math_block",
+      "equation_builder",
+      "of_annoteq"
+     ],
+     "rows": [
+      [
+       "math_inline"
+      ],
+      [
+       "symbol"
+      ],
+      [
+       "sci_matrix"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Numbers",
+     "rows": [
+      [
+       "sci_units"
+      ],
+      [
+       "sci_constants"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Theorems",
+     "large": [
+      "theorem",
+      "sci_algorithm"
+     ]
+    },
+    {
+     "label": "Graphs & Data",
+     "large": [
+      "sci_function",
+      "sci_stats"
+     ],
+     "rows": [
+      [
+       "sci_venn",
+       "sci_numberline"
+      ],
+      [
+       "sci_geometry",
+       "sci_unitcircle"
+      ],
+      [
+       "of_construct",
+       "of_solid3d"
+      ]
+     ],
+     "text": true
+    }
+   ]
+  },
+  {
+   "name": "Science",
+   "groups": [
+    {
+     "label": "Notation",
+     "rows": [
+      [
+       "sci_physics"
+      ],
+      [
+       "sci_sigfig"
+      ],
+      [
+       "sci_nuclear"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Chemistry",
+     "large": [
+      "chemistry",
+      "of_molecule3d",
+      "of_crystal"
+     ],
+     "rows": [
+      [
+       "chemfig",
+       "sci_scheme"
+      ],
+      [
+       "sci_mo",
+       "sci_hazard"
+      ],
+      [
+       "sci_bohr",
+       "sci_element"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Physics & Data",
+     "large": [
+      "sci_plot"
+     ],
+     "rows": [
+      [
+       "sci_circuit",
+       "sci_optics"
+      ],
+      [
+       "sci_feynman",
+       "sci_wave"
+      ],
+      [
+       "sci_forces",
+       "sci_levels"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Fields",
+     "large": [
+      "sm_chemeng",
+      "sm_architect",
+      "sm_earth",
+      "sm_quantum",
+      "sm_electronics"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Office",
+   "groups": [
+    {
+     "label": "Letters",
+     "large": [
+      "of_mail",
+      "of_letterhead",
+      "of_signature",
+      "of_stamp"
+     ],
+     "rows": [
+      [
+       "of_contactline"
+      ],
+      [
+       "of_clauses"
+      ],
+      [
+       "of_cvsection"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Meetings",
+     "large": [
+      "of_agenda",
+      "of_actions",
+      "of_calendar"
+     ]
+    },
+    {
+     "label": "Forms",
+     "large": [
+      "of_formfields",
+      "of_certificate"
+     ]
+    },
+    {
+     "label": "Plan",
+     "large": [
+      "of_plan",
+      "ins_progress",
+      "ins_steps"
+     ]
+    },
+    {
+     "label": "Teaching",
+     "large": [
+      "of_teaching"
+     ]
+    },
+    {
+     "label": "Safety & Lab",
+     "large": [
+      "sci_notebook"
+     ],
+     "rows": [
+      [
+       "sci_risk"
+      ],
+      [
+       "sci_signs"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Finance",
+     "large": [
+      "of_finance",
+      "of_business"
+     ]
+    }
+   ]
+  }
+ ],
+ "commands": {
+  "math_inline": {
+   "id": "math_inline",
+   "text": "Inline &math",
+   "icon": "math_inline",
+   "shortcut": "Ctrl+M"
+  },
+  "math_block": {
+   "id": "math_block",
+   "text": "Math &block",
+   "icon": "math_block",
+   "shortcut": "Ctrl+Shift+M"
+  },
+  "link": {
+   "id": "link",
+   "text": "&Hyperlink...",
+   "icon": "link",
+   "shortcut": "Ctrl+K"
+  },
+  "citation": {
+   "id": "citation",
+   "text": "Insert &citation…",
+   "icon": "citation",
+   "tooltip": "Insert citation: cite a reference at the cursor, e.g. [1] or (Smith, 2020)"
+  },
+  "crossref": {
+   "id": "crossref",
+   "text": "Cross-&ref...",
+   "icon": "cross_ref"
+  },
+  "figure": {
+   "id": "figure",
+   "text": "F&igure...",
+   "icon": "figure"
+  },
+  "table_menu": {
+   "id": "table_menu",
+   "text": "Table",
+   "icon": "table",
+   "popup": "instant",
+   "menuKind": "tableGrid"
+  },
+  "drawing": {
+   "id": "drawing",
+   "text": "&Drawing…",
+   "icon": "drawing"
+  },
+  "smartart": {
+   "id": "smartart",
+   "text": "SmartArt",
+   "icon": "smartart"
+  },
+  "ill_drawing": {
+   "id": "ill_drawing",
+   "text": "Drawing",
+   "icon": "drawing",
+   "popup": "instant",
+   "tooltip": "Draw a picture, add shapes, build a flowchart or a SmartArt diagram; 3D shapes, a chess board, cute animals",
+   "menu": [
+    {
+     "text": "Drawing…",
+     "command": "drawing",
+     "icon": "drawing"
+    },
+    {
+     "text": "Shapes",
+     "icon": "shapes",
+     "items": [
+      {
+       "text": "Lines",
+       "items": [
+        {
+         "text": "Line",
+         "command": "shape:line"
+        },
+        {
+         "text": "Arrow",
+         "command": "shape:arrow"
+        }
+       ]
+      },
+      {
+       "text": "Rectangles",
+       "items": [
+        {
+         "text": "Rectangle",
+         "command": "shape:rect"
+        },
+        {
+         "text": "Rounded rectangle",
+         "command": "shape:roundrect"
+        }
+       ]
+      },
+      {
+       "text": "Basic Shapes",
+       "items": [
+        {
+         "text": "Oval",
+         "command": "shape:ellipse"
+        },
+        {
+         "text": "Circle",
+         "command": "shape:circle"
+        },
+        {
+         "text": "Triangle",
+         "command": "shape:triangle"
+        },
+        {
+         "text": "Right triangle",
+         "command": "shape:right_triangle"
+        },
+        {
+         "text": "Diamond",
+         "command": "shape:diamond"
+        },
+        {
+         "text": "Parallelogram",
+         "command": "shape:parallelogram"
+        },
+        {
+         "text": "Trapezoid",
+         "command": "shape:trapezoid"
+        },
+        {
+         "text": "Pentagon",
+         "command": "shape:pentagon"
+        },
+        {
+         "text": "Hexagon",
+         "command": "shape:hexagon"
+        },
+        {
+         "text": "Octagon",
+         "command": "shape:octagon"
+        },
+        {
+         "text": "Half circle",
+         "command": "shape:halfcircle"
+        },
+        {
+         "text": "Cross",
+         "command": "shape:plus"
+        },
+        {
+         "text": "House",
+         "command": "shape:house"
+        },
+        {
+         "text": "Lightning bolt",
+         "command": "shape:lightning"
+        },
+        {
+         "text": "Text box",
+         "command": "shape:text"
+        }
+       ]
+      },
+      {
+       "text": "Block Arrows",
+       "items": [
+        {
+         "text": "Right arrow",
+         "command": "shape:block_arrow"
+        },
+        {
+         "text": "Chevron",
+         "command": "shape:chevron"
+        }
+       ]
+      },
+      {
+       "text": "Stars",
+       "items": [
+        {
+         "text": "5-point star",
+         "command": "shape:star"
+        },
+        {
+         "text": "6-point star",
+         "command": "shape:star6"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Flowchart builder…",
+     "command": "flowchart",
+     "icon": "flowchart_builder"
+    },
+    {
+     "text": "SmartArt",
+     "command": "smartart",
+     "icon": "smartart"
+    },
+    "-",
+    {
+     "text": "3D Shapes",
+     "command": "of_solid3d",
+     "icon": "office",
+     "iconArg": "solid3d"
+    },
+    {
+     "text": "Chess Board",
+     "command": "of_chess",
+     "icon": "office",
+     "iconArg": "chess"
+    },
+    {
+     "text": "Cute",
+     "command": "of_animals",
+     "icon": "office",
+     "iconArg": "animals"
+    }
+   ]
+  },
+  "ill_charts": {
+   "id": "ill_charts",
+   "text": "Charts",
+   "icon": "chart",
+   "popup": "instant",
+   "tooltip": "A chart, a quick bar, line or pie chart, a Gantt chart, gauges, or a chart from a table",
+   "menu": [
+    {
+     "text": "Chart…",
+     "command": "chart",
+     "icon": "chart"
+    },
+    {
+     "text": "Quick Chart",
+     "command": "ins_chart",
+     "icon": "element",
+     "iconArg": "chart"
+    },
+    {
+     "text": "Gantt Chart",
+     "command": "ins_gantt",
+     "icon": "element",
+     "iconArg": "gantt"
+    },
+    {
+     "text": "Gauge",
+     "command": "ins_gauge",
+     "icon": "element",
+     "iconArg": "gauge"
+    },
+    "-",
+    {
+     "text": "Chart from Table",
+     "command": "tbl_chart",
+     "icon": "element",
+     "iconArg": "ch_hbar"
+    }
+   ]
+  },
+  "toc": {
+   "id": "toc",
+   "text": "Table of Contents",
+   "icon": "toc",
+   "popup": "instant",
+   "tooltip": "Table of Contents: an automatic table built from the headings (Heading 1–3), kept up to date at each compile",
+   "menu": [
+    {
+     "text": "Automatic Table (3 levels)",
+     "icon": "toc",
+     "command": "toc:3"
+    },
+    {
+     "text": "Automatic Table (2 levels)",
+     "icon": "toc",
+     "command": "toc:2"
+    },
+    {
+     "text": "Automatic Table (1 level)",
+     "icon": "toc",
+     "command": "toc:1"
+    },
+    "-",
+    {
+     "text": "Update Table",
+     "icon": "update_toc",
+     "command": "update_toc"
+    },
+    {
+     "text": "Remove Table of Contents",
+     "icon": "remove_toc",
+     "command": "remove_toc"
+    }
+   ]
+  },
+  "table_of_figures": {
+   "id": "table_of_figures",
+   "text": "Table of Figures",
+   "icon": "table_of_figures",
+   "popup": "instant",
+   "tooltip": "Table of Figures: a list of the captioned figures or tables, with their pages",
+   "menu": [
+    {
+     "text": "List of Figures",
+     "icon": "table_of_figures",
+     "command": "tof:figures"
+    },
+    {
+     "text": "List of Tables",
+     "icon": "table",
+     "command": "tof:tables"
+    },
+    "-",
+    {
+     "text": "Remove List of Figures",
+     "icon": "remove_toc",
+     "command": "remove_tof:figures"
+    },
+    {
+     "text": "Remove List of Tables",
+     "icon": "remove_toc",
+     "command": "remove_tof:tables"
+    }
+   ]
+  },
+  "update_toc": {
+   "id": "update_toc",
+   "text": "Update Table",
+   "icon": "update_toc",
+   "tooltip": "Update Table: compile, so the tables of contents, figures and tables take the new headings and pages"
+  },
+  "chart": {
+   "id": "chart",
+   "text": "Chart",
+   "icon": "chart"
+  },
+  "ins_manual": {
+   "id": "ins_manual",
+   "text": "Manual",
+   "icon": "office",
+   "iconArg": "menukeys",
+   "popup": "instant",
+   "tooltip": "For manuals: a menu path or keys in the text (Menu & Keys), or a folder and its files as a tree (Folder Tree)",
+   "menu": [
+    {
+     "text": "Menu & Keys…",
+     "command": "fx_keys",
+     "icon": "office",
+     "iconArg": "menukeys"
+    },
+    {
+     "text": "Folder Tree",
+     "command": "of_dirtree",
+     "icon": "office",
+     "iconArg": "dirtree"
+    }
+   ]
+  },
+  "ins_codes": {
+   "id": "ins_codes",
+   "text": "Codes",
+   "icon": "office",
+   "iconArg": "barcode",
+   "popup": "instant",
+   "tooltip": "A QR code a phone scans, or an ISBN or EAN-13 barcode",
+   "menu": [
+    {
+     "text": "QR Code",
+     "command": "ins_qrcode",
+     "icon": "element",
+     "iconArg": "qrcode"
+    },
+    {
+     "text": "Barcode",
+     "command": "of_barcode",
+     "icon": "office",
+     "iconArg": "barcode"
+    }
+   ]
+  },
+  "flowchart": {
+   "id": "flowchart",
+   "text": "Fl&owchart builder…",
+   "icon": "flowchart_builder",
+   "shortcut": "Ctrl+Shift+F"
+  },
+  "symbol": {
+   "id": "symbol",
+   "text": "&Symbol...",
+   "icon": "symbol",
+   "shortcut": "Ctrl+Shift+G"
+  },
+  "equation_builder": {
+   "id": "equation_builder",
+   "text": "&Equation builder...",
+   "icon": "equation_builder",
+   "shortcut": "Ctrl+Shift+E"
+  },
+  "chemistry": {
+   "id": "chemistry",
+   "text": "C&hemical reaction...",
+   "icon": "chemistry",
+   "shortcut": "Ctrl+Shift+R"
+  },
+  "chemfig": {
+   "id": "chemfig",
+   "text": "Chemical &structure...",
+   "icon": "chemfig_structure",
+   "shortcut": "Ctrl+Shift+T"
+  },
+  "pagebreak": {
+   "id": "pagebreak",
+   "text": "Page break",
+   "icon": "page_break"
+  },
+  "hrule": {
+   "id": "hrule",
+   "text": "Horizontal rule",
+   "icon": "horizontal_rule"
+  },
+  "show_date": {
+   "id": "show_date",
+   "text": "Date",
+   "icon": "title_date",
+   "checkable": true,
+   "checked": true
+  },
+  "callout": {
+   "id": "callout",
+   "text": "Box",
+   "icon": "callout",
+   "popup": "split",
+   "menu": [
+    {
+     "text": "Note",
+     "command": "box_insert_note"
+    },
+    {
+     "text": "Tip",
+     "command": "box_insert_tip"
+    },
+    {
+     "text": "Information",
+     "command": "box_insert_info"
+    },
+    {
+     "text": "Important",
+     "command": "box_insert_important"
+    },
+    {
+     "text": "Warning",
+     "command": "box_insert_warning"
+    },
+    {
+     "text": "Danger",
+     "command": "box_insert_danger"
+    },
+    {
+     "text": "Key points",
+     "command": "box_insert_summary"
+    },
+    {
+     "text": "Custom name and colour…",
+     "command": "box_insert_custom"
+    }
+   ]
+  },
+  "theorem": {
+   "id": "theorem",
+   "text": "Theorem",
+   "icon": "theorem",
+   "popup": "split",
+   "menu": [
+    {
+     "text": "Theorem",
+     "command": "thm_insert_theorem"
+    },
+    {
+     "text": "Lemma",
+     "command": "thm_insert_lemma"
+    },
+    {
+     "text": "Proposition",
+     "command": "thm_insert_proposition"
+    },
+    {
+     "text": "Corollary",
+     "command": "thm_insert_corollary"
+    },
+    {
+     "text": "Definition",
+     "command": "thm_insert_definition"
+    },
+    {
+     "text": "Example",
+     "command": "thm_insert_example"
+    },
+    {
+     "text": "Remark",
+     "command": "thm_insert_remark"
+    },
+    {
+     "text": "Proof",
+     "command": "thm_insert_proof"
+    }
+   ]
+  },
+  "hf_pagenum": {
+   "id": "hf_pagenum",
+   "text": "Page Number",
+   "icon": "hf_pagenum",
+   "tip": "hf_pagenum",
+   "popup": "instant",
+   "menu": [
+    {
+     "text": "Top of Page",
+     "items": [
+      {
+       "text": "Plain Number 1 (left)",
+       "command": "pagenum_top_l"
+      },
+      {
+       "text": "Plain Number 2 (centre)",
+       "command": "pagenum_top_c"
+      },
+      {
+       "text": "Plain Number 3 (right)",
+       "command": "pagenum_top_r"
+      }
+     ]
+    },
+    {
+     "text": "Bottom of Page",
+     "items": [
+      {
+       "text": "Plain Number 1 (left)",
+       "command": "pagenum_bottom_l"
+      },
+      {
+       "text": "Plain Number 2 (centre)",
+       "command": "pagenum_bottom_c"
+      },
+      {
+       "text": "Plain Number 3 (right)",
+       "command": "pagenum_bottom_r"
+      }
+     ]
+    },
+    {
+     "text": "Page X of Y",
+     "command": "pagenum_xy",
+     "detail": "Page 2 of 7, at the foot"
+    },
+    "-",
+    {
+     "text": "Remove Page Numbers",
+     "command": "pagenum_remove"
+    }
+   ]
+  },
+  "ins_checklist": {
+   "id": "ins_checklist",
+   "text": "Checklist",
+   "icon": "element",
+   "iconArg": "checklist",
+   "tooltip": "A list with tick boxes: a click opens its Checklist tab"
+  },
+  "ins_progress": {
+   "id": "ins_progress",
+   "text": "Progress Bars",
+   "icon": "element",
+   "iconArg": "progress",
+   "tooltip": "Labelled bars showing percentages"
+  },
+  "ins_timeline": {
+   "id": "ins_timeline",
+   "text": "Timeline",
+   "icon": "element",
+   "iconArg": "timeline",
+   "tooltip": "Dated events on a line, down or across the page"
+  },
+  "ins_qrcode": {
+   "id": "ins_qrcode",
+   "text": "QR Code",
+   "icon": "element",
+   "iconArg": "qrcode",
+   "tooltip": "A QR code for a link, readers scan it with a phone"
+  },
+  "ins_code": {
+   "id": "ins_code",
+   "text": "Code Listing",
+   "icon": "element",
+   "iconArg": "code",
+   "tooltip": "Program code with colours and line numbers"
+  },
+  "ins_pullquote": {
+   "id": "ins_pullquote",
+   "text": "Pull Quote",
+   "icon": "element",
+   "iconArg": "pullquote",
+   "tooltip": "A sentence set large and coloured, to catch the eye"
+  },
+  "ins_sidebar": {
+   "id": "ins_sidebar",
+   "text": "Sidebar",
+   "icon": "element",
+   "iconArg": "sidebar",
+   "tooltip": "A tinted panel beside the text (a fact file, further reading)"
+  },
+  "ins_rating": {
+   "id": "ins_rating",
+   "text": "Rating",
+   "icon": "element",
+   "iconArg": "rating",
+   "tooltip": "Stars or dots out of 5 or 10, one row per item"
+  },
+  "ins_gauge": {
+   "id": "ins_gauge",
+   "text": "Gauge",
+   "icon": "element",
+   "iconArg": "gauge",
+   "tooltip": "Round meters showing percentages"
+  },
+  "ins_steps": {
+   "id": "ins_steps",
+   "text": "Steps",
+   "icon": "element",
+   "iconArg": "steps",
+   "tooltip": "Numbered steps joined by arrows: how it works"
+  },
+  "ins_gantt": {
+   "id": "ins_gantt",
+   "text": "Gantt Chart",
+   "icon": "element",
+   "iconArg": "gantt",
+   "tooltip": "Tasks as bars across months or weeks, with milestones"
+  },
+  "ins_chart": {
+   "id": "ins_chart",
+   "text": "Quick Chart",
+   "icon": "element",
+   "iconArg": "chart",
+   "tooltip": "A bar, line or pie chart from a few numbers"
+  },
+  "ins_icon": {
+   "id": "ins_icon",
+   "text": "Icon",
+   "icon": "element",
+   "iconArg": "icon",
+   "tooltip": "A small picture in the text: phone, e-mail, star, warning…"
+  },
+  "tbl_chart": {
+   "id": "tbl_chart",
+   "text": "Chart from Table",
+   "icon": "element",
+   "iconArg": "chart",
+   "tooltip": "A chart of this table's numbers, placed under it: the first row names the series, the first column the labels"
+  },
+  "sci_units": {
+   "id": "sci_units",
+   "text": "Units",
+   "icon": "element",
+   "iconArg": "sci_units",
+   "tooltip": "A value with its unit and uncertainty, set as SI quantities are: 9.81 m s⁻², 6.02 × 10²³"
+  },
+  "sci_sigfig": {
+   "id": "sci_sigfig",
+   "text": "Sig. Figures",
+   "icon": "element",
+   "iconArg": "sci_sigfig",
+   "tooltip": "Round a value to its uncertainty, or combine two (+ − × ÷) with error propagation"
+  },
+  "sci_constants": {
+   "id": "sci_constants",
+   "text": "Constants",
+   "icon": "element",
+   "iconArg": "sci_const",
+   "popup": "instant",
+   "tooltip": "Physical constants with their values and units (CODATA)",
+   "menu": [
+    {
+     "text": "Speed of light",
+     "command": "sci_const_0"
+    },
+    {
+     "text": "Planck constant",
+     "command": "sci_const_1"
+    },
+    {
+     "text": "Reduced Planck constant",
+     "command": "sci_const_2"
+    },
+    {
+     "text": "Elementary charge",
+     "command": "sci_const_3"
+    },
+    {
+     "text": "Boltzmann constant",
+     "command": "sci_const_4"
+    },
+    {
+     "text": "Avogadro constant",
+     "command": "sci_const_5"
+    },
+    {
+     "text": "Gas constant",
+     "command": "sci_const_6"
+    },
+    {
+     "text": "Faraday constant",
+     "command": "sci_const_7"
+    },
+    {
+     "text": "Vacuum permittivity",
+     "command": "sci_const_8"
+    },
+    {
+     "text": "Vacuum permeability",
+     "command": "sci_const_9"
+    },
+    {
+     "text": "Gravitational constant",
+     "command": "sci_const_10"
+    },
+    {
+     "text": "Standard gravity",
+     "command": "sci_const_11"
+    },
+    {
+     "text": "Electron mass",
+     "command": "sci_const_12"
+    },
+    {
+     "text": "Proton mass",
+     "command": "sci_const_13"
+    },
+    {
+     "text": "Atomic mass unit",
+     "command": "sci_const_14"
+    },
+    {
+     "text": "Electronvolt",
+     "command": "sci_const_15"
+    },
+    {
+     "text": "Stefan–Boltzmann constant",
+     "command": "sci_const_16"
+    },
+    {
+     "text": "Rydberg constant",
+     "command": "sci_const_17"
+    },
+    {
+     "text": "Bohr radius",
+     "command": "sci_const_18"
+    }
+   ]
+  },
+  "sci_const_0": {
+   "id": "sci_const_0",
+   "text": "Speed of light"
+  },
+  "sci_const_1": {
+   "id": "sci_const_1",
+   "text": "Planck constant"
+  },
+  "sci_const_2": {
+   "id": "sci_const_2",
+   "text": "Reduced Planck constant"
+  },
+  "sci_const_3": {
+   "id": "sci_const_3",
+   "text": "Elementary charge"
+  },
+  "sci_const_4": {
+   "id": "sci_const_4",
+   "text": "Boltzmann constant"
+  },
+  "sci_const_5": {
+   "id": "sci_const_5",
+   "text": "Avogadro constant"
+  },
+  "sci_const_6": {
+   "id": "sci_const_6",
+   "text": "Gas constant"
+  },
+  "sci_const_7": {
+   "id": "sci_const_7",
+   "text": "Faraday constant"
+  },
+  "sci_const_8": {
+   "id": "sci_const_8",
+   "text": "Vacuum permittivity"
+  },
+  "sci_const_9": {
+   "id": "sci_const_9",
+   "text": "Vacuum permeability"
+  },
+  "sci_const_10": {
+   "id": "sci_const_10",
+   "text": "Gravitational constant"
+  },
+  "sci_const_11": {
+   "id": "sci_const_11",
+   "text": "Standard gravity"
+  },
+  "sci_const_12": {
+   "id": "sci_const_12",
+   "text": "Electron mass"
+  },
+  "sci_const_13": {
+   "id": "sci_const_13",
+   "text": "Proton mass"
+  },
+  "sci_const_14": {
+   "id": "sci_const_14",
+   "text": "Atomic mass unit"
+  },
+  "sci_const_15": {
+   "id": "sci_const_15",
+   "text": "Electronvolt"
+  },
+  "sci_const_16": {
+   "id": "sci_const_16",
+   "text": "Stefan–Boltzmann constant"
+  },
+  "sci_const_17": {
+   "id": "sci_const_17",
+   "text": "Rydberg constant"
+  },
+  "sci_const_18": {
+   "id": "sci_const_18",
+   "text": "Bohr radius"
+  },
+  "sci_physics": {
+   "id": "sci_physics",
+   "text": "Physics",
+   "icon": "element",
+   "iconArg": "sci_phys",
+   "popup": "instant",
+   "tooltip": "Bra-kets, derivatives, operators, vectors, commutators, norms",
+   "menu": [
+    {
+     "text": "Ket |ψ⟩",
+     "command": "sci_phys_0"
+    },
+    {
+     "text": "Bra ⟨ψ|",
+     "command": "sci_phys_1"
+    },
+    {
+     "text": "Bra-ket ⟨φ|ψ⟩",
+     "command": "sci_phys_2"
+    },
+    {
+     "text": "Matrix element ⟨φ|H|ψ⟩",
+     "command": "sci_phys_3"
+    },
+    {
+     "text": "Expectation value ⟨A⟩",
+     "command": "sci_phys_4"
+    },
+    {
+     "text": "Operator Â",
+     "command": "sci_phys_5"
+    },
+    {
+     "text": "Commutator [A, B]",
+     "command": "sci_phys_6"
+    },
+    {
+     "text": "Derivative df/dx",
+     "command": "sci_phys_7"
+    },
+    {
+     "text": "Second derivative",
+     "command": "sci_phys_8"
+    },
+    {
+     "text": "Partial ∂f/∂x",
+     "command": "sci_phys_9"
+    },
+    {
+     "text": "Mixed partial",
+     "command": "sci_phys_10"
+    },
+    {
+     "text": "Gradient ∇f",
+     "command": "sci_phys_11"
+    },
+    {
+     "text": "Divergence ∇·F",
+     "command": "sci_phys_12"
+    },
+    {
+     "text": "Curl ∇×F",
+     "command": "sci_phys_13"
+    },
+    {
+     "text": "Laplacian ∇²f",
+     "command": "sci_phys_14"
+    },
+    {
+     "text": "Vector v (bold)",
+     "command": "sci_phys_15"
+    },
+    {
+     "text": "Unit vector x̂",
+     "command": "sci_phys_16"
+    },
+    {
+     "text": "Absolute value |x|",
+     "command": "sci_phys_17"
+    },
+    {
+     "text": "Norm ‖v‖",
+     "command": "sci_phys_18"
+    },
+    {
+     "text": "Integral dx",
+     "command": "sci_phys_19"
+    },
+    {
+     "text": "Order of magnitude O(x)",
+     "command": "sci_phys_20"
+    },
+    {
+     "text": "Schrödinger equation",
+     "command": "sci_phys_21"
+    }
+   ]
+  },
+  "sci_phys_0": {
+   "id": "sci_phys_0",
+   "text": "Ket |ψ⟩"
+  },
+  "sci_phys_1": {
+   "id": "sci_phys_1",
+   "text": "Bra ⟨ψ|"
+  },
+  "sci_phys_2": {
+   "id": "sci_phys_2",
+   "text": "Bra-ket ⟨φ|ψ⟩"
+  },
+  "sci_phys_3": {
+   "id": "sci_phys_3",
+   "text": "Matrix element ⟨φ|H|ψ⟩"
+  },
+  "sci_phys_4": {
+   "id": "sci_phys_4",
+   "text": "Expectation value ⟨A⟩"
+  },
+  "sci_phys_5": {
+   "id": "sci_phys_5",
+   "text": "Operator Â"
+  },
+  "sci_phys_6": {
+   "id": "sci_phys_6",
+   "text": "Commutator [A, B]"
+  },
+  "sci_phys_7": {
+   "id": "sci_phys_7",
+   "text": "Derivative df/dx"
+  },
+  "sci_phys_8": {
+   "id": "sci_phys_8",
+   "text": "Second derivative"
+  },
+  "sci_phys_9": {
+   "id": "sci_phys_9",
+   "text": "Partial ∂f/∂x"
+  },
+  "sci_phys_10": {
+   "id": "sci_phys_10",
+   "text": "Mixed partial"
+  },
+  "sci_phys_11": {
+   "id": "sci_phys_11",
+   "text": "Gradient ∇f"
+  },
+  "sci_phys_12": {
+   "id": "sci_phys_12",
+   "text": "Divergence ∇·F"
+  },
+  "sci_phys_13": {
+   "id": "sci_phys_13",
+   "text": "Curl ∇×F"
+  },
+  "sci_phys_14": {
+   "id": "sci_phys_14",
+   "text": "Laplacian ∇²f"
+  },
+  "sci_phys_15": {
+   "id": "sci_phys_15",
+   "text": "Vector v (bold)"
+  },
+  "sci_phys_16": {
+   "id": "sci_phys_16",
+   "text": "Unit vector x̂"
+  },
+  "sci_phys_17": {
+   "id": "sci_phys_17",
+   "text": "Absolute value |x|"
+  },
+  "sci_phys_18": {
+   "id": "sci_phys_18",
+   "text": "Norm ‖v‖"
+  },
+  "sci_phys_19": {
+   "id": "sci_phys_19",
+   "text": "Integral dx"
+  },
+  "sci_phys_20": {
+   "id": "sci_phys_20",
+   "text": "Order of magnitude O(x)"
+  },
+  "sci_phys_21": {
+   "id": "sci_phys_21",
+   "text": "Schrödinger equation"
+  },
+  "sci_nuclear": {
+   "id": "sci_nuclear",
+   "text": "Nuclide",
+   "icon": "element",
+   "iconArg": "sci_nuclear",
+   "tooltip": "²³⁸₉₂U, and alpha, beta or gamma decay equations worked out"
+  },
+  "sci_matrix": {
+   "id": "sci_matrix",
+   "text": "Matrix",
+   "icon": "element",
+   "iconArg": "sci_matrix",
+   "tooltip": "A matrix of any size, with brackets, zeros, identity or dots"
+  },
+  "sci_plot": {
+   "id": "sci_plot",
+   "text": "Data Plot",
+   "icon": "element",
+   "iconArg": "sci_plot",
+   "tooltip": "Plot measured data (spectra, XPS, XRD, IR): paste columns, reversed axis, peak labels"
+  },
+  "sci_circuit": {
+   "id": "sci_circuit",
+   "text": "Circuit",
+   "icon": "element",
+   "iconArg": "sci_circuit",
+   "tooltip": "An electric circuit: batteries, resistors, lamps, switches, meters, in series or parallel"
+  },
+  "sci_feynman": {
+   "id": "sci_feynman",
+   "text": "Feynman",
+   "icon": "element",
+   "iconArg": "sci_feynman",
+   "tooltip": "Feynman diagrams of common processes, with your particle labels"
+  },
+  "sci_mo": {
+   "id": "sci_mo",
+   "text": "MO Diagram",
+   "icon": "element",
+   "iconArg": "sci_mo",
+   "tooltip": "Molecular orbital diagram of H₂ to Ne₂, filled with electrons"
+  },
+  "sci_bohr": {
+   "id": "sci_bohr",
+   "text": "Bohr Model",
+   "icon": "element",
+   "iconArg": "sci_bohr",
+   "tooltip": "An atom with its electron shells, from its name or symbol"
+  },
+  "sci_element": {
+   "id": "sci_element",
+   "text": "Element Tiles",
+   "icon": "element",
+   "iconArg": "sci_element",
+   "tooltip": "Periodic-table tiles: number, symbol, name and mass, coloured by family"
+  },
+  "sci_hazard": {
+   "id": "sci_hazard",
+   "text": "Hazard Labels",
+   "icon": "element",
+   "iconArg": "sci_hazard",
+   "tooltip": "GHS pictograms, signal word and H / P statements, for SOPs and risk assessments"
+  },
+  "sci_scheme": {
+   "id": "sci_scheme",
+   "text": "Reaction Scheme",
+   "icon": "element",
+   "iconArg": "sci_scheme",
+   "tooltip": "Structures joined by arrows with reagents above and conditions below (chemfig)"
+  },
+  "sci_algorithm": {
+   "id": "sci_algorithm",
+   "text": "Algorithm",
+   "icon": "element",
+   "iconArg": "sci_algorithm",
+   "tooltip": "Pseudocode with numbered lines and bold if / for / while / return"
+  },
+  "sci_notebook": {
+   "id": "sci_notebook",
+   "text": "Lab Notebook",
+   "icon": "element",
+   "iconArg": "sci_notebook",
+   "tooltip": "A dated entry: aim, method, observations, result"
+  },
+  "sci_risk": {
+   "id": "sci_risk",
+   "text": "Risk Matrix",
+   "icon": "element",
+   "iconArg": "sci_risk",
+   "tooltip": "A 5 × 5 likelihood × severity grid with your risks placed on it"
+  },
+  "sci_signs": {
+   "id": "sci_signs",
+   "text": "Safety Signs",
+   "icon": "element",
+   "iconArg": "sci_signs",
+   "tooltip": "Mandatory, prohibition, warning, emergency and fire signs (ISO 7010 style)"
+  },
+  "sci_forces": {
+   "id": "sci_forces",
+   "text": "Forces",
+   "icon": "element",
+   "iconArg": "sci_forces",
+   "tooltip": "A free-body diagram: an object (on a slope) with labelled force arrows"
+  },
+  "sci_optics": {
+   "id": "sci_optics",
+   "text": "Ray Diagram",
+   "icon": "element",
+   "iconArg": "sci_optics",
+   "tooltip": "A converging or diverging lens with its rays and the image worked out"
+  },
+  "sci_wave": {
+   "id": "sci_wave",
+   "text": "Wave",
+   "icon": "element",
+   "iconArg": "sci_wave",
+   "tooltip": "A wave with its wavelength and amplitude marked"
+  },
+  "sci_levels": {
+   "id": "sci_levels",
+   "text": "Energy Levels",
+   "icon": "element",
+   "iconArg": "sci_levels",
+   "tooltip": "Energy levels with transitions, as for hydrogen"
+  },
+  "sci_function": {
+   "id": "sci_function",
+   "text": "Function Plot",
+   "icon": "element",
+   "iconArg": "sci_function",
+   "tooltip": "Graphs of y = f(x): type sin(x), x^2 - 1, exp(-x^2)…"
+  },
+  "sci_numberline": {
+   "id": "sci_numberline",
+   "text": "Number Line",
+   "icon": "element",
+   "iconArg": "sci_numberline",
+   "tooltip": "A number line with open and closed points and intervals"
+  },
+  "sci_venn": {
+   "id": "sci_venn",
+   "text": "Venn Diagram",
+   "icon": "element",
+   "iconArg": "sci_venn",
+   "tooltip": "Two or three sets with what each region holds"
+  },
+  "sci_stats": {
+   "id": "sci_stats",
+   "text": "Statistics",
+   "icon": "element",
+   "iconArg": "sci_stats",
+   "tooltip": "A histogram or box plot of your numbers, with mean, median and s"
+  },
+  "sci_unitcircle": {
+   "id": "sci_unitcircle",
+   "text": "Unit Circle",
+   "icon": "element",
+   "iconArg": "sci_unitcircle",
+   "tooltip": "The unit circle with your angles, their sines and cosines"
+  },
+  "sci_geometry": {
+   "id": "sci_geometry",
+   "text": "Geometry",
+   "icon": "element",
+   "iconArg": "sci_geometry"
+  },
+  "thm_insert_theorem": {
+   "id": "thm_insert_theorem",
+   "text": "Theorem"
+  },
+  "thm_insert_lemma": {
+   "id": "thm_insert_lemma",
+   "text": "Lemma"
+  },
+  "thm_insert_proposition": {
+   "id": "thm_insert_proposition",
+   "text": "Proposition"
+  },
+  "thm_insert_corollary": {
+   "id": "thm_insert_corollary",
+   "text": "Corollary"
+  },
+  "thm_insert_definition": {
+   "id": "thm_insert_definition",
+   "text": "Definition"
+  },
+  "thm_insert_example": {
+   "id": "thm_insert_example",
+   "text": "Example"
+  },
+  "thm_insert_remark": {
+   "id": "thm_insert_remark",
+   "text": "Remark"
+  },
+  "thm_insert_proof": {
+   "id": "thm_insert_proof",
+   "text": "Proof"
+  },
+  "box_insert_note": {
+   "id": "box_insert_note",
+   "text": "Note"
+  },
+  "box_insert_tip": {
+   "id": "box_insert_tip",
+   "text": "Tip"
+  },
+  "box_insert_info": {
+   "id": "box_insert_info",
+   "text": "Information"
+  },
+  "box_insert_important": {
+   "id": "box_insert_important",
+   "text": "Important"
+  },
+  "box_insert_warning": {
+   "id": "box_insert_warning",
+   "text": "Warning"
+  },
+  "box_insert_danger": {
+   "id": "box_insert_danger",
+   "text": "Danger"
+  },
+  "box_insert_summary": {
+   "id": "box_insert_summary",
+   "text": "Key points"
+  },
+  "box_insert_custom": {
+   "id": "box_insert_custom",
+   "text": "Custom"
+  },
+  "of_letterhead": {
+   "id": "of_letterhead",
+   "text": "Letterhead",
+   "icon": "office",
+   "iconArg": "letterhead",
+   "tooltip": "Your organisation's name, tagline, address and contact line across the top"
+  },
+  "of_signature": {
+   "id": "of_signature",
+   "text": "Signature Block",
+   "icon": "office",
+   "iconArg": "signature",
+   "tooltip": "Signature lines with names and roles, side by side"
+  },
+  "of_formfields": {
+   "id": "of_formfields",
+   "text": "Fillable Form",
+   "icon": "office",
+   "iconArg": "formfields",
+   "tooltip": "A form that is filled in in any PDF reader"
+  },
+  "of_agenda": {
+   "id": "of_agenda",
+   "text": "Meeting Agenda",
+   "icon": "office",
+   "iconArg": "agenda",
+   "tooltip": "A numbered meeting agenda with times and leads"
+  },
+  "of_actions": {
+   "id": "of_actions",
+   "text": "Action Items",
+   "icon": "office",
+   "iconArg": "actions",
+   "tooltip": "Who does what by when, with a coloured status"
+  },
+  "of_certificate": {
+   "id": "of_certificate",
+   "text": "Certificate",
+   "icon": "office",
+   "iconArg": "certificate",
+   "tooltip": "A framed certificate with name, reason, date and signature"
+  },
+  "of_stamp": {
+   "id": "of_stamp",
+   "text": "Stamp",
+   "icon": "office",
+   "iconArg": "stamp",
+   "tooltip": "A tilted rubber stamp: APPROVED, PAID, DRAFT..."
+  },
+  "of_calendar": {
+   "id": "of_calendar",
+   "text": "Calendar",
+   "icon": "office",
+   "iconArg": "calendar",
+   "tooltip": "A month, week or day calendar with your events",
+   "popup": "instant",
+   "menu": [
+    {
+     "text": "Month",
+     "command": "of_cal_month",
+     "icon": "office",
+     "iconArg": "calendar"
+    },
+    {
+     "text": "Week",
+     "command": "of_cal_week",
+     "icon": "office",
+     "iconArg": "calendar"
+    },
+    {
+     "text": "Day",
+     "command": "of_cal_day",
+     "icon": "office",
+     "iconArg": "calendar"
+    },
+    "-",
+    {
+     "text": "Daily Journal",
+     "command": "of_dayjournal",
+     "icon": "office",
+     "iconArg": "dayjournal"
+    },
+    {
+     "text": "Weekly Journal",
+     "command": "of_weekjournal",
+     "icon": "office",
+     "iconArg": "weekjournal"
+    }
+   ]
+  },
+  "of_fintable": {
+   "id": "of_fintable",
+   "text": "Financial Statement",
+   "icon": "office",
+   "iconArg": "fintable",
+   "tooltip": "Profit and loss, balance sheet or cash flow, adding itself up"
+  },
+  "of_invoice": {
+   "id": "of_invoice",
+   "text": "Invoice",
+   "icon": "office",
+   "iconArg": "invoice",
+   "tooltip": "An invoice: items, VAT and total worked out"
+  },
+  "of_budget": {
+   "id": "of_budget",
+   "text": "Budget vs Actual",
+   "icon": "office",
+   "iconArg": "budget",
+   "tooltip": "Budget against actual, with variance and % used"
+  },
+  "of_loan": {
+   "id": "of_loan",
+   "text": "Loan Schedule",
+   "icon": "office",
+   "iconArg": "loan",
+   "tooltip": "A loan or mortgage repayment schedule"
+  },
+  "of_kpi": {
+   "id": "of_kpi",
+   "text": "KPI Cards",
+   "icon": "office",
+   "iconArg": "kpi",
+   "tooltip": "Key figures as cards with their change"
+  },
+  "of_waterfall": {
+   "id": "of_waterfall",
+   "text": "Waterfall Chart",
+   "icon": "office",
+   "iconArg": "waterfall",
+   "tooltip": "How a starting figure becomes the final one"
+  },
+  "of_quote": {
+   "id": "of_quote",
+   "text": "Quote / Estimate",
+   "icon": "office",
+   "iconArg": "quote",
+   "tooltip": "A quote or estimate: items, VAT and total, valid until a date"
+  },
+  "of_expenses": {
+   "id": "of_expenses",
+   "text": "Expense Claim",
+   "icon": "office",
+   "iconArg": "expenses",
+   "tooltip": "An expense claim: receipts, totals by category"
+  },
+  "of_timesheet": {
+   "id": "of_timesheet",
+   "text": "Timesheet",
+   "icon": "office",
+   "iconArg": "timesheet",
+   "tooltip": "Hours on each task, the total and what they come to"
+  },
+  "of_orgchart": {
+   "id": "of_orgchart",
+   "text": "Org Chart",
+   "icon": "office",
+   "iconArg": "orgchart",
+   "tooltip": "Who reports to whom, as boxes joined by lines"
+  },
+  "of_swot": {
+   "id": "of_swot",
+   "text": "SWOT Matrix",
+   "icon": "office",
+   "iconArg": "swot",
+   "tooltip": "Strengths, weaknesses, opportunities, threats: four coloured boxes"
+  },
+  "of_compare": {
+   "id": "of_compare",
+   "text": "Comparison Table",
+   "icon": "office",
+   "iconArg": "compare",
+   "tooltip": "Options side by side with ticks and crosses"
+  },
+  "of_labels": {
+   "id": "of_labels",
+   "text": "Address Labels",
+   "icon": "office",
+   "iconArg": "labels",
+   "tooltip": "A sheet of address labels (Avery L7160 and others)"
+  },
+  "of_envelope": {
+   "id": "of_envelope",
+   "text": "Envelope",
+   "icon": "office",
+   "iconArg": "envelope",
+   "tooltip": "An addressed envelope, printed at the envelope's size"
+  },
+  "of_cards": {
+   "id": "of_cards",
+   "text": "Business Cards & Badges",
+   "icon": "office",
+   "iconArg": "cards",
+   "tooltip": "Business cards or name badges, ten to an A4 sheet"
+  },
+  "of_memo": {
+   "id": "of_memo",
+   "text": "Memo / Fax Cover",
+   "icon": "office",
+   "iconArg": "memo",
+   "tooltip": "An internal memo or a fax cover: To, From, CC, Date, Subject"
+  },
+  "of_purchase": {
+   "id": "of_purchase",
+   "text": "Purchase Order",
+   "icon": "office",
+   "iconArg": "purchase",
+   "tooltip": "An order to a supplier, its totals worked out"
+  },
+  "of_pricelist": {
+   "id": "of_pricelist",
+   "text": "Price List & Catalogue",
+   "icon": "office",
+   "iconArg": "pricelist",
+   "tooltip": "Prices by category: a menu, a shop, a catalogue"
+  },
+  "of_tickets": {
+   "id": "of_tickets",
+   "text": "Event & Raffle Tickets",
+   "icon": "office",
+   "iconArg": "tickets",
+   "tooltip": "Numbered tickets with a stub, ten to an A4 sheet"
+  },
+  "of_rota": {
+   "id": "of_rota",
+   "text": "Rota / Shift Schedule",
+   "icon": "office",
+   "iconArg": "rota",
+   "tooltip": "Who works which shift each day, in colour"
+  },
+  "of_dayjournal": {
+   "id": "of_dayjournal",
+   "text": "Daily Journal",
+   "icon": "office",
+   "iconArg": "dayjournal",
+   "tooltip": "A journal page for a day: priorities, hours, habits, notes"
+  },
+  "of_weekjournal": {
+   "id": "of_weekjournal",
+   "text": "Weekly Journal",
+   "icon": "office",
+   "iconArg": "weekjournal",
+   "tooltip": "A journal page for a week: goals, plans, habit tracker"
+  },
+  "of_lessonplan": {
+   "id": "of_lessonplan",
+   "text": "Lesson Plan",
+   "icon": "office",
+   "iconArg": "lessonplan",
+   "tooltip": "A lesson plan: objectives, timed activities, reflection"
+  },
+  "of_worksheet": {
+   "id": "of_worksheet",
+   "text": "Worksheet Questions",
+   "icon": "office",
+   "iconArg": "worksheet",
+   "tooltip": "Numbered questions with marks and lines to answer on"
+  },
+  "of_rubric": {
+   "id": "of_rubric",
+   "text": "Marking Rubric",
+   "icon": "office",
+   "iconArg": "rubric",
+   "tooltip": "Criteria against levels, what each level looks like"
+  },
+  "of_gradebook": {
+   "id": "of_gradebook",
+   "text": "Grade Book",
+   "icon": "office",
+   "iconArg": "gradebook",
+   "tooltip": "Each student's marks, totals, percentages, class averages"
+  },
+  "of_seating": {
+   "id": "of_seating",
+   "text": "Seating Plan",
+   "icon": "office",
+   "iconArg": "seating",
+   "tooltip": "Desks in rows with each student's name"
+  },
+  "of_classtimetable": {
+   "id": "of_classtimetable",
+   "text": "Class Timetable",
+   "icon": "office",
+   "iconArg": "classtimetable",
+   "tooltip": "The week's lessons, period by period"
+  },
+  "of_reportcomments": {
+   "id": "of_reportcomments",
+   "text": "Report Comments",
+   "icon": "office",
+   "iconArg": "reportcomments",
+   "tooltip": "Each student's grade and report comment"
+  },
+  "of_moduleoutline": {
+   "id": "of_moduleoutline",
+   "text": "Module Outline",
+   "icon": "office",
+   "iconArg": "moduleoutline",
+   "tooltip": "A module week by week: topics, reading, deadlines"
+  },
+  "of_assessbrief": {
+   "id": "of_assessbrief",
+   "text": "Assessment Brief",
+   "icon": "office",
+   "iconArg": "assessbrief",
+   "tooltip": "What students must do, by when, and how it is marked"
+  },
+  "of_markscheme": {
+   "id": "of_markscheme",
+   "text": "Marking Scheme",
+   "icon": "office",
+   "iconArg": "markscheme",
+   "tooltip": "Criteria with their marks, a column to award them"
+  },
+  "of_readinglist": {
+   "id": "of_readinglist",
+   "text": "Reading List",
+   "icon": "office",
+   "iconArg": "readinglist",
+   "tooltip": "Books and papers: essential, recommended, further"
+  },
+  "of_attendance": {
+   "id": "of_attendance",
+   "text": "Attendance Sheet",
+   "icon": "office",
+   "iconArg": "attendance",
+   "tooltip": "Students against sessions, a box to tick for each"
+  },
+  "of_exampaper": {
+   "id": "of_exampaper",
+   "text": "Exam Paper",
+   "icon": "office",
+   "iconArg": "exampaper",
+   "tooltip": "An exam paper: cover, numbered questions with marks, an answer key"
+  },
+  "of_quiz": {
+   "id": "of_quiz",
+   "text": "Quiz with Answers",
+   "icon": "office",
+   "iconArg": "quiz",
+   "tooltip": "Multiple choice, true or false and matching, with a teacher's copy"
+  },
+  "of_reportcards": {
+   "id": "of_reportcards",
+   "text": "Report Cards",
+   "icon": "office",
+   "iconArg": "reportcards",
+   "tooltip": "A report card for each student: results, comments, signatures"
+  },
+  "of_autotimetable": {
+   "id": "of_autotimetable",
+   "text": "Timetable from a list",
+   "icon": "office",
+   "iconArg": "autotimetable",
+   "tooltip": "A weekly timetable worked out from a list of sessions"
+  },
+  "of_infographic": {
+   "id": "of_infographic",
+   "text": "Infographic",
+   "icon": "office",
+   "iconArg": "infographic",
+   "tooltip": "Tiles with an icon, a big number and a caption"
+  },
+  "of_mailmerge": {
+   "id": "of_mailmerge",
+   "text": "Mail Merge",
+   "icon": "office",
+   "iconArg": "mailmerge",
+   "tooltip": "One letter, label or certificate for each recipient"
+  },
+  "of_contactline": {
+   "id": "of_contactline",
+   "text": "Contact Line",
+   "icon": "office",
+   "iconArg": "contactline",
+   "tooltip": "Phone, email, website and address with their icons"
+  },
+  "of_cvsection": {
+   "id": "of_cvsection",
+   "text": "CV Section",
+   "icon": "office",
+   "iconArg": "cvsection",
+   "tooltip": "A CV section: a heading and its entries, the dates in the margin"
+  },
+  "of_epigraph": {
+   "id": "of_epigraph",
+   "text": "Epigraph",
+   "icon": "office",
+   "iconArg": "epigraph",
+   "tooltip": "A quotation and its author at the head of a chapter"
+  },
+  "of_poem": {
+   "id": "of_poem",
+   "text": "Poem",
+   "icon": "office",
+   "iconArg": "poem",
+   "tooltip": "A poem set as verse, stanza by stanza"
+  },
+  "of_chaptoc": {
+   "id": "of_chaptoc",
+   "text": "Chapter TOC",
+   "icon": "office",
+   "iconArg": "chaptoc",
+   "tooltip": "The contents of this chapter, with page numbers"
+  },
+  "of_endnotes": {
+   "id": "of_endnotes",
+   "text": "Endnotes",
+   "icon": "office",
+   "iconArg": "endnotes",
+   "tooltip": "Footnotes gathered as notes, here"
+  },
+  "of_floorplan": {
+   "id": "of_floorplan",
+   "text": "Floor Plan",
+   "icon": "office",
+   "iconArg": "floorplan",
+   "tooltip": "A floor plan from rooms in metres, with doors and windows"
+  },
+  "of_titleblock": {
+   "id": "of_titleblock",
+   "text": "Title Block",
+   "icon": "office",
+   "iconArg": "titleblock",
+   "tooltip": "The drawing's title block: project, number, scale, revision"
+  },
+  "of_scalebar": {
+   "id": "of_scalebar",
+   "text": "Scale & North",
+   "icon": "office",
+   "iconArg": "scalebar",
+   "tooltip": "A scale bar true to 1:50, 1:100... and a north arrow"
+  },
+  "of_rooms": {
+   "id": "of_rooms",
+   "text": "Room Schedule",
+   "icon": "office",
+   "iconArg": "rooms",
+   "tooltip": "Rooms with their sizes, areas and total floor area"
+  },
+  "of_revisions": {
+   "id": "of_revisions",
+   "text": "Revisions",
+   "icon": "office",
+   "iconArg": "revisions",
+   "tooltip": "The drawing's revision history"
+  },
+  "of_pfd": {
+   "id": "of_pfd",
+   "text": "Process Flow Diagram",
+   "icon": "office",
+   "iconArg": "pfd",
+   "tooltip": "A process flow diagram with standard unit symbols"
+  },
+  "of_streamtable": {
+   "id": "of_streamtable",
+   "text": "Stream Table",
+   "icon": "office",
+   "iconArg": "streamtable",
+   "tooltip": "Temperature, pressure, flow and composition of each stream"
+  },
+  "of_massbalance": {
+   "id": "of_massbalance",
+   "text": "Mass Balance",
+   "icon": "office",
+   "iconArg": "massbalance",
+   "tooltip": "In and out flows per component, with totals and closure"
+  },
+  "of_mccabe": {
+   "id": "of_mccabe",
+   "text": "McCabe–Thiele",
+   "icon": "office",
+   "iconArg": "mccabe",
+   "tooltip": "Theoretical stages of a distillation column, stepped off"
+  },
+  "of_ternary": {
+   "id": "of_ternary",
+   "text": "Ternary Diagram",
+   "icon": "office",
+   "iconArg": "ternary",
+   "tooltip": "A triangle plot of three components: QAPF, soil texture..."
+  },
+  "of_rose": {
+   "id": "of_rose",
+   "text": "Rose Diagram",
+   "icon": "office",
+   "iconArg": "rose",
+   "tooltip": "Orientations as a rose diagram: strikes, joints, currents"
+  },
+  "of_stratcol": {
+   "id": "of_stratcol",
+   "text": "Stratigraphic Column",
+   "icon": "office",
+   "iconArg": "stratcol",
+   "tooltip": "A stratigraphic column with lithology patterns"
+  },
+  "of_quantum": {
+   "id": "of_quantum",
+   "text": "Quantum Circuit",
+   "icon": "office",
+   "iconArg": "quantum",
+   "tooltip": "A quantum circuit: qubits, gates, controls, measurements"
+  },
+  "of_commdiag": {
+   "id": "of_commdiag",
+   "text": "Commutative Diagram",
+   "icon": "office",
+   "iconArg": "commdiag",
+   "tooltip": "A commutative diagram of objects and arrows"
+  },
+  "of_kmap": {
+   "id": "of_kmap",
+   "text": "Karnaugh Map",
+   "icon": "office",
+   "iconArg": "kmap",
+   "tooltip": "A Karnaugh map of 2, 3 or 4 variables"
+  },
+  "of_timing": {
+   "id": "of_timing",
+   "text": "Timing Diagram",
+   "icon": "office",
+   "iconArg": "timing",
+   "tooltip": "A digital timing diagram: clocks, signals and buses"
+  },
+  "of_ornament": {
+   "id": "of_ornament",
+   "text": "Ornament",
+   "icon": "office",
+   "iconArg": "ornament",
+   "tooltip": "A decorative divider, or a frame of four ornate corners"
+  },
+  "of_dirtree": {
+   "id": "of_dirtree",
+   "text": "Folder Tree",
+   "icon": "office",
+   "iconArg": "dirtree",
+   "tooltip": "A folder and its files, as a tree"
+  },
+  "of_sheet": {
+   "id": "of_sheet",
+   "text": "Spreadsheet",
+   "icon": "office",
+   "iconArg": "sheet",
+   "tooltip": "A table whose formulas LaTeX works out, as in Excel"
+  },
+  "of_barcode": {
+   "id": "of_barcode",
+   "text": "Barcode",
+   "icon": "office",
+   "iconArg": "barcode",
+   "tooltip": "An EAN-13 or ISBN barcode, for a book's back cover"
+  },
+  "of_mindmap": {
+   "id": "of_mindmap",
+   "text": "Mind Map",
+   "icon": "office",
+   "iconArg": "mindmap",
+   "tooltip": "An idea in the middle, its branches and their ideas round it"
+  },
+  "of_tree": {
+   "id": "of_tree",
+   "text": "Tree Diagram",
+   "icon": "office",
+   "iconArg": "tree",
+   "tooltip": "A tree of boxes, a decision tree, a grammar tree or a family tree"
+  },
+  "of_annoteq": {
+   "id": "of_annoteq",
+   "text": "Annotated Equation",
+   "icon": "office",
+   "iconArg": "annoteq",
+   "tooltip": "An equation whose parts are boxed in colour and explained"
+  },
+  "of_construct": {
+   "id": "of_construct",
+   "text": "Compass Construction",
+   "icon": "office",
+   "iconArg": "construct",
+   "tooltip": "A ruler-and-compass construction, with its arcs"
+  },
+  "of_molecule3d": {
+   "id": "of_molecule3d",
+   "text": "3D Molecule",
+   "icon": "office",
+   "iconArg": "molecule3d",
+   "tooltip": "A molecule in 3D: atoms as shaded balls, bonds as sticks"
+  },
+  "of_crystal": {
+   "id": "of_crystal",
+   "text": "Unit Cell",
+   "icon": "office",
+   "iconArg": "crystal",
+   "tooltip": "A crystal's unit cell in 3D: NaCl, diamond, perovskite..."
+  },
+  "of_solid3d": {
+   "id": "of_solid3d",
+   "text": "3D Shapes",
+   "icon": "office",
+   "iconArg": "solid3d",
+   "tooltip": "A cube, cuboid, pyramid, prism, cylinder, cone or sphere in 3D"
+  },
+  "of_umlclass": {
+   "id": "of_umlclass",
+   "text": "UML Class Diagram",
+   "icon": "office",
+   "iconArg": "umlclass",
+   "tooltip": "Classes with their attributes and methods, and how they relate"
+  },
+  "of_sequence": {
+   "id": "of_sequence",
+   "text": "Sequence Diagram",
+   "icon": "office",
+   "iconArg": "sequence",
+   "tooltip": "Who sends which message to whom, in order"
+  },
+  "of_chess": {
+   "id": "of_chess",
+   "text": "Chess Board",
+   "icon": "office",
+   "iconArg": "chess",
+   "tooltip": "A chess position, from the moves of a game"
+  },
+  "of_animals": {
+   "id": "of_animals",
+   "text": "Cute",
+   "icon": "office",
+   "iconArg": "animals",
+   "tooltip": "Cute animals: a bear, a duck, a penguin, an owl..."
+  },
+  "ill_diagrams": {
+   "id": "ill_diagrams",
+   "text": "Diagrams",
+   "icon": "office",
+   "iconArg": "mindmap",
+   "popup": "instant",
+   "tooltip": "A mind map, a tree diagram or family tree, a UML class or sequence diagram, or a folder tree",
+   "menu": [
+    {
+     "text": "Mind Map",
+     "command": "of_mindmap",
+     "icon": "office",
+     "iconArg": "mindmap"
+    },
+    {
+     "text": "Tree Diagram",
+     "command": "of_tree",
+     "icon": "office",
+     "iconArg": "tree"
+    },
+    {
+     "text": "Family Tree",
+     "command": "of_tree_family",
+     "icon": "office",
+     "iconArg": "familytree"
+    },
+    "-",
+    {
+     "text": "UML Class Diagram",
+     "command": "of_umlclass",
+     "icon": "office",
+     "iconArg": "umlclass"
+    },
+    {
+     "text": "Sequence Diagram",
+     "command": "of_sequence",
+     "icon": "office",
+     "iconArg": "sequence"
+    },
+    "-",
+    {
+     "text": "Folder Tree",
+     "command": "of_dirtree",
+     "icon": "office",
+     "iconArg": "dirtree"
+    }
+   ]
+  },
+  "of_tree_family": {
+   "id": "of_tree_family",
+   "text": "Family Tree",
+   "icon": "office",
+   "iconArg": "familytree",
+   "tooltip": "A family tree: each person with their years, their children under them"
+  },
+  "fx_keys": {
+   "id": "fx_keys",
+   "text": "Menu && Keys",
+   "icon": "office",
+   "iconArg": "menukeys",
+   "tooltip": "A menu path (File ▸ Save As), keyboard keys (Ctrl + S) or a folder path, drawn as a manual draws them"
+  },
+  "of_clauses": {
+   "id": "of_clauses",
+   "text": "Clauses",
+   "icon": "office",
+   "iconArg": "clauses",
+   "tooltip": "Numbered clauses for a contract or policy: 1., 1.1., 1.1.1."
+  },
+  "of_cal_month": {
+   "id": "of_cal_month",
+   "text": "Month",
+   "checkable": true
+  },
+  "of_cal_week": {
+   "id": "of_cal_week",
+   "text": "Week",
+   "checkable": true
+  },
+  "of_cal_day": {
+   "id": "of_cal_day",
+   "text": "Day",
+   "checkable": true
+  },
+  "of_finance": {
+   "id": "of_finance",
+   "text": "Finance",
+   "icon": "office",
+   "iconArg": "finance",
+   "popup": "instant",
+   "tooltip": "Financial statement, invoice, quote, budget, expense claim, timesheet, loan schedule, KPI cards and waterfall chart",
+   "menu": [
+    {
+     "text": "Financial Statement",
+     "command": "of_fintable",
+     "icon": "office",
+     "iconArg": "fintable"
+    },
+    {
+     "text": "Invoice",
+     "command": "of_invoice",
+     "icon": "office",
+     "iconArg": "invoice"
+    },
+    {
+     "text": "Quote / Estimate",
+     "command": "of_quote",
+     "icon": "office",
+     "iconArg": "quote"
+    },
+    {
+     "text": "Budget vs Actual",
+     "command": "of_budget",
+     "icon": "office",
+     "iconArg": "budget"
+    },
+    {
+     "text": "Expense Claim",
+     "command": "of_expenses",
+     "icon": "office",
+     "iconArg": "expenses"
+    },
+    {
+     "text": "Timesheet",
+     "command": "of_timesheet",
+     "icon": "office",
+     "iconArg": "timesheet"
+    },
+    {
+     "text": "Loan Schedule",
+     "command": "of_loan",
+     "icon": "office",
+     "iconArg": "loan"
+    },
+    {
+     "text": "KPI Cards",
+     "command": "of_kpi",
+     "icon": "office",
+     "iconArg": "kpi"
+    },
+    {
+     "text": "Waterfall Chart",
+     "command": "of_waterfall",
+     "icon": "office",
+     "iconArg": "waterfall"
+    }
+   ]
+  },
+  "of_teaching": {
+   "id": "of_teaching",
+   "text": "Teaching",
+   "icon": "office",
+   "iconArg": "teaching",
+   "popup": "instant",
+   "tooltip": "For teachers (lesson plan, worksheet, exam paper, quiz, rubric, grade book, report cards, seating plan, timetable, report comments, certificate) and lecturers (module outline, assessment brief, marking scheme, reading list, attendance, timetable from a list)",
+   "menu": [
+    {
+     "text": "Teachers",
+     "icon": "office",
+     "iconArg": "teaching",
+     "items": [
+      {
+       "text": "Lesson Plan",
+       "command": "of_lessonplan",
+       "icon": "office",
+       "iconArg": "lessonplan"
+      },
+      {
+       "text": "Worksheet Questions",
+       "command": "of_worksheet",
+       "icon": "office",
+       "iconArg": "worksheet"
+      },
+      {
+       "text": "Exam Paper",
+       "command": "of_exampaper",
+       "icon": "office",
+       "iconArg": "exampaper"
+      },
+      {
+       "text": "Quiz with Answers",
+       "command": "of_quiz",
+       "icon": "office",
+       "iconArg": "quiz"
+      },
+      {
+       "text": "Marking Rubric",
+       "command": "of_rubric",
+       "icon": "office",
+       "iconArg": "rubric"
+      },
+      {
+       "text": "Grade Book",
+       "command": "of_gradebook",
+       "icon": "office",
+       "iconArg": "gradebook"
+      },
+      {
+       "text": "Report Cards",
+       "command": "of_reportcards",
+       "icon": "office",
+       "iconArg": "reportcards"
+      },
+      {
+       "text": "Seating Plan",
+       "command": "of_seating",
+       "icon": "office",
+       "iconArg": "seating"
+      },
+      {
+       "text": "Class Timetable",
+       "command": "of_classtimetable",
+       "icon": "office",
+       "iconArg": "classtimetable"
+      },
+      {
+       "text": "Report Comments",
+       "command": "of_reportcomments",
+       "icon": "office",
+       "iconArg": "reportcomments"
+      },
+      {
+       "text": "Certificate",
+       "command": "of_certificate",
+       "icon": "office",
+       "iconArg": "certificate"
+      }
+     ]
+    },
+    {
+     "text": "Lecturers",
+     "icon": "office",
+     "iconArg": "lecturing",
+     "items": [
+      {
+       "text": "Module Outline",
+       "command": "of_moduleoutline",
+       "icon": "office",
+       "iconArg": "moduleoutline"
+      },
+      {
+       "text": "Assessment Brief",
+       "command": "of_assessbrief",
+       "icon": "office",
+       "iconArg": "assessbrief"
+      },
+      {
+       "text": "Marking Scheme",
+       "command": "of_markscheme",
+       "icon": "office",
+       "iconArg": "markscheme"
+      },
+      {
+       "text": "Reading List",
+       "command": "of_readinglist",
+       "icon": "office",
+       "iconArg": "readinglist"
+      },
+      {
+       "text": "Attendance Sheet",
+       "command": "of_attendance",
+       "icon": "office",
+       "iconArg": "attendance"
+      },
+      {
+       "text": "Timetable from a list",
+       "command": "of_autotimetable",
+       "icon": "office",
+       "iconArg": "autotimetable"
+      }
+     ]
+    }
+   ]
+  },
+  "of_plan": {
+   "id": "of_plan",
+   "text": "Timeline",
+   "icon": "element",
+   "iconArg": "timeline",
+   "popup": "instant",
+   "tooltip": "A timeline, a rota or shift schedule, or a Gantt chart",
+   "menu": [
+    {
+     "text": "Timeline",
+     "command": "ins_timeline",
+     "icon": "element",
+     "iconArg": "timeline"
+    },
+    {
+     "text": "Rota / Shift Schedule",
+     "command": "of_rota",
+     "icon": "office",
+     "iconArg": "rota"
+    },
+    {
+     "text": "Gantt Chart",
+     "command": "ins_gantt",
+     "icon": "element",
+     "iconArg": "gantt"
+    }
+   ]
+  },
+  "of_mail": {
+   "id": "of_mail",
+   "text": "Mail",
+   "icon": "office",
+   "iconArg": "envelope",
+   "popup": "instant",
+   "tooltip": "Memo and fax cover, mail merge, address labels, envelopes, business cards and name badges",
+   "menu": [
+    {
+     "text": "Memo / Fax Cover",
+     "command": "of_memo",
+     "icon": "office",
+     "iconArg": "memo"
+    },
+    {
+     "text": "Mail Merge",
+     "command": "of_mailmerge",
+     "icon": "office",
+     "iconArg": "mailmerge"
+    },
+    {
+     "text": "Address Labels",
+     "command": "of_labels",
+     "icon": "office",
+     "iconArg": "labels"
+    },
+    {
+     "text": "Envelope",
+     "command": "of_envelope",
+     "icon": "office",
+     "iconArg": "envelope"
+    },
+    {
+     "text": "Business Cards & Badges",
+     "command": "of_cards",
+     "icon": "office",
+     "iconArg": "cards"
+    }
+   ]
+  },
+  "of_business": {
+   "id": "of_business",
+   "text": "Business",
+   "icon": "office",
+   "iconArg": "orgchart",
+   "popup": "instant",
+   "tooltip": "Org chart, SWOT matrix, comparison table, infographic, purchase order, price list and catalogue, event and raffle tickets",
+   "menu": [
+    {
+     "text": "Org Chart",
+     "command": "of_orgchart",
+     "icon": "office",
+     "iconArg": "orgchart"
+    },
+    {
+     "text": "SWOT Matrix",
+     "command": "of_swot",
+     "icon": "office",
+     "iconArg": "swot"
+    },
+    {
+     "text": "Comparison Table",
+     "command": "of_compare",
+     "icon": "office",
+     "iconArg": "compare"
+    },
+    {
+     "text": "Infographic",
+     "command": "of_infographic",
+     "icon": "office",
+     "iconArg": "infographic"
+    },
+    {
+     "text": "Purchase Order",
+     "command": "of_purchase",
+     "icon": "office",
+     "iconArg": "purchase"
+    },
+    {
+     "text": "Price List & Catalogue",
+     "command": "of_pricelist",
+     "icon": "office",
+     "iconArg": "pricelist"
+    },
+    {
+     "text": "Event & Raffle Tickets",
+     "command": "of_tickets",
+     "icon": "office",
+     "iconArg": "tickets"
+    }
+   ]
+  },
+  "sm_chemeng": {
+   "id": "sm_chemeng",
+   "text": "Chem. Eng.",
+   "icon": "office",
+   "iconArg": "pfd",
+   "popup": "instant",
+   "tooltip": "Chemical engineering: process flow diagram, McCabe-Thiele, stream table, mass balance",
+   "menu": [
+    {
+     "text": "Process Flow Diagram",
+     "command": "of_pfd",
+     "icon": "office",
+     "iconArg": "pfd"
+    },
+    {
+     "text": "McCabe–Thiele",
+     "command": "of_mccabe",
+     "icon": "office",
+     "iconArg": "mccabe"
+    },
+    {
+     "text": "Stream Table",
+     "command": "of_streamtable",
+     "icon": "office",
+     "iconArg": "streamtable"
+    },
+    {
+     "text": "Mass Balance",
+     "command": "of_massbalance",
+     "icon": "office",
+     "iconArg": "massbalance"
+    }
+   ]
+  },
+  "sm_architect": {
+   "id": "sm_architect",
+   "text": "Architect",
+   "icon": "office",
+   "iconArg": "floorplan",
+   "popup": "instant",
+   "tooltip": "Architecture: floor plan, scale bar, title block, room schedule, revisions",
+   "menu": [
+    {
+     "text": "Floor Plan",
+     "command": "of_floorplan",
+     "icon": "office",
+     "iconArg": "floorplan"
+    },
+    {
+     "text": "Scale & North",
+     "command": "of_scalebar",
+     "icon": "office",
+     "iconArg": "scalebar"
+    },
+    {
+     "text": "Title Block",
+     "command": "of_titleblock",
+     "icon": "office",
+     "iconArg": "titleblock"
+    },
+    {
+     "text": "Room Schedule",
+     "command": "of_rooms",
+     "icon": "office",
+     "iconArg": "rooms"
+    },
+    {
+     "text": "Revisions",
+     "command": "of_revisions",
+     "icon": "office",
+     "iconArg": "revisions"
+    }
+   ]
+  },
+  "sm_earth": {
+   "id": "sm_earth",
+   "text": "Earth Science",
+   "icon": "office",
+   "iconArg": "stratcol",
+   "popup": "instant",
+   "tooltip": "Earth science: ternary diagram, rose diagram, stratigraphic column",
+   "menu": [
+    {
+     "text": "Ternary Diagram",
+     "command": "of_ternary",
+     "icon": "office",
+     "iconArg": "ternary"
+    },
+    {
+     "text": "Rose Diagram",
+     "command": "of_rose",
+     "icon": "office",
+     "iconArg": "rose"
+    },
+    {
+     "text": "Stratigraphic Column",
+     "command": "of_stratcol",
+     "icon": "office",
+     "iconArg": "stratcol"
+    }
+   ]
+  },
+  "sm_quantum": {
+   "id": "sm_quantum",
+   "text": "Quantum && Maths",
+   "icon": "office",
+   "iconArg": "quantum",
+   "popup": "instant",
+   "tooltip": "Quantum circuits (quantikz) and commutative diagrams (tikz-cd)",
+   "menu": [
+    {
+     "text": "Quantum Circuit",
+     "command": "of_quantum",
+     "icon": "office",
+     "iconArg": "quantum"
+    },
+    {
+     "text": "Commutative Diagram",
+     "command": "of_commdiag",
+     "icon": "office",
+     "iconArg": "commdiag"
+    }
+   ]
+  },
+  "sm_electronics": {
+   "id": "sm_electronics",
+   "text": "Electronics",
+   "icon": "office",
+   "iconArg": "kmap",
+   "popup": "instant",
+   "tooltip": "Karnaugh maps (karnaugh-map) and timing diagrams (tikz-timing)",
+   "menu": [
+    {
+     "text": "Karnaugh Map",
+     "command": "of_kmap",
+     "icon": "office",
+     "iconArg": "kmap"
+    },
+    {
+     "text": "Timing Diagram",
+     "command": "of_timing",
+     "icon": "office",
+     "iconArg": "timing"
+    }
+   ]
+  }
+ }
+}

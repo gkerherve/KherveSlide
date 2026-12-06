@@ -2330,6 +2330,9 @@ def test_offline_warmup_covers_every_offered_theme_and_font():
     for lib in TIKZ_LIBRARIES:                 # the flowchart builder
         assert lib in docs["flowchart"]
     assert "mhchem" in docs["chemistry"] and "chemfig" in docs["chemistry"]
+    # kTeX's elements, each with its own packages.
+    assert "circuitikz" in docs["element circuit"]
+    assert "element crystal" in docs and "element cards" not in docs
 
 
 # --- double-click an equation box reopens the equation editor ---

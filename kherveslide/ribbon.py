@@ -64,6 +64,13 @@ QWidget#RibbonPage QToolButton::menu-indicator {{
     bottom: 1px;
 }}
 QWidget#RibbonPage QToolButton::menu-button {{ width: 11px; }}
+QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"] {{
+    padding-right: 12px;
+}}
+QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"]::menu-indicator {{
+    subcontrol-origin: padding; subcontrol-position: right center;
+    right: 2px; bottom: 0;
+}}
 QWidget#RibbonPage QComboBox {{ font-size: 12px; min-height: 18px;
     max-height: 20px; padding: 0 2px 0 4px; }}
 QLabel#RibbonCaption {{ font-size: 10px; color: palette(placeholder-text); }}
@@ -123,6 +130,9 @@ def _button(action: QAction, large: bool, text: bool) -> QToolButton:
     else:
         b.setIconSize(_SMALL)
         b.setFixedHeight(_ROW_H)
+        if menu is not None and action.property("ribbon_instant") and text:
+            # A small drop-down: its arrow beside the label, not under it.
+            b.setProperty("ribbonSmallMenu", True)
         if text:
             b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
             label = _shown(_short(action))

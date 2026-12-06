@@ -143,6 +143,34 @@ use it step by step, and a tip.
   (rings, bonds, wedges), placed as a sharp picture; double-click it to
   edit.
 
+## Elements: timelines, charts, diagrams, science and office
+
+kSlide has kTeX's elements, on the same ribbons as kTeX:
+
+- **Insert ▸ Boxes, Illustrations, Elements**: checklist, spreadsheet,
+  diagrams (mind map, tree and family tree, UML, folder tree), charts
+  (quick chart, Gantt chart, gauges), cute animals, pull quote, sidebar,
+  QR code and barcode, code listing, rating.
+- **Math**: annotated equation, algorithm, function plot, statistics,
+  Venn diagram, number line, geometry, unit circle, compass
+  construction, 3D shapes.
+- **Science**: 3D molecule, unit cell (NaCl, diamond, perovskite…),
+  reaction scheme, MO diagram, hazard labels, Bohr model, element tiles,
+  data plot, circuit, ray diagram, Feynman diagram, wave, forces, energy
+  levels, and the Fields drop-downs (chemical engineering, architecture,
+  earth science, quantum circuits, electronics).
+- **Office**: letterhead, signature, stamp, agenda, action items,
+  calendar, forms, certificate, timeline / rota / Gantt, progress bars,
+  steps, teaching and lecturing sheets, lab notebook, risk matrix, safety
+  signs, finance (invoice, budget, KPI cards, waterfall…) and business
+  (org chart, SWOT, comparison, infographic…).
+
+Clicking one opens its editor: its settings on the left (text, numbers,
+choices, colours, and tables you can add rows to), a live preview at the
+right, as it will look on the slide. **Insert** puts it on the slide as a
+sharp picture in the presentation's colour; drag and resize it like any
+picture. Double-click it to change its settings.
+
 ## Flowcharts
 
 **Flowchart builder** (`Ctrl+Shift+F`, or the flowchart button on the

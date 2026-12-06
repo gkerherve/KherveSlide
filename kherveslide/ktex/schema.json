@@ -1,0 +1,3226 @@
+{
+ "checklist": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "text": {
+       "type": "string"
+      },
+      "done": {
+       "type": "boolean"
+      }
+     }
+    }
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "box",
+     "circle"
+    ]
+   },
+   "columns": {
+    "type": "number"
+   },
+   "grey_done": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "progress": {
+  "type": "object",
+  "fields": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "label": {
+       "type": "string"
+      },
+      "value": {
+       "type": "number"
+      }
+     }
+    }
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "rounded",
+     "square",
+     "thin"
+    ]
+   },
+   "length": {
+    "type": "enum",
+    "options": [
+     "short",
+     "medium",
+     "long"
+    ]
+   },
+   "percent": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "timeline": {
+  "type": "object",
+  "fields": {
+   "events": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "date": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "text": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "layout": {
+    "type": "enum",
+    "options": [
+     "vertical",
+     "horizontal"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "qrcode": {
+  "type": "object",
+  "fields": {
+   "url": {
+    "type": "string"
+   },
+   "size": {
+    "type": "number"
+   },
+   "align": {
+    "type": "enum",
+    "options": [
+     "left",
+     "center",
+     "right"
+    ]
+   },
+   "caption": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "code": {
+  "type": "object",
+  "fields": {
+   "code": {
+    "type": "string"
+   },
+   "language": {
+    "type": "string"
+   },
+   "theme": {
+    "type": "enum",
+    "options": [
+     "light",
+     "dark",
+     "plain"
+    ]
+   },
+   "numbers": {
+    "type": "boolean"
+   },
+   "frame": {
+    "type": "boolean"
+   },
+   "title": {
+    "type": "string"
+   }
+  }
+ },
+ "pullquote": {
+  "type": "object",
+  "fields": {
+   "text": {
+    "type": "string"
+   },
+   "author": {
+    "type": "string"
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "rules",
+     "bar",
+     "marks"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "sidebar": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "text": {
+    "type": "string"
+   },
+   "position": {
+    "type": "enum",
+    "options": [
+     "left",
+     "right",
+     "full"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "rating": {
+  "type": "object",
+  "fields": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "label": {
+       "type": "string"
+      },
+      "value": {
+       "type": "number"
+      }
+     }
+    }
+   },
+   "max": {
+    "type": "number"
+   },
+   "symbol": {
+    "type": "enum",
+    "options": [
+     "stars",
+     "dots"
+    ]
+   },
+   "show_value": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "gauge": {
+  "type": "object",
+  "fields": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "label": {
+       "type": "string"
+      },
+      "value": {
+       "type": "number"
+      }
+     }
+    }
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "half",
+     "ring"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "steps": {
+  "type": "object",
+  "fields": {
+   "steps": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "title": {
+       "type": "string"
+      },
+      "text": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "layout": {
+    "type": "enum",
+    "options": [
+     "vertical",
+     "horizontal"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "gantt": {
+  "type": "object",
+  "fields": {
+   "tasks": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "name": {
+       "type": "string"
+      },
+      "start": {
+       "type": "number"
+      },
+      "end": {
+       "type": "number"
+      },
+      "milestone": {
+       "type": "boolean",
+       "optional": true
+      }
+     }
+    }
+   },
+   "periods": {
+    "type": "number"
+   },
+   "unit": {
+    "type": "string"
+   },
+   "grid": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "chart": {
+  "type": "object",
+  "fields": {
+   "type": {
+    "type": "enum",
+    "options": [
+     "bar",
+     "hbar",
+     "line",
+     "pie"
+    ]
+   },
+   "title": {
+    "type": "string"
+   },
+   "labels": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "series": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "name": {
+       "type": "string"
+      },
+      "values": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     }
+    }
+   },
+   "size": {
+    "type": "enum",
+    "options": [
+     "medium",
+     "small",
+     "large"
+    ]
+   },
+   "legend": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "plot": {
+  "type": "object",
+  "fields": {
+   "data": {
+    "type": "string"
+   },
+   "xlabel": {
+    "type": "string"
+   },
+   "ylabel": {
+    "type": "string"
+   },
+   "reverse_x": {
+    "type": "boolean"
+   },
+   "points": {
+    "type": "boolean"
+   },
+   "y_ticks": {
+    "type": "boolean"
+   },
+   "peaks": {
+    "type": "string"
+   },
+   "title": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "circuit": {
+  "type": "object",
+  "fields": {
+   "components": {
+    "type": "string"
+   },
+   "layout": {
+    "type": "enum",
+    "options": [
+     "series",
+     "parallel"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "feynman": {
+  "type": "object",
+  "fields": {
+   "process": {
+    "type": "enum",
+    "options": [
+     "annihilation",
+     "scattering",
+     "compton",
+     "beta"
+    ]
+   },
+   "labels": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "mo": {
+  "type": "object",
+  "fields": {
+   "molecule": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "bohr": {
+  "type": "object",
+  "fields": {
+   "element": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "element": {
+  "type": "object",
+  "fields": {
+   "elements": {
+    "type": "string"
+   },
+   "show_mass": {
+    "type": "boolean"
+   }
+  }
+ },
+ "hazard": {
+  "type": "object",
+  "fields": {
+   "pictograms": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "signal": {
+    "type": "enum",
+    "options": [
+     "",
+     "Danger",
+     "Warning"
+    ]
+   },
+   "statements": {
+    "type": "string"
+   }
+  }
+ },
+ "scheme": {
+  "type": "object",
+  "fields": {
+   "steps": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "name": {
+       "type": "string"
+      },
+      "chemfig": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "arrows": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "above": {
+       "type": "string"
+      },
+      "below": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "algorithm": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "code": {
+    "type": "string"
+   },
+   "numbers": {
+    "type": "boolean"
+   }
+  }
+ },
+ "notebook": {
+  "type": "object",
+  "fields": {
+   "date": {
+    "type": "string"
+   },
+   "title": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   },
+   "sections": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "fields": {
+      "heading": {
+       "type": "string"
+      },
+      "text": {
+       "type": "string"
+      }
+     }
+    },
+    "optional": true
+   },
+   "layout": {
+    "type": "enum",
+    "options": [
+     "beside",
+     "above"
+    ],
+    "optional": true
+   },
+   "signature": {
+    "type": "boolean",
+    "optional": true
+   },
+   "entry": {
+    "type": "string",
+    "optional": true
+   },
+   "page": {
+    "type": "string",
+    "optional": true
+   },
+   "time": {
+    "type": "string",
+    "optional": true
+   },
+   "author": {
+    "type": "string",
+    "optional": true
+   },
+   "continued_from": {
+    "type": "string",
+    "optional": true
+   },
+   "continued_on": {
+    "type": "string",
+    "optional": true
+   },
+   "witness": {
+    "type": "boolean",
+    "optional": true
+   },
+   "aim": {
+    "type": "string",
+    "optional": true
+   },
+   "method": {
+    "type": "string",
+    "optional": true
+   },
+   "observations": {
+    "type": "string",
+    "optional": true
+   },
+   "result": {
+    "type": "string",
+    "optional": true
+   }
+  }
+ },
+ "risk": {
+  "type": "object",
+  "fields": {
+   "risks": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "signs": {
+  "type": "object",
+  "fields": {
+   "signs": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "captions": {
+    "type": "boolean"
+   }
+  }
+ },
+ "forces": {
+  "type": "object",
+  "fields": {
+   "forces": {
+    "type": "string"
+   },
+   "object": {
+    "type": "enum",
+    "options": [
+     "box",
+     "ball",
+     "slope"
+    ]
+   },
+   "angle": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "optics": {
+  "type": "object",
+  "fields": {
+   "lens": {
+    "type": "enum",
+    "options": [
+     "converging",
+     "diverging"
+    ]
+   },
+   "focal": {
+    "type": "number"
+   },
+   "object": {
+    "type": "number"
+   },
+   "height": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "wave": {
+  "type": "object",
+  "fields": {
+   "wavelength": {
+    "type": "number"
+   },
+   "amplitude": {
+    "type": "number"
+   },
+   "cycles": {
+    "type": "number"
+   },
+   "labels": {
+    "type": "boolean"
+   },
+   "second": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "enum",
+    "options": [
+     "square",
+     "sine",
+     "triangle",
+     "sawtooth",
+     "damped",
+     "standing",
+     "beats",
+     "packet",
+     "longitudinal"
+    ],
+    "optional": true
+   },
+   "phase": {
+    "type": "number",
+    "optional": true
+   },
+   "shift": {
+    "type": "number",
+    "optional": true
+   },
+   "ratio": {
+    "type": "number",
+    "optional": true
+   },
+   "damping": {
+    "type": "number",
+    "optional": true
+   },
+   "axis": {
+    "type": "enum",
+    "options": [
+     "x",
+     "t"
+    ],
+    "optional": true
+   },
+   "axes": {
+    "type": "boolean",
+    "optional": true
+   },
+   "peaks": {
+    "type": "boolean",
+    "optional": true
+   },
+   "arrow": {
+    "type": "boolean",
+    "optional": true
+   }
+  }
+ },
+ "levels": {
+  "type": "object",
+  "fields": {
+   "levels": {
+    "type": "string"
+   },
+   "transitions": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "function": {
+  "type": "object",
+  "fields": {
+   "functions": {
+    "type": "string"
+   },
+   "xmin": {
+    "type": "number"
+   },
+   "xmax": {
+    "type": "number"
+   },
+   "ymin": {
+    "type": "string"
+   },
+   "ymax": {
+    "type": "string"
+   },
+   "grid": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "numberline": {
+  "type": "object",
+  "fields": {
+   "from": {
+    "type": "number"
+   },
+   "to": {
+    "type": "number"
+   },
+   "step": {
+    "type": "number"
+   },
+   "points": {
+    "type": "string"
+   },
+   "intervals": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "venn": {
+  "type": "object",
+  "fields": {
+   "sets": {
+    "type": "string"
+   },
+   "regions": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "triangle": {
+  "type": "object",
+  "fields": {
+   "a": {
+    "type": "number"
+   },
+   "b": {
+    "type": "number"
+   },
+   "c": {
+    "type": "number"
+   },
+   "labels": {
+    "type": "string"
+   },
+   "angles": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "stats": {
+  "type": "object",
+  "fields": {
+   "data": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "enum",
+    "options": [
+     "histogram",
+     "boxplot"
+    ]
+   },
+   "bins": {
+    "type": "number"
+   },
+   "xlabel": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "unitcircle": {
+  "type": "object",
+  "fields": {
+   "angles": {
+    "type": "string"
+   },
+   "projections": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "geometry": {
+  "type": "object",
+  "fields": {
+   "shape": {
+    "type": "enum",
+    "options": [
+     "circle",
+     "square",
+     "right",
+     "triangle",
+     "rectangle",
+     "parallelogram",
+     "trapezium",
+     "polygon",
+     "custom"
+    ]
+   },
+   "a": {
+    "type": "number"
+   },
+   "b": {
+    "type": "number"
+   },
+   "c": {
+    "type": "number"
+   },
+   "angle": {
+    "type": "number"
+   },
+   "n": {
+    "type": "number"
+   },
+   "names": {
+    "type": "string"
+   },
+   "sides": {
+    "type": "boolean"
+   },
+   "angles": {
+    "type": "boolean"
+   },
+   "ticks": {
+    "type": "boolean"
+   },
+   "fill": {
+    "type": "boolean"
+   },
+   "script": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "letterhead": {
+  "type": "object",
+  "fields": {
+   "org": {
+    "type": "string"
+   },
+   "tagline": {
+    "type": "string"
+   },
+   "address": {
+    "type": "string"
+   },
+   "contact": {
+    "type": "string"
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "bar",
+     "centered",
+     "side"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "signature": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "date": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "formfields": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "gap": {
+    "type": "number",
+    "optional": true
+   }
+  }
+ },
+ "agenda": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "info": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "actions": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "certificate": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "presented": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "reason": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "signer": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "stamp": {
+  "type": "object",
+  "fields": {
+   "text": {
+    "type": "string"
+   },
+   "sub": {
+    "type": "string"
+   },
+   "angle": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "calendar": {
+  "type": "object",
+  "fields": {
+   "year": {
+    "type": "number"
+   },
+   "month": {
+    "type": "number"
+   },
+   "monday": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "view": {
+    "type": "enum",
+    "options": [
+     "month",
+     "week",
+     "day"
+    ],
+    "optional": true
+   },
+   "day": {
+    "type": "number",
+    "optional": true
+   }
+  }
+ },
+ "contactline": {
+  "type": "object",
+  "fields": {
+   "phone": {
+    "type": "string"
+   },
+   "email": {
+    "type": "string"
+   },
+   "web": {
+    "type": "string"
+   },
+   "address": {
+    "type": "string"
+   },
+   "linkedin": {
+    "type": "string"
+   },
+   "align": {
+    "type": "enum",
+    "options": [
+     "left",
+     "center",
+     "right"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "fintable": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "years": {
+    "type": "string"
+   },
+   "brackets": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "invoice": {
+  "type": "object",
+  "fields": {
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "number": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "due": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "vat": {
+    "type": "number"
+   },
+   "notes": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "budget": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "loan": {
+  "type": "object",
+  "fields": {
+   "principal": {
+    "type": "number"
+   },
+   "rate": {
+    "type": "number"
+   },
+   "years": {
+    "type": "number"
+   },
+   "per": {
+    "type": "enum",
+    "options": [
+     "monthly",
+     "quarterly",
+     "yearly"
+    ]
+   },
+   "currency": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "kpi": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "waterfall": {
+  "type": "object",
+  "fields": {
+   "currency": {
+    "type": "string"
+   },
+   "start": {
+    "type": "string"
+   },
+   "end": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "quote": {
+  "type": "object",
+  "fields": {
+   "kind": {
+    "type": "enum",
+    "options": [
+     "Quote",
+     "Estimate"
+    ]
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "number": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "valid": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "vat": {
+    "type": "number"
+   },
+   "notes": {
+    "type": "string"
+   },
+   "accept": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "expenses": {
+  "type": "object",
+  "fields": {
+   "name": {
+    "type": "string"
+   },
+   "period": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "timesheet": {
+  "type": "object",
+  "fields": {
+   "name": {
+    "type": "string"
+   },
+   "period": {
+    "type": "string"
+   },
+   "rate": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "orgchart": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "swot": {
+  "type": "object",
+  "fields": {
+   "titles": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "compare": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "options": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "labels": {
+  "type": "object",
+  "fields": {
+   "sheet": {
+    "type": "string"
+   },
+   "addresses": {
+    "type": "string"
+   },
+   "fill": {
+    "type": "boolean"
+   },
+   "outline": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "envelope": {
+  "type": "object",
+  "fields": {
+   "size": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "cards": {
+  "type": "object",
+  "fields": {
+   "style": {
+    "type": "enum",
+    "options": [
+     "card",
+     "badge"
+    ]
+   },
+   "org": {
+    "type": "string"
+   },
+   "address": {
+    "type": "string"
+   },
+   "fill": {
+    "type": "boolean"
+   },
+   "outline": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "logo": {
+    "type": "string",
+    "optional": true
+   },
+   "qr": {
+    "type": "boolean",
+    "optional": true
+   }
+  }
+ },
+ "mailmerge": {
+  "type": "object",
+  "fields": {
+   "fields": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "newpage": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "memo": {
+  "type": "object",
+  "fields": {
+   "kind": {
+    "type": "enum",
+    "options": [
+     "Memo",
+     "Fax"
+    ]
+   },
+   "to": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "cc": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   },
+   "pages": {
+    "type": "string"
+   },
+   "urgent": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "purchase": {
+  "type": "object",
+  "fields": {
+   "number": {
+    "type": "string"
+   },
+   "supplier": {
+    "type": "string"
+   },
+   "deliver": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "needed": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "vat": {
+    "type": "number"
+   },
+   "notes": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "pricelist": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "note": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "tickets": {
+  "type": "object",
+  "fields": {
+   "style": {
+    "type": "enum",
+    "options": [
+     "event",
+     "raffle"
+    ]
+   },
+   "event": {
+    "type": "string"
+   },
+   "when": {
+    "type": "string"
+   },
+   "where": {
+    "type": "string"
+   },
+   "price": {
+    "type": "string"
+   },
+   "first": {
+    "type": "number"
+   },
+   "count": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "rota": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "days": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "key": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "dayjournal": {
+  "type": "object",
+  "fields": {
+   "date": {
+    "type": "string"
+   },
+   "start": {
+    "type": "number"
+   },
+   "end": {
+    "type": "number"
+   },
+   "priorities": {
+    "type": "number"
+   },
+   "habits": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   },
+   "todo": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "optional": true
+   },
+   "hours": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "optional": true
+   },
+   "notes": {
+    "type": "string",
+    "optional": true
+   },
+   "done": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "optional": true
+   },
+   "habitsDone": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "optional": true
+   }
+  }
+ },
+ "weekjournal": {
+  "type": "object",
+  "fields": {
+   "week": {
+    "type": "string"
+   },
+   "goals": {
+    "type": "number"
+   },
+   "habits": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   },
+   "ticks": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "optional": true
+   }
+  }
+ },
+ "lessonplan": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "info": {
+    "type": "string"
+   },
+   "objectives": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "met": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "optional": true
+   }
+  }
+ },
+ "worksheet": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "lines": {
+    "type": "number"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "rubric": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "levels": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "student": {
+    "type": "string",
+    "optional": true
+   },
+   "scores": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "optional": true
+   }
+  }
+ },
+ "gradebook": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "tasks": {
+    "type": "string"
+   },
+   "outOf": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "seating": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "cols": {
+    "type": "number"
+   },
+   "rowsN": {
+    "type": "number"
+   },
+   "names": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "classtimetable": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "days": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "reportcomments": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "moduleoutline": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "info": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   },
+   "gantt": {
+    "type": "boolean",
+    "optional": true
+   }
+  }
+ },
+ "assessbrief": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "module": {
+    "type": "string"
+   },
+   "weight": {
+    "type": "string"
+   },
+   "deadline": {
+    "type": "string"
+   },
+   "length": {
+    "type": "string"
+   },
+   "submit": {
+    "type": "string"
+   },
+   "outcomes": {
+    "type": "string"
+   },
+   "task": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "markscheme": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "readinglist": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "attendance": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "sessions": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "exampaper": {
+  "type": "object",
+  "fields": {
+   "school": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   },
+   "paper": {
+    "type": "string"
+   },
+   "time": {
+    "type": "string"
+   },
+   "instructions": {
+    "type": "string"
+   },
+   "lines": {
+    "type": "number"
+   },
+   "answerKey": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "quiz": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "teacher": {
+    "type": "boolean"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "reportcards": {
+  "type": "object",
+  "fields": {
+   "school": {
+    "type": "string"
+   },
+   "term": {
+    "type": "string"
+   },
+   "perPage": {
+    "type": "boolean"
+   },
+   "signatures": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "autotimetable": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "days": {
+    "type": "string"
+   },
+   "periods": {
+    "type": "number"
+   },
+   "times": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "infographic": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "cols": {
+    "type": "number"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "epigraph": {
+  "type": "object",
+  "fields": {
+   "quote": {
+    "type": "string"
+   },
+   "source": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "poem": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "text": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "chaptoc": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "endnotes": {
+  "type": "object",
+  "fields": {
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "cvsection": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "floorplan": {
+  "type": "object",
+  "fields": {
+   "rooms": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "openings": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "dims": {
+    "type": "boolean"
+   },
+   "areas": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "titleblock": {
+  "type": "object",
+  "fields": {
+   "firm": {
+    "type": "string"
+   },
+   "project": {
+    "type": "string"
+   },
+   "client": {
+    "type": "string"
+   },
+   "title": {
+    "type": "string"
+   },
+   "number": {
+    "type": "string"
+   },
+   "scale": {
+    "type": "string"
+   },
+   "date": {
+    "type": "string"
+   },
+   "drawn": {
+    "type": "string"
+   },
+   "checked": {
+    "type": "string"
+   },
+   "revision": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "scalebar": {
+  "type": "object",
+  "fields": {
+   "scale": {
+    "type": "string"
+   },
+   "length": {
+    "type": "number"
+   },
+   "north": {
+    "type": "boolean"
+   },
+   "angle": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "rooms": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "revisions": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "pfd": {
+  "type": "object",
+  "fields": {
+   "units": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "streams": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "streamtable": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "streams": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "massbalance": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "unit": {
+    "type": "string"
+   },
+   "ins": {
+    "type": "string"
+   },
+   "outs": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "mccabe": {
+  "type": "object",
+  "fields": {
+   "alpha": {
+    "type": "number"
+   },
+   "xF": {
+    "type": "number"
+   },
+   "xD": {
+    "type": "number"
+   },
+   "xB": {
+    "type": "number"
+   },
+   "q": {
+    "type": "number"
+   },
+   "R": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "ternary": {
+  "type": "object",
+  "fields": {
+   "a": {
+    "type": "string"
+   },
+   "b": {
+    "type": "string"
+   },
+   "c": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "rose": {
+  "type": "object",
+  "fields": {
+   "values": {
+    "type": "string"
+   },
+   "bin": {
+    "type": "number"
+   },
+   "bidirectional": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "stratcol": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "quantum": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "commdiag": {
+  "type": "object",
+  "fields": {
+   "cells": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "arrows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "kmap": {
+  "type": "object",
+  "fields": {
+   "vars": {
+    "type": "number"
+   },
+   "names": {
+    "type": "string"
+   },
+   "ones": {
+    "type": "string"
+   },
+   "dontcare": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "timing": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "wordart": {
+  "type": "object",
+  "fields": {
+   "text": {
+    "type": "string"
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "plain",
+     "outline",
+     "shadow",
+     "gradient",
+     "glow",
+     "arc"
+    ]
+   },
+   "font": {
+    "type": "enum",
+    "options": [
+     "serif",
+     "sans"
+    ]
+   },
+   "bold": {
+    "type": "boolean"
+   },
+   "italic": {
+    "type": "boolean"
+   },
+   "size": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   },
+   "color2": {
+    "type": "string"
+   },
+   "align": {
+    "type": "enum",
+    "options": [
+     "left",
+     "center",
+     "right"
+    ]
+   }
+  }
+ },
+ "ornament": {
+  "type": "object",
+  "fields": {
+   "style": {
+    "type": "enum",
+    "options": [
+     "divider",
+     "frame",
+     "motif"
+    ]
+   },
+   "design": {
+    "type": "number"
+   },
+   "width": {
+    "type": "number"
+   },
+   "corner": {
+    "type": "number"
+   },
+   "motif": {
+    "type": "number",
+    "optional": true
+   },
+   "text": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "dirtree": {
+  "type": "object",
+  "fields": {
+   "tree": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "sheet": {
+  "type": "object",
+  "fields": {
+   "title": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "header": {
+    "type": "boolean"
+   },
+   "decimals": {
+    "type": "number"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "barcode": {
+  "type": "object",
+  "fields": {
+   "kind": {
+    "type": "enum",
+    "options": [
+     "ean13",
+     "isbn"
+    ]
+   },
+   "code": {
+    "type": "string"
+   },
+   "height": {
+    "type": "number"
+   },
+   "caption": {
+    "type": "string"
+   },
+   "align": {
+    "type": "enum",
+    "options": [
+     "left",
+     "center",
+     "right"
+    ]
+   }
+  }
+ },
+ "mindmap": {
+  "type": "object",
+  "fields": {
+   "text": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "tree": {
+  "type": "object",
+  "fields": {
+   "text": {
+    "type": "string"
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "left",
+     "plain",
+     "top",
+     "family"
+    ]
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "annoteq": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "id": {
+    "type": "string"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "construct": {
+  "type": "object",
+  "fields": {
+   "kind": {
+    "type": "enum",
+    "options": [
+     "perpbisector",
+     "anglebisector",
+     "circumcircle",
+     "incircle",
+     "equilateral",
+     "perpendicular",
+     "hexagon"
+    ]
+   },
+   "arcs": {
+    "type": "boolean"
+   },
+   "labels": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "solid3d": {
+  "type": "object",
+  "fields": {
+   "shape": {
+    "type": "enum",
+    "options": [
+     "cube",
+     "cuboid",
+     "pyramid",
+     "prism",
+     "cylinder",
+     "cone",
+     "sphere"
+    ]
+   },
+   "a": {
+    "type": "number"
+   },
+   "b": {
+    "type": "number"
+   },
+   "c": {
+    "type": "number"
+   },
+   "theta": {
+    "type": "number"
+   },
+   "phi": {
+    "type": "number"
+   },
+   "labels": {
+    "type": "boolean"
+   },
+   "hidden": {
+    "type": "boolean"
+   },
+   "axes": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "molecule3d": {
+  "type": "object",
+  "fields": {
+   "name": {
+    "type": "string"
+   },
+   "xyz": {
+    "type": "string"
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "ballstick",
+     "spacefill",
+     "sticks",
+     "wireframe"
+    ]
+   },
+   "theta": {
+    "type": "number"
+   },
+   "phi": {
+    "type": "number"
+   },
+   "size": {
+    "type": "number"
+   },
+   "labels": {
+    "type": "boolean"
+   },
+   "legend": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   },
+   "mono": {
+    "type": "boolean",
+    "optional": true
+   }
+  }
+ },
+ "crystal": {
+  "type": "object",
+  "fields": {
+   "structure": {
+    "type": "string"
+   },
+   "a": {
+    "type": "number"
+   },
+   "cif": {
+    "type": "string",
+    "optional": true
+   },
+   "miller": {
+    "type": "string",
+    "optional": true
+   },
+   "style": {
+    "type": "enum",
+    "options": [
+     "ballstick",
+     "spacefill",
+     "sticks",
+     "wireframe"
+    ]
+   },
+   "bonds": {
+    "type": "boolean"
+   },
+   "theta": {
+    "type": "number"
+   },
+   "phi": {
+    "type": "number"
+   },
+   "size": {
+    "type": "number"
+   },
+   "labels": {
+    "type": "boolean"
+   },
+   "legend": {
+    "type": "boolean"
+   },
+   "color": {
+    "type": "string"
+   },
+   "mono": {
+    "type": "boolean",
+    "optional": true
+   }
+  }
+ },
+ "umlclass": {
+  "type": "object",
+  "fields": {
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "links": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "sequence": {
+  "type": "object",
+  "fields": {
+   "participants": {
+    "type": "string"
+   },
+   "rows": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "color": {
+    "type": "string"
+   }
+  }
+ },
+ "chess": {
+  "type": "object",
+  "fields": {
+   "fen": {
+    "type": "string"
+   },
+   "moves": {
+    "type": "string"
+   },
+   "flip": {
+    "type": "boolean"
+   },
+   "coords": {
+    "type": "boolean"
+   },
+   "highlight": {
+    "type": "boolean"
+   },
+   "size": {
+    "type": "number"
+   },
+   "caption": {
+    "type": "string"
+   }
+  }
+ },
+ "animals": {
+  "type": "object",
+  "fields": {
+   "animals": {
+    "type": "string"
+   },
+   "size": {
+    "type": "number"
+   },
+   "caption": {
+    "type": "string"
+   }
+  }
+ }
+}

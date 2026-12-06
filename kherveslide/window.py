@@ -1748,8 +1748,22 @@ class SlideWindow(QMainWindow):
         ins.add_group("Tables", large=[
             A(icons.table, "Table", self._insert_table_picker)])
         ins.add_group("Images", large=[picture])
-        ins.add_group("Illustrations", large=[shapes_btn,
-                                              self.act_flowchart])
+        # kTeX's element groups (Boxes, Illustrations with Diagrams and
+        # Charts, Elements), then kTeX's Math, Science and Office tabs.
+        self._ktex = None
+        try:
+            from .ktex_ribbon import KtexRibbon
+            from . import ktex_elements
+            if ktex_elements.available():
+                self._ktex = KtexRibbon(self)
+        except Exception:       # noqa: BLE001 — no QtQml: no elements
+            self._ktex = None
+        if self._ktex is not None:
+            self._ktex.insert_groups(ins, own_illustrations=[
+                shapes_btn, self.act_flowchart])
+        else:
+            ins.add_group("Illustrations", large=[shapes_btn,
+                                                  self.act_flowchart])
         ins.add_group("Text", large=[
             text_box, headfoot,
             A(icons.date_time, "Date && Time", self._header_footer_dialog),
@@ -1760,8 +1774,13 @@ class SlideWindow(QMainWindow):
             A(icons.symbol, "Symbol", self._insert_symbol)])
         ins.add_group("Media", large=[
             A(icons.video_box, "Video", self._add_video)])
-        ins.add_group("Science", large=[self.act_chemistry],
-                      rows=[[self.act_chemfig]], text=True)
+        if self._ktex is None:
+            ins.add_group("Science", large=[self.act_chemistry],
+                          rows=[[self.act_chemfig]], text=True)
+
+        if self._ktex is not None:
+            for name in ("Math", "Science", "Office"):
+                self._ktex.add_tab(rb, name)
 
         # ---- Draw ----
         drw = rb.add_tab("Draw")
@@ -3406,7 +3425,9 @@ class SlideWindow(QMainWindow):
             # made it (its source sits next to the picture).
             from .drawing_dialog import drawing_source_for
             p = Path(item.obj.path or "")
-            if p.with_suffix(".flow.json").exists():
+            if self._ktex is not None and self._ktex.edit_item(item):
+                pass
+            elif p.with_suffix(".flow.json").exists():
                 self._add_flowchart(item)
             elif p.with_suffix(".chemfig").exists():
                 self._add_chem_structure(item)
@@ -4207,6 +4228,22 @@ class SlideWindow(QMainWindow):
             return False, self._clean_log(getattr(r, "log", "") or "")
         shutil.copy2(r.pdf_path, out_pdf)
         return True, ""
+
+    def _compile_figure_quiet(self, tex: str,
+                              out_pdf: Path) -> tuple[bool, str]:
+        """_compile_figure for a worker thread (an element's live preview):
+        no event loop, its own folder."""
+        if not tectonic_available():
+            return False, "LaTeX (tectonic) is not available."
+        workdir = Path(tempfile.mkdtemp(prefix="kherveslide_element_"))
+        try:
+            r = compile_tex(tex, workdir, "figure")
+            if not (r.ok and r.pdf_path):
+                return False, self._clean_log(r.log or "")
+            shutil.copy2(r.pdf_path, out_pdf)
+            return True, ""
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
 
     def _add_chem_structure(self, item=None):
         """A 2-D molecule drawn by chemfig, compiled once to a vector PDF
