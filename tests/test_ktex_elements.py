@@ -313,3 +313,20 @@ def test_every_element_tab_option_is_a_real_setting():
         assert op["field"] in fields, (cid, op)
     kinds = {t["context"] for t in data["context"]}
     assert {"timeline", "chart", "checklist", "crystal", "invoice"} <= kinds
+
+
+def test_editor_offers_ktex_optional_settings():
+    """Settings kTeX leaves optional (a chart without a title, a crystal's
+    Miller plane) still get a row; left empty they are left out."""
+    _app()
+    from kherveslide.element_editor import ElementDialog
+    chart = dict(K.defaults("chart"))
+    chart.pop("title")
+    dlg = ElementDialog(None, "chart", chart, 12, preview=False)
+    assert "title" in dlg.form._fields
+    assert dlg.data() == chart
+    dlg.form._fields["title"].w.setText("Yield")
+    assert dlg.data()["title"] == "Yield"
+    dlg = ElementDialog(None, "crystal", K.defaults("crystal"), 12,
+                        preview=False)
+    assert {"cif", "miller", "mono"} <= set(dlg.form._fields)

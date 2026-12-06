@@ -486,6 +486,18 @@ class _Object(_Field):
         form.setContentsMargins(0, 0, 0, 0) if top else None
         form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
         fields = schema.get("fields", {})
+        # kTeX's optional settings the element does not carry yet get an
+        # empty row too (else they could never be set); left empty, they
+        # are left out again.
+        self._added: dict[str, object] = {}
+        value = dict(value)
+        for key, fs in fields.items():
+            if key in value:
+                continue
+            blank = _blank(fs)
+            if blank is not _NO_BLANK:
+                value[key] = blank
+                self._added[key] = blank
         for key, v in value.items():
             w = make_field(key, v, fields.get(key, {"type": "any"}))
             w.changed.connect(self.changed)
@@ -504,8 +516,28 @@ class _Object(_Field):
     def value(self):
         out = dict(self._orig)
         for k, w in self._fields.items():
-            out[k] = w.value()
+            v = w.value()
+            if k in self._added and v == self._added[k]:
+                continue
+            out[k] = v
         return out
+
+
+_NO_BLANK = object()
+
+
+def _blank(fs: dict):
+    """The empty value of a setting kTeX leaves optional."""
+    t = fs.get("type")
+    if t == "string":
+        return ""
+    if t == "boolean":
+        return False
+    if t == "enum" and fs.get("options"):
+        return fs["options"][0]
+    if t == "array":
+        return []
+    return _NO_BLANK
 
 
 def make_field(key: str, value, schema: dict) -> _Field:
