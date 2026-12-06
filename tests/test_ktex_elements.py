@@ -244,7 +244,7 @@ def test_selected_element_shows_its_own_tab(monkeypatch, tmp_path):
     # kTeX's tab for it, brought to the front, as kTeX does.
     assert rb.currentWidget() is tab and rb.isTabVisible(rb.indexOf(tab))
     assert rb.tabText(rb.indexOf(tab)) == "Chart Design"
-    assert tab.groups() == ["Data", "Type", "Size", "Style", "Arrange",
+    assert tab.groups() == ["Data", "Title", "Type", "Size", "Style", "Arrange",
                             "Chart"]
     checks = {a.text(): a.isChecked() for a, _op in w._element_tab._checks}
     assert checks["Columns"] and not checks["Pie"] and checks["Medium"]
@@ -346,3 +346,34 @@ def test_file_tab_opens_the_backstage(monkeypatch):
         assert bs.pages[page].layout().count() > 1, page
     bs.close_view()
     assert not bs.isVisibleTo(w)
+
+
+def test_chart_title_from_its_tab(monkeypatch, tmp_path):
+    """Chart Design has PowerPoint's Chart Title…: the title is in the
+    compiled picture, so it is set from the tab (and undone)."""
+    w = _window(monkeypatch)
+    from PySide6.QtWidgets import QInputDialog
+    from kherveslide import element_editor
+    monkeypatch.setattr(w, "_compile_figure", _fake_compile)
+    monkeypatch.setattr(w, "_figures_dir", lambda: tmp_path)
+    monkeypatch.setattr(element_editor.ElementDialog, "exec",
+                        lambda self: True)
+    w._ktex.actions["ins_chart"].trigger()
+    obj = w.slide.objects[-1]
+    old = Path(obj.path)
+    item = next(i for i in w._items if getattr(i, "obj", None) is obj)
+    w.scene.clearSelection()
+    item.setSelected(True)
+    tab = w._element_tab
+    assert tab.kind == "chart"
+    titles = [a for a in tab.tab.findChildren(type(w.act_undo))
+              if a.objectName() == "ktex_title"]
+    assert titles and titles[0].text() == "Chart Title…"
+    monkeypatch.setattr(QInputDialog, "getText",
+                        staticmethod(lambda *a, **k: ("Sales 2026", True)))
+    titles[0].trigger()
+    new = Path(w.slide.objects[-1].path)
+    assert K.read_sidecar(new)[1]["title"] == "Sales 2026"
+    assert new != old          # a new drawing, so undo restores the old
+    assert K.read_sidecar(old)[1]["title"] != "Sales 2026"
+    w.close()

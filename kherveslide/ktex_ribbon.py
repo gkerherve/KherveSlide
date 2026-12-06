@@ -389,6 +389,7 @@ class ElementTab:
         idx = self.rb.indexOf(self.tab)
         self.rb.setTabText(idx, spec["name"])
         arrange_done = False
+        title_done = not self._has_title(kind)
         for g in spec["groups"]:
             ids = list(g.get("large") or []) + [
                 c for r in g.get("rows") or [] for c in r]
@@ -408,8 +409,45 @@ class ElementTab:
                 continue
             self.tab.add_group(g["label"], large=large, rows=rows,
                                text=bool(g.get("text", True)))
+            if not title_done:
+                # PowerPoint's Chart Title, right after the data: the
+                # title is drawn in the compiled picture, so it cannot be
+                # clicked into on the slide.
+                self._title_group(kind)
+                title_done = True
+        if not title_done:
+            self._title_group(kind)
         if not arrange_done:
             self._arrange_group()
+
+    @staticmethod
+    def _has_title(kind: str) -> bool:
+        f = K.schema().get(kind, {}).get("fields", {}).get("title", {})
+        return f.get("type") == "string"
+
+    def _title_group(self, kind: str):
+        from . import icons
+        text = "Chart Title…" if kind == "chart" else "Title…"
+        a = QAction(icons.frame_title(), text, self.tab)
+        a.setObjectName("ktex_title")
+        a.setToolTip(f"<b>{text}</b><br>Type the title shown on it "
+                     "(leave it empty for none)")
+        a.triggered.connect(self._ask_title)
+        self.tab.add_group("Title", large=[a])
+
+    def _ask_title(self):
+        from PySide6.QtWidgets import QInputDialog
+        if self.item is None:
+            return
+        got = self.element_of(self.item)
+        if got is None:
+            return
+        _kind, data, _w = got
+        text, ok = QInputDialog.getText(
+            self.kr.win, "Chart Title" if self.kind == "chart" else "Title",
+            "Title:", text=str(data.get("title", "") or ""))
+        if ok and text != data.get("title", ""):
+            self._apply({"op": "set", "field": "title", "value": text})
 
     def _arrange_group(self):
         from . import icons

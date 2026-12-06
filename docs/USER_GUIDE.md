@@ -177,6 +177,10 @@ line or pie; boxes or circles; the molecule; the pictograms…), **Colour**,
 **Bring Forward / Send Backward**, **Delete** and **Close**. Every change
 can be undone.
 
+- A chart's title (and the title of any element that has one) is set from
+  its tab: **Chart Design → Chart Title…** (**Title…** on the others).
+  The title is part of the drawing, so it is not typed into on the slide.
+
 ## Flowcharts
 
 **Flowchart builder** (`Ctrl+Shift+F`, or the flowchart button on the
