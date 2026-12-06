@@ -171,6 +171,12 @@ right, as it will look on the slide. **Insert** puts it on the slide as a
 sharp picture in the presentation's colour; drag and resize it like any
 picture. Double-click it to change its settings.
 
+Selecting an element opens its own tab, as in kTeX (Timeline, Chart
+Design, Checklist…): **Edit**, its options in one click (columns, bars,
+line or pie; boxes or circles; the molecule; the pictograms…), **Colour**,
+**Bring Forward / Send Backward**, **Delete** and **Close**. Every change
+can be undone.
+
 ## Flowcharts
 
 **Flowchart builder** (`Ctrl+Shift+F`, or the flowchart button on the

@@ -256,7 +256,6 @@ class KtexRibbon:
 
     def edit(self, kind: str, data: dict, width_cm: float, item=None):
         from .element_editor import ElementDialog
-        from .model import SlidePicture
         w = self.win
 
         def compile_fn(tex, out):
@@ -268,26 +267,32 @@ class KtexRibbon:
         dlg.set_ok_text("OK" if item is not None else "Insert")
         if not dlg.exec():
             return
-        data = dlg.data()
-        if item is not None:
-            pdf = Path(item.obj.path)
-        else:
-            d = w._figures_dir()
-            n = 1
-            while (d / f"{kind}_{n:03d}.pdf").exists():
-                n += 1
-            pdf = d / f"{kind}_{n:03d}.pdf"
+        self.commit(kind, dlg.data(), width_cm, item)
+
+    def commit(self, kind: str, data: dict, width_cm: float, item=None):
+        """Compile the element and put it on the slide (*item*: the picture
+        it replaces, kept where it is and as wide). Goes through
+        _touch_current, so it is undoable."""
+        from .model import SlidePicture
+        w = self.win
+        # Always a new file: undo brings the old path — and with it the
+        # old drawing — back.
+        d = w._figures_dir()
+        n = 1
+        while (d / f"{kind}_{n:03d}.pdf").exists():
+            n += 1
+        pdf = d / f"{kind}_{n:03d}.pdf"
         try:
             tex = K.figure_doc(kind, data, width_cm)
         except Exception as e:     # noqa: BLE001
             QMessageBox.warning(w, K.name(kind), f"kTeX could not draw it:"
                                 f"\n\n{e}")
-            return
+            return False
         ok, log = w._compile_figure(tex, pdf)
         if not ok:
             QMessageBox.warning(w, K.name(kind),
                                 "It could not be compiled:\n\n" + log[-1200:])
-            return
+            return False
         K.crop_pdf(pdf)
         K.write_sidecar(pdf, kind, data, width_cm)
         aspect = _pdf_aspect(pdf)
@@ -299,13 +304,21 @@ class KtexRibbon:
             page_ratio = w.deck.page_w_cm / w.deck.page_h_cm
         if item is not None:
             o = item.obj
+            o.path = str(pdf)
             # Keep where it is and how wide; the height follows the new
-            # drawing.
-            o.h = round(o.w * page_ratio / aspect, 4) if aspect else o.h
+            # drawing — shrunk to stay on the slide.
+            if aspect:
+                h = o.w * page_ratio / aspect
+                room = max(0.1, 1.0 - o.y)
+                if h > room:
+                    h = room
+                    o.w = round(h * aspect / page_ratio, 4)
+                o.h = round(h, 4)
             item._pix_path = None
             w._reload_scene()
+            self._reselect(o)
             w._touch_current()
-            return
+            return True
         pw = _pdf_width_cm(pdf) or width_cm
         ww = min(0.9, pw / slide_w)
         hh = ww * page_ratio / aspect if aspect else 0.4
@@ -319,6 +332,275 @@ class KtexRibbon:
         w._reload_scene()
         w._select_last()
         w._touch_current()
+        return True
+
+    def _reselect(self, obj):
+        for it in getattr(self.win, "_items", []):
+            if getattr(it, "obj", None) is obj:
+                self.win.scene.clearSelection()
+                it.setSelected(True)
+                return it
+        return None
+
+
+class ElementTab:
+    """The selected element's own tab, as kTeX shows it: Edit…, its
+    options (kTeX's, doing what kTeX's do), Colour, Arrange, Delete /
+    Close. One tab, rebuilt for each kind and named as kTeX names it."""
+
+    # kTeX buttons kSlide does its own way.
+    _EDIT = {"w_edit", "tl_add", "nb_add"}
+    _SKIP = {"block_up", "block_down", "geo_points", "nb_templates"}
+
+    def __init__(self, kr: KtexRibbon, rb):
+        self.kr = kr
+        self.rb = rb
+        self.tab = rb.add_contextual_tab("Element", "element")
+        self.kind = None
+        self.item = None
+        self._checks: list[tuple[QAction, dict]] = []
+        self._ctx = {t["context"]: t for t in kr.data.get("context", [])}
+        self.opts = kr.data.get("options", {})
+
+    # -- what is selected
+    def element_of(self, item):
+        p = getattr(getattr(item, "obj", None), "path", "") or ""
+        return K.read_sidecar(Path(p)) if p else None
+
+    def show(self, item) -> bool:
+        """Show *item*'s tab if it is an element; True if it is."""
+        got = self.element_of(item)
+        if got is None or got[0] not in self._ctx:
+            self.item = None
+            return False
+        kind, data, _w = got
+        self.item = item
+        if kind != self.kind:
+            self._build(kind)
+        self._sync(data)
+        return True
+
+    # -- building
+    def _build(self, kind: str):
+        spec = self._ctx[kind]
+        self.tab.clear()
+        self._checks = []
+        self.kind = kind
+        idx = self.rb.indexOf(self.tab)
+        self.rb.setTabText(idx, spec["name"])
+        arrange_done = False
+        for g in spec["groups"]:
+            ids = list(g.get("large") or []) + [
+                c for r in g.get("rows") or [] for c in r]
+            if "block_up" in ids or "block_down" in ids:
+                if not arrange_done:
+                    self._arrange_group()
+                    arrange_done = True
+                continue
+            large = [a for a in (self._act(c) for c in g.get("large") or [])
+                     if a]
+            rows = []
+            for r in g.get("rows") or []:
+                acts = [a for a in (self._act(c) for c in r) if a]
+                if acts:
+                    rows.append(acts)
+            if not large and not rows:
+                continue
+            self.tab.add_group(g["label"], large=large, rows=rows,
+                               text=bool(g.get("text", True)))
+        if not arrange_done:
+            self._arrange_group()
+
+    def _arrange_group(self):
+        from . import icons
+        w = self.kr.win
+        up = QAction(icons.to_front(), "Bring Forward", self.tab)
+        up.triggered.connect(lambda: w._zorder("raise"))
+        down = QAction(icons.to_back(), "Send Backward", self.tab)
+        down.triggered.connect(lambda: w._zorder("lower"))
+        self.tab.add_group("Arrange", large=[up, down])
+
+    def _icon_of(self, c: dict):
+        return K.qicon(c.get("icon", ""), c.get("iconArg"),
+                       dark=bool(getattr(self.kr.win, "_dark", False)))
+
+    def _new(self, cid: str, text: str | None = None):
+        c = self.kr.cmds.get(cid, {})
+        a = QAction(_clean(text or c.get("text", cid)), self.tab)
+        ic = self._icon_of(c)
+        if ic is not None:
+            a.setIcon(ic)
+        tip = c.get("tooltip")
+        if tip:
+            a.setToolTip(f"<b>{a.text()}</b><br>{tip}")
+            a.setStatusTip(tip)
+        a.setObjectName(f"ktex_{cid}")
+        return a
+
+    def _act(self, cid: str):
+        if not isinstance(cid, str) or cid in self._SKIP:
+            return None
+        w = self.kr.win
+        c = self.kr.cmds.get(cid, {})
+        if cid in self._EDIT:
+            a = self._new(cid)
+            a.triggered.connect(self._edit)
+            return a
+        if cid == "w_delete":
+            a = self._new(cid)
+            a.triggered.connect(w._delete_selected)
+            return a
+        if cid == "w_close":
+            a = self._new(cid)
+            a.triggered.connect(w.scene.clearSelection)
+            return a
+        if cid == "w_color":
+            return self._colour_action(c)
+        op = self._op(cid)
+        if op is not None:
+            a = self._new(cid)
+            a.setCheckable(op["op"] in ("set", "toggle", "list"))
+            a.triggered.connect(lambda _=False, o=op: self._apply(o))
+            self._checks.append((a, op))
+            return a
+        if c.get("menu"):
+            m = self._menu(c["menu"])
+            if m is None:
+                return None
+            from .ribbon import menu_action
+            a = menu_action(self._icon_of(c) or K.qicon("element", "edit"),
+                            _clean(c.get("text", cid)), m, self.tab)
+            return a
+        return None
+
+    def _op(self, cid: str):
+        if cid in self.opts:
+            return self.opts[cid]
+        if cid in ("ck_tick_all", "ck_untick_all"):
+            return {"kind": "checklist", "op": "each", "field": "items",
+                    "sub": "done", "value": cid == "ck_tick_all"}
+        if cid == "nb_signature":
+            return {"kind": "notebook", "op": "toggle", "field": "signature",
+                    "default": False}
+        if cid == "nb_witness":
+            return {"kind": "notebook", "op": "toggle", "field": "witness",
+                    "default": False}
+        return None
+
+    def _menu(self, items) -> QMenu | None:
+        m = QMenu(self.tab)
+        n = 0
+        for it in items:
+            if isinstance(it, str):
+                if n:
+                    m.addSeparator()
+                continue
+            if it.get("items"):
+                sub = self._menu(it["items"])
+                if sub is not None:
+                    sub.setTitle(_clean(it.get("text", "")))
+                    m.addMenu(sub)
+                    n += 1
+                continue
+            op = self._op(it.get("command") or "")
+            if op is None:
+                continue
+            a = m.addAction(_clean(it.get("text", "")))
+            a.setCheckable(True)
+            a.triggered.connect(lambda _=False, o=op: self._apply(o))
+            self._checks.append((a, op))
+            n += 1
+        return m if n else None
+
+    def _colour_action(self, c: dict):
+        from PySide6.QtGui import QColor, QIcon, QPixmap
+        m = QMenu(self.tab)
+        for it in c.get("menu") or []:
+            if isinstance(it, str):
+                m.addSeparator()
+                continue
+            cmd = it.get("command") or ""
+            if cmd == "w_color_custom":
+                a = m.addAction(_clean(it.get("text", "Other colour")))
+                a.triggered.connect(self._custom_colour)
+            elif cmd.startswith("w_color_"):
+                hexv = cmd[len("w_color_"):]
+                pm = QPixmap(14, 14)
+                pm.fill(QColor(f"#{hexv}"))
+                a = m.addAction(QIcon(pm), _clean(it.get("text", hexv)))
+                a.triggered.connect(lambda _=False, h=hexv: self._apply(
+                    {"op": "set", "field": "color", "value": h.upper()}))
+        from .ribbon import menu_action
+        return menu_action(self._icon_of(c), _clean(c.get("text", "Colour")),
+                           m, self.tab)
+
+    def _custom_colour(self):
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QColorDialog
+        got = self.element_of(self.item) if self.item else None
+        cur = (got[1].get("color") if got else "") or "1F6FB5"
+        col = QColorDialog.getColor(QColor(f"#{str(cur).lstrip('#')}"),
+                                    self.kr.win, "Colour")
+        if col.isValid():
+            self._apply({"op": "set", "field": "color",
+                         "value": col.name()[1:].upper()})
+
+    # -- doing
+    @staticmethod
+    def apply_op(data: dict, op: dict) -> dict:
+        """kTeX's option *op* applied to *data* (in place, returned)."""
+        f = op["field"]
+        kind = op["op"]
+        if kind == "set":
+            data[f] = op["value"]
+            for k, v in (op.get("also") or {}).items():
+                data[k] = list(v) if isinstance(v, list) else v
+        elif kind == "toggle":
+            data[f] = not bool(data.get(f, op.get("default", False)))
+        elif kind == "list":
+            cur = list(data.get(f) or [])
+            v = op["value"]
+            data[f] = [x for x in cur if x != v] if v in cur else cur + [v]
+        elif kind == "each":
+            for row in data.get(f) or []:
+                if isinstance(row, dict):
+                    row[op["sub"]] = op["value"]
+        return data
+
+    def _apply(self, op: dict):
+        if self.item is None:
+            return
+        got = self.element_of(self.item)
+        if got is None:
+            return
+        kind, data, width = got
+        self.apply_op(data, op)
+        if self.kr.commit(kind, data, width, self.item):
+            it = self.kr._reselect(self.item.obj) if self.item else None
+            if it is not None:
+                self.item = it
+            self._sync(data)
+
+    def _edit(self):
+        if self.item is not None:
+            self.kr.edit_item(self.item)
+
+    def _sync(self, data: dict):
+        """Tick the options the element has on."""
+        for a, op in self._checks:
+            try:
+                f, kind = op["field"], op["op"]
+                if kind == "set":
+                    on = data.get(f) == op["value"]
+                elif kind == "toggle":
+                    on = bool(data.get(f, op.get("default", False)))
+                elif kind == "list":
+                    on = op["value"] in (data.get(f) or [])
+                else:
+                    continue
+                a.setChecked(on)
+            except RuntimeError:
+                pass
 
 
 def _pdf_rect(pdf: Path):

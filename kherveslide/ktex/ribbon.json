@@ -345,6 +345,4276 @@
    ]
   }
  ],
+ "context": [
+  {
+   "name": "Checklist",
+   "context": "checklist",
+   "groups": [
+    {
+     "label": "Items",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "ck_tick_all"
+      ],
+      [
+       "ck_untick_all"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "ck_box",
+      "ck_circle",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Layout",
+     "rows": [
+      [
+       "ck_cols_1"
+      ],
+      [
+       "ck_cols_2"
+      ],
+      [
+       "ck_cols_3"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Options",
+     "rows": [
+      [
+       "ck_grey"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Checklist",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Progress Bars",
+   "context": "progress",
+   "groups": [
+    {
+     "label": "Bars",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "pg_rounded",
+      "pg_square",
+      "pg_thin",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Length",
+     "rows": [
+      [
+       "pg_short"
+      ],
+      [
+       "pg_medium"
+      ],
+      [
+       "pg_long"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Options",
+     "rows": [
+      [
+       "pg_percent"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Progress Bars",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Timeline",
+   "context": "timeline",
+   "groups": [
+    {
+     "label": "Events",
+     "large": [
+      "w_edit",
+      "tl_add"
+     ]
+    },
+    {
+     "label": "Layout",
+     "large": [
+      "tl_vertical",
+      "tl_horizontal"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Timeline",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "QR Code",
+   "context": "qrcode",
+   "groups": [
+    {
+     "label": "Link",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Size",
+     "large": [
+      "qr_small",
+      "qr_medium",
+      "qr_large"
+     ]
+    },
+    {
+     "label": "Position",
+     "large": [
+      "qr_left",
+      "qr_center",
+      "qr_right"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "QR Code",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Code",
+   "context": "code",
+   "groups": [
+    {
+     "label": "Code",
+     "large": [
+      "w_edit",
+      "cd_lang"
+     ]
+    },
+    {
+     "label": "Theme",
+     "large": [
+      "cd_light",
+      "cd_dark",
+      "cd_plain"
+     ]
+    },
+    {
+     "label": "Options",
+     "rows": [
+      [
+       "cd_numbers"
+      ],
+      [
+       "cd_frame"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Code Listing",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Pull Quote",
+   "context": "pullquote",
+   "groups": [
+    {
+     "label": "Quote",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "pq_rules",
+      "pq_bar",
+      "pq_marks",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Pull Quote",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Sidebar",
+   "context": "sidebar",
+   "groups": [
+    {
+     "label": "Text",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Position",
+     "large": [
+      "sb_right",
+      "sb_left",
+      "sb_full"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Sidebar",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rating",
+   "context": "rating",
+   "groups": [
+    {
+     "label": "Items",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Symbol",
+     "large": [
+      "rt_stars",
+      "rt_dots",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Scale",
+     "rows": [
+      [
+       "rt_max_5"
+      ],
+      [
+       "rt_max_10"
+      ],
+      [
+       "rt_value"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Rating",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Gauge",
+   "context": "gauge",
+   "groups": [
+    {
+     "label": "Values",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "gg_half",
+      "gg_ring",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Gauge",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Steps",
+   "context": "steps",
+   "groups": [
+    {
+     "label": "Steps",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Layout",
+     "large": [
+      "st_horizontal",
+      "st_vertical",
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Steps",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Gantt Chart",
+   "context": "gantt",
+   "groups": [
+    {
+     "label": "Tasks",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ],
+     "rows": [
+      [
+       "gt_grid"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Gantt Chart",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Chart Design",
+   "context": "chart",
+   "groups": [
+    {
+     "label": "Data",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Type",
+     "large": [
+      "ch_bar",
+      "ch_hbar",
+      "ch_line",
+      "ch_pie"
+     ]
+    },
+    {
+     "label": "Size",
+     "rows": [
+      [
+       "ch_small"
+      ],
+      [
+       "ch_medium"
+      ],
+      [
+       "ch_large"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ],
+     "rows": [
+      [
+       "ch_legend"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Chart",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Data Plot",
+   "context": "plot",
+   "groups": [
+    {
+     "label": "Data",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Axes",
+     "rows": [
+      [
+       "plot_reverse"
+      ],
+      [
+       "plot_yticks"
+      ],
+      [
+       "plot_points"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Plot",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Circuit",
+   "context": "circuit",
+   "groups": [
+    {
+     "label": "Parts",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Layout",
+     "large": [
+      "circ_series",
+      "circ_parallel"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Circuit",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Feynman",
+   "context": "feynman",
+   "groups": [
+    {
+     "label": "Labels",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Process",
+     "rows": [
+      [
+       "fey_annihilation",
+       "fey_scattering"
+      ],
+      [
+       "fey_compton",
+       "fey_beta"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MO Diagram",
+   "context": "mo",
+   "groups": [
+    {
+     "label": "Molecule",
+     "rows": [
+      [
+       "mo_H2",
+       "mo_He2",
+       "mo_Li2",
+       "mo_Be2",
+       "mo_B2"
+      ],
+      [
+       "mo_C2",
+       "mo_N2",
+       "mo_O2",
+       "mo_F2",
+       "mo_Ne2"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Bohr Model",
+   "context": "bohr",
+   "groups": [
+    {
+     "label": "Element",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Model",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Element Tiles",
+   "context": "element",
+   "groups": [
+    {
+     "label": "Elements",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Show",
+     "rows": [
+      [
+       "el_mass"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Tiles",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Hazard Labels",
+   "context": "hazard",
+   "groups": [
+    {
+     "label": "Statements",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Pictograms",
+     "rows": [
+      [
+       "ghs_explos",
+       "ghs_flame",
+       "ghs_flame-O"
+      ],
+      [
+       "ghs_bottle",
+       "ghs_acid",
+       "ghs_skull"
+      ],
+      [
+       "ghs_exclam",
+       "ghs_health",
+       "ghs_aqpol"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Signal word",
+     "rows": [
+      [
+       "hz_danger"
+      ],
+      [
+       "hz_warning"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Labels",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Reaction Scheme",
+   "context": "scheme",
+   "groups": [
+    {
+     "label": "Scheme",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Scheme",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Algorithm",
+   "context": "algorithm",
+   "groups": [
+    {
+     "label": "Code",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Options",
+     "rows": [
+      [
+       "alg_numbers"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Algorithm",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Lab Notebook",
+   "context": "notebook",
+   "groups": [
+    {
+     "label": "Entry",
+     "large": [
+      "w_edit",
+      "nb_add",
+      "nb_templates"
+     ]
+    },
+    {
+     "label": "Layout",
+     "rows": [
+      [
+       "nb_beside"
+      ],
+      [
+       "nb_above"
+      ],
+      [
+       "nb_signature"
+      ],
+      [
+       "nb_witness"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Entry",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Risk Matrix",
+   "context": "risk",
+   "groups": [
+    {
+     "label": "Risks",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Risk Matrix",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Safety Signs",
+   "context": "signs",
+   "groups": [
+    {
+     "label": "Signs",
+     "large": [
+      "w_edit",
+      "sg_menu"
+     ]
+    },
+    {
+     "label": "Options",
+     "rows": [
+      [
+       "sg_captions"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Safety Signs",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Forces",
+   "context": "forces",
+   "groups": [
+    {
+     "label": "Forces",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Object",
+     "rows": [
+      [
+       "fb_box"
+      ],
+      [
+       "fb_ball"
+      ],
+      [
+       "fb_slope"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Forces",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ray Diagram",
+   "context": "optics",
+   "groups": [
+    {
+     "label": "Lens",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "op_converging"
+      ],
+      [
+       "op_diverging"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Ray Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Wave",
+   "context": "wave",
+   "groups": [
+    {
+     "label": "Wave",
+     "large": [
+      "w_edit",
+      "wv_kind"
+     ]
+    },
+    {
+     "label": "Against",
+     "rows": [
+      [
+       "wv_x"
+      ],
+      [
+       "wv_t"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Show",
+     "rows": [
+      [
+       "wv_labels",
+       "wv_axes"
+      ],
+      [
+       "wv_peaks",
+       "wv_arrow"
+      ],
+      [
+       "wv_second"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Wave",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Energy Levels",
+   "context": "levels",
+   "groups": [
+    {
+     "label": "Levels",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Energy Levels",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Function Plot",
+   "context": "function",
+   "groups": [
+    {
+     "label": "Functions",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "fn_grid"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Function Plot",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Number Line",
+   "context": "numberline",
+   "groups": [
+    {
+     "label": "Line",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Number Line",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Venn Diagram",
+   "context": "venn",
+   "groups": [
+    {
+     "label": "Sets",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Venn Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Triangle",
+   "context": "triangle",
+   "groups": [
+    {
+     "label": "Sides",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "tri_angles"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Triangle",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Statistics",
+   "context": "stats",
+   "groups": [
+    {
+     "label": "Data",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Chart",
+     "rows": [
+      [
+       "st_hist"
+      ],
+      [
+       "st_box"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Statistics",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Geometry",
+   "context": "geometry",
+   "groups": [
+    {
+     "label": "Figure",
+     "large": [
+      "w_edit",
+      "geo_shape",
+      "geo_points"
+     ]
+    },
+    {
+     "label": "Show",
+     "rows": [
+      [
+       "geo_sides",
+       "geo_angles"
+      ],
+      [
+       "geo_ticks",
+       "geo_fill"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Geometry",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Unit Circle",
+   "context": "unitcircle",
+   "groups": [
+    {
+     "label": "Angles",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "uc_proj"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Unit Circle",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Letterhead",
+   "context": "letterhead",
+   "groups": [
+    {
+     "label": "Letterhead",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_lh_bar"
+      ],
+      [
+       "of_lh_centered"
+      ],
+      [
+       "of_lh_side"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Letterhead",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Signature Block",
+   "context": "signature",
+   "groups": [
+    {
+     "label": "Signature Block",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_sigdate"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Signature Block",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Fillable Form",
+   "context": "formfields",
+   "groups": [
+    {
+     "label": "Fillable Form",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Fillable Form",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Meeting Agenda",
+   "context": "agenda",
+   "groups": [
+    {
+     "label": "Meeting Agenda",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Meeting Agenda",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Action Items",
+   "context": "actions",
+   "groups": [
+    {
+     "label": "Action Items",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Action Items",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Certificate",
+   "context": "certificate",
+   "groups": [
+    {
+     "label": "Certificate",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Certificate",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Stamp",
+   "context": "stamp",
+   "groups": [
+    {
+     "label": "Stamp",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Stamp",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Calendar",
+   "context": "calendar",
+   "groups": [
+    {
+     "label": "Calendar",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_cal_month",
+       "of_cal_week",
+       "of_cal_day"
+      ],
+      [
+       "of_monday"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Calendar",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Financial Statement",
+   "context": "fintable",
+   "groups": [
+    {
+     "label": "Financial Statement",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_brackets"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Financial Statement",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Invoice",
+   "context": "invoice",
+   "groups": [
+    {
+     "label": "Invoice",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Invoice",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Budget vs Actual",
+   "context": "budget",
+   "groups": [
+    {
+     "label": "Budget vs Actual",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Budget vs Actual",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Loan Schedule",
+   "context": "loan",
+   "groups": [
+    {
+     "label": "Loan Schedule",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Loan Schedule",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "KPI Cards",
+   "context": "kpi",
+   "groups": [
+    {
+     "label": "KPI Cards",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "KPI Cards",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Waterfall Chart",
+   "context": "waterfall",
+   "groups": [
+    {
+     "label": "Waterfall Chart",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Waterfall Chart",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Quote / Estimate",
+   "context": "quote",
+   "groups": [
+    {
+     "label": "Quote / Estimate",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Quote / Estimate",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Expense Claim",
+   "context": "expenses",
+   "groups": [
+    {
+     "label": "Expense Claim",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Expense Claim",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Timesheet",
+   "context": "timesheet",
+   "groups": [
+    {
+     "label": "Timesheet",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Timesheet",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Org Chart",
+   "context": "orgchart",
+   "groups": [
+    {
+     "label": "Org Chart",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Org Chart",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SWOT Matrix",
+   "context": "swot",
+   "groups": [
+    {
+     "label": "SWOT Matrix",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "SWOT Matrix",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Comparison Table",
+   "context": "compare",
+   "groups": [
+    {
+     "label": "Comparison Table",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Comparison Table",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Address Labels",
+   "context": "labels",
+   "groups": [
+    {
+     "label": "Address Labels",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Address Labels",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Envelope",
+   "context": "envelope",
+   "groups": [
+    {
+     "label": "Envelope",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Envelope",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Business Cards & Badges",
+   "context": "cards",
+   "groups": [
+    {
+     "label": "Business Cards & Badges",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Business Cards & Badges",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Memo / Fax Cover",
+   "context": "memo",
+   "groups": [
+    {
+     "label": "Memo / Fax Cover",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Memo / Fax Cover",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Purchase Order",
+   "context": "purchase",
+   "groups": [
+    {
+     "label": "Purchase Order",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Purchase Order",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Price List & Catalogue",
+   "context": "pricelist",
+   "groups": [
+    {
+     "label": "Price List & Catalogue",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Price List & Catalogue",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Event & Raffle Tickets",
+   "context": "tickets",
+   "groups": [
+    {
+     "label": "Event & Raffle Tickets",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Event & Raffle Tickets",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rota / Shift Schedule",
+   "context": "rota",
+   "groups": [
+    {
+     "label": "Rota / Shift Schedule",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Rota / Shift Schedule",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Daily Journal",
+   "context": "dayjournal",
+   "groups": [
+    {
+     "label": "Daily Journal",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Daily Journal",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Weekly Journal",
+   "context": "weekjournal",
+   "groups": [
+    {
+     "label": "Weekly Journal",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Weekly Journal",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Lesson Plan",
+   "context": "lessonplan",
+   "groups": [
+    {
+     "label": "Lesson Plan",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Lesson Plan",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Worksheet Questions",
+   "context": "worksheet",
+   "groups": [
+    {
+     "label": "Worksheet Questions",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Worksheet Questions",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Marking Rubric",
+   "context": "rubric",
+   "groups": [
+    {
+     "label": "Marking Rubric",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Marking Rubric",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Grade Book",
+   "context": "gradebook",
+   "groups": [
+    {
+     "label": "Grade Book",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Grade Book",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Seating Plan",
+   "context": "seating",
+   "groups": [
+    {
+     "label": "Seating Plan",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Seating Plan",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Class Timetable",
+   "context": "classtimetable",
+   "groups": [
+    {
+     "label": "Class Timetable",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Class Timetable",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Report Comments",
+   "context": "reportcomments",
+   "groups": [
+    {
+     "label": "Report Comments",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Report Comments",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Module Outline",
+   "context": "moduleoutline",
+   "groups": [
+    {
+     "label": "Module Outline",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Module Outline",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Assessment Brief",
+   "context": "assessbrief",
+   "groups": [
+    {
+     "label": "Assessment Brief",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Assessment Brief",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Marking Scheme",
+   "context": "markscheme",
+   "groups": [
+    {
+     "label": "Marking Scheme",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Marking Scheme",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Reading List",
+   "context": "readinglist",
+   "groups": [
+    {
+     "label": "Reading List",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Reading List",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Attendance Sheet",
+   "context": "attendance",
+   "groups": [
+    {
+     "label": "Attendance Sheet",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Attendance Sheet",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Exam Paper",
+   "context": "exampaper",
+   "groups": [
+    {
+     "label": "Exam Paper",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Exam Paper",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Quiz with Answers",
+   "context": "quiz",
+   "groups": [
+    {
+     "label": "Quiz with Answers",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Quiz with Answers",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Report Cards",
+   "context": "reportcards",
+   "groups": [
+    {
+     "label": "Report Cards",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Report Cards",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Timetable from a list",
+   "context": "autotimetable",
+   "groups": [
+    {
+     "label": "Timetable from a list",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Timetable from a list",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Infographic",
+   "context": "infographic",
+   "groups": [
+    {
+     "label": "Infographic",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Infographic",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mail Merge",
+   "context": "mailmerge",
+   "groups": [
+    {
+     "label": "Mail Merge",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Mail Merge",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Contact Line",
+   "context": "contactline",
+   "groups": [
+    {
+     "label": "Contact Line",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Contact Line",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CV Section",
+   "context": "cvsection",
+   "groups": [
+    {
+     "label": "CV Section",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "CV Section",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Epigraph",
+   "context": "epigraph",
+   "groups": [
+    {
+     "label": "Epigraph",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Epigraph",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Poem",
+   "context": "poem",
+   "groups": [
+    {
+     "label": "Poem",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Poem",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Chapter TOC",
+   "context": "chaptoc",
+   "groups": [
+    {
+     "label": "Chapter TOC",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Chapter TOC",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Endnotes",
+   "context": "endnotes",
+   "groups": [
+    {
+     "label": "Endnotes",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Endnotes",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Floor Plan",
+   "context": "floorplan",
+   "groups": [
+    {
+     "label": "Floor Plan",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_dims"
+      ],
+      [
+       "of_areas"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Floor Plan",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Title Block",
+   "context": "titleblock",
+   "groups": [
+    {
+     "label": "Title Block",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Title Block",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Scale & North",
+   "context": "scalebar",
+   "groups": [
+    {
+     "label": "Scale & North",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_north"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Scale & North",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Room Schedule",
+   "context": "rooms",
+   "groups": [
+    {
+     "label": "Room Schedule",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Room Schedule",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Revisions",
+   "context": "revisions",
+   "groups": [
+    {
+     "label": "Revisions",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Revisions",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Process Flow Diagram",
+   "context": "pfd",
+   "groups": [
+    {
+     "label": "Process Flow Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Process Flow Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Stream Table",
+   "context": "streamtable",
+   "groups": [
+    {
+     "label": "Stream Table",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Stream Table",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mass Balance",
+   "context": "massbalance",
+   "groups": [
+    {
+     "label": "Mass Balance",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Mass Balance",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "McCabe–Thiele",
+   "context": "mccabe",
+   "groups": [
+    {
+     "label": "McCabe–Thiele",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "McCabe–Thiele",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ternary Diagram",
+   "context": "ternary",
+   "groups": [
+    {
+     "label": "Ternary Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Ternary Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rose Diagram",
+   "context": "rose",
+   "groups": [
+    {
+     "label": "Rose Diagram",
+     "large": [
+      "w_edit"
+     ],
+     "rows": [
+      [
+       "of_bidir"
+      ]
+     ],
+     "text": true
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Rose Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Stratigraphic Column",
+   "context": "stratcol",
+   "groups": [
+    {
+     "label": "Stratigraphic Column",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Stratigraphic Column",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Quantum Circuit",
+   "context": "quantum",
+   "groups": [
+    {
+     "label": "Quantum Circuit",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Quantum Circuit",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Commutative Diagram",
+   "context": "commdiag",
+   "groups": [
+    {
+     "label": "Commutative Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Commutative Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Karnaugh Map",
+   "context": "kmap",
+   "groups": [
+    {
+     "label": "Karnaugh Map",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Karnaugh Map",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Timing Diagram",
+   "context": "timing",
+   "groups": [
+    {
+     "label": "Timing Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Timing Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Text Effects",
+   "context": "wordart",
+   "groups": [
+    {
+     "label": "Text Effects",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Text Effects",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ornament",
+   "context": "ornament",
+   "groups": [
+    {
+     "label": "Ornament",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Ornament",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Folder Tree",
+   "context": "dirtree",
+   "groups": [
+    {
+     "label": "Folder Tree",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Folder Tree",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spreadsheet",
+   "context": "sheet",
+   "groups": [
+    {
+     "label": "Spreadsheet",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Spreadsheet",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Barcode",
+   "context": "barcode",
+   "groups": [
+    {
+     "label": "Barcode",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Barcode",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mind Map",
+   "context": "mindmap",
+   "groups": [
+    {
+     "label": "Mind Map",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Mind Map",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tree Diagram",
+   "context": "tree",
+   "groups": [
+    {
+     "label": "Tree Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Tree Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Annotated Equation",
+   "context": "annoteq",
+   "groups": [
+    {
+     "label": "Annotated Equation",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Annotated Equation",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Compass Construction",
+   "context": "construct",
+   "groups": [
+    {
+     "label": "Compass Construction",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Compass Construction",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3D Molecule",
+   "context": "molecule3d",
+   "groups": [
+    {
+     "label": "3D Molecule",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "3D Molecule",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Unit Cell",
+   "context": "crystal",
+   "groups": [
+    {
+     "label": "Unit Cell",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Unit Cell",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3D Shapes",
+   "context": "solid3d",
+   "groups": [
+    {
+     "label": "3D Shapes",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "3D Shapes",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "UML Class Diagram",
+   "context": "umlclass",
+   "groups": [
+    {
+     "label": "UML Class Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "UML Class Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Sequence Diagram",
+   "context": "sequence",
+   "groups": [
+    {
+     "label": "Sequence Diagram",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Style",
+     "large": [
+      "w_color"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Sequence Diagram",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Chess Board",
+   "context": "chess",
+   "groups": [
+    {
+     "label": "Chess Board",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Chess Board",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Cute",
+   "context": "animals",
+   "groups": [
+    {
+     "label": "Cute",
+     "large": [
+      "w_edit"
+     ]
+    },
+    {
+     "label": "Move",
+     "large": [
+      "block_up",
+      "block_down"
+     ]
+    },
+    {
+     "label": "Cute",
+     "large": [
+      "w_delete",
+      "w_close"
+     ]
+    }
+   ]
+  }
+ ],
  "commands": {
   "math_inline": {
    "id": "math_inline",
@@ -937,6 +5207,447 @@
    "iconArg": "code",
    "tooltip": "Program code with colours and line numbers"
   },
+  "w_edit": {
+   "id": "w_edit",
+   "text": "Edit…",
+   "icon": "element",
+   "iconArg": "edit",
+   "tooltip": "Change the text (also: double-click it)"
+  },
+  "w_color": {
+   "id": "w_color",
+   "text": "Colour",
+   "icon": "element",
+   "iconArg": "color",
+   "popup": "instant",
+   "tooltip": "Its colour",
+   "menu": [
+    {
+     "text": "Blue",
+     "icon": "color_swatch",
+     "iconArg": "#1F6FB5",
+     "command": "w_color_1F6FB5"
+    },
+    {
+     "text": "Green",
+     "icon": "color_swatch",
+     "iconArg": "#2E7D32",
+     "command": "w_color_2E7D32"
+    },
+    {
+     "text": "Teal",
+     "icon": "color_swatch",
+     "iconArg": "#00838F",
+     "command": "w_color_00838F"
+    },
+    {
+     "text": "Purple",
+     "icon": "color_swatch",
+     "iconArg": "#6A1B9A",
+     "command": "w_color_6A1B9A"
+    },
+    {
+     "text": "Orange",
+     "icon": "color_swatch",
+     "iconArg": "#E65100",
+     "command": "w_color_E65100"
+    },
+    {
+     "text": "Red",
+     "icon": "color_swatch",
+     "iconArg": "#C62828",
+     "command": "w_color_C62828"
+    },
+    {
+     "text": "Slate",
+     "icon": "color_swatch",
+     "iconArg": "#37474F",
+     "command": "w_color_37474F"
+    },
+    {
+     "text": "Black",
+     "icon": "color_swatch",
+     "iconArg": "#000000",
+     "command": "w_color_000000"
+    },
+    "-",
+    {
+     "text": "Other colour…",
+     "command": "w_color_custom"
+    }
+   ]
+  },
+  "w_color_1F6FB5": {
+   "id": "w_color_1F6FB5",
+   "text": "Blue"
+  },
+  "w_color_2E7D32": {
+   "id": "w_color_2E7D32",
+   "text": "Green"
+  },
+  "w_color_00838F": {
+   "id": "w_color_00838F",
+   "text": "Teal"
+  },
+  "w_color_6A1B9A": {
+   "id": "w_color_6A1B9A",
+   "text": "Purple"
+  },
+  "w_color_E65100": {
+   "id": "w_color_E65100",
+   "text": "Orange"
+  },
+  "w_color_C62828": {
+   "id": "w_color_C62828",
+   "text": "Red"
+  },
+  "w_color_37474F": {
+   "id": "w_color_37474F",
+   "text": "Slate"
+  },
+  "w_color_000000": {
+   "id": "w_color_000000",
+   "text": "Black"
+  },
+  "w_color_custom": {
+   "id": "w_color_custom",
+   "text": "Other colour…"
+  },
+  "w_delete": {
+   "id": "w_delete",
+   "text": "Delete",
+   "icon": "element",
+   "iconArg": "delete",
+   "tooltip": "Remove it from the document (Ctrl+Z brings it back)"
+  },
+  "w_close": {
+   "id": "w_close",
+   "text": "Close",
+   "icon": "element",
+   "iconArg": "close",
+   "tooltip": "Leave it: the caret goes after it and this tab closes"
+  },
+  "ck_box": {
+   "id": "ck_box",
+   "text": "Boxes",
+   "icon": "element",
+   "iconArg": "ck_box",
+   "checkable": true,
+   "group": "ckstyle"
+  },
+  "ck_circle": {
+   "id": "ck_circle",
+   "text": "Circles",
+   "icon": "element",
+   "iconArg": "ck_circle",
+   "checkable": true,
+   "group": "ckstyle"
+  },
+  "ck_cols_1": {
+   "id": "ck_cols_1",
+   "text": "1 column",
+   "checkable": true,
+   "group": "ckcols"
+  },
+  "ck_cols_2": {
+   "id": "ck_cols_2",
+   "text": "2 columns",
+   "checkable": true,
+   "group": "ckcols"
+  },
+  "ck_cols_3": {
+   "id": "ck_cols_3",
+   "text": "3 columns",
+   "checkable": true,
+   "group": "ckcols"
+  },
+  "ck_grey": {
+   "id": "ck_grey",
+   "text": "Grey done items",
+   "checkable": true,
+   "checkbox": true,
+   "tooltip": "Ticked items in grey"
+  },
+  "ck_tick_all": {
+   "id": "ck_tick_all",
+   "text": "Tick all",
+   "icon": "element",
+   "iconArg": "ck_tick"
+  },
+  "ck_untick_all": {
+   "id": "ck_untick_all",
+   "text": "Untick all",
+   "icon": "element",
+   "iconArg": "ck_untick"
+  },
+  "pg_rounded": {
+   "id": "pg_rounded",
+   "text": "Rounded",
+   "icon": "element",
+   "iconArg": "pg_rounded",
+   "checkable": true,
+   "group": "pgstyle"
+  },
+  "pg_square": {
+   "id": "pg_square",
+   "text": "Square",
+   "icon": "element",
+   "iconArg": "pg_square",
+   "checkable": true,
+   "group": "pgstyle"
+  },
+  "pg_thin": {
+   "id": "pg_thin",
+   "text": "Thin",
+   "icon": "element",
+   "iconArg": "pg_thin",
+   "checkable": true,
+   "group": "pgstyle"
+  },
+  "pg_short": {
+   "id": "pg_short",
+   "text": "Short (4 cm)",
+   "checkable": true,
+   "group": "pglen"
+  },
+  "pg_medium": {
+   "id": "pg_medium",
+   "text": "Medium (7 cm)",
+   "checkable": true,
+   "group": "pglen"
+  },
+  "pg_long": {
+   "id": "pg_long",
+   "text": "Long (10 cm)",
+   "checkable": true,
+   "group": "pglen"
+  },
+  "pg_percent": {
+   "id": "pg_percent",
+   "text": "Show percentages",
+   "checkable": true,
+   "checkbox": true
+  },
+  "tl_vertical": {
+   "id": "tl_vertical",
+   "text": "Down the page",
+   "icon": "element",
+   "iconArg": "tl_vertical",
+   "checkable": true,
+   "group": "tllayout"
+  },
+  "tl_horizontal": {
+   "id": "tl_horizontal",
+   "text": "Across",
+   "icon": "element",
+   "iconArg": "tl_horizontal",
+   "checkable": true,
+   "group": "tllayout"
+  },
+  "tl_add": {
+   "id": "tl_add",
+   "text": "Add Event",
+   "icon": "element",
+   "iconArg": "tl_add"
+  },
+  "qr_small": {
+   "id": "qr_small",
+   "text": "Small",
+   "icon": "element",
+   "iconArg": "qr_small",
+   "checkable": true,
+   "group": "qrsize"
+  },
+  "qr_medium": {
+   "id": "qr_medium",
+   "text": "Medium",
+   "icon": "element",
+   "iconArg": "qr_medium",
+   "checkable": true,
+   "group": "qrsize"
+  },
+  "qr_large": {
+   "id": "qr_large",
+   "text": "Large",
+   "icon": "element",
+   "iconArg": "qr_large",
+   "checkable": true,
+   "group": "qrsize"
+  },
+  "qr_left": {
+   "id": "qr_left",
+   "text": "Left",
+   "icon": "element",
+   "iconArg": "align_left",
+   "checkable": true,
+   "group": "qralign"
+  },
+  "qr_center": {
+   "id": "qr_center",
+   "text": "Centre",
+   "icon": "element",
+   "iconArg": "align_center",
+   "checkable": true,
+   "group": "qralign"
+  },
+  "qr_right": {
+   "id": "qr_right",
+   "text": "Right",
+   "icon": "element",
+   "iconArg": "align_right",
+   "checkable": true,
+   "group": "qralign"
+  },
+  "cd_lang": {
+   "id": "cd_lang",
+   "text": "Language",
+   "icon": "element",
+   "iconArg": "cd_lang",
+   "popup": "instant",
+   "tooltip": "The programming language, for its colours",
+   "menu": [
+    {
+     "text": "Python",
+     "command": "cd_lang_0"
+    },
+    {
+     "text": "C",
+     "command": "cd_lang_1"
+    },
+    {
+     "text": "C++",
+     "command": "cd_lang_2"
+    },
+    {
+     "text": "Java",
+     "command": "cd_lang_3"
+    },
+    {
+     "text": "JavaScript",
+     "command": "cd_lang_4"
+    },
+    {
+     "text": "MATLAB",
+     "command": "cd_lang_5"
+    },
+    {
+     "text": "R",
+     "command": "cd_lang_6"
+    },
+    {
+     "text": "Bash",
+     "command": "cd_lang_7"
+    },
+    {
+     "text": "SQL",
+     "command": "cd_lang_8"
+    },
+    {
+     "text": "HTML",
+     "command": "cd_lang_9"
+    },
+    {
+     "text": "LaTeX",
+     "command": "cd_lang_10"
+    },
+    {
+     "text": "Fortran",
+     "command": "cd_lang_11"
+    },
+    {
+     "text": "Plain text",
+     "command": "cd_lang_12"
+    }
+   ]
+  },
+  "cd_lang_0": {
+   "id": "cd_lang_0",
+   "text": "Python"
+  },
+  "cd_lang_1": {
+   "id": "cd_lang_1",
+   "text": "C"
+  },
+  "cd_lang_2": {
+   "id": "cd_lang_2",
+   "text": "C++"
+  },
+  "cd_lang_3": {
+   "id": "cd_lang_3",
+   "text": "Java"
+  },
+  "cd_lang_4": {
+   "id": "cd_lang_4",
+   "text": "JavaScript"
+  },
+  "cd_lang_5": {
+   "id": "cd_lang_5",
+   "text": "MATLAB"
+  },
+  "cd_lang_6": {
+   "id": "cd_lang_6",
+   "text": "R"
+  },
+  "cd_lang_7": {
+   "id": "cd_lang_7",
+   "text": "Bash"
+  },
+  "cd_lang_8": {
+   "id": "cd_lang_8",
+   "text": "SQL"
+  },
+  "cd_lang_9": {
+   "id": "cd_lang_9",
+   "text": "HTML"
+  },
+  "cd_lang_10": {
+   "id": "cd_lang_10",
+   "text": "LaTeX"
+  },
+  "cd_lang_11": {
+   "id": "cd_lang_11",
+   "text": "Fortran"
+  },
+  "cd_lang_12": {
+   "id": "cd_lang_12",
+   "text": "Plain text"
+  },
+  "cd_light": {
+   "id": "cd_light",
+   "text": "Light",
+   "icon": "element",
+   "iconArg": "cd_light",
+   "checkable": true,
+   "group": "cdtheme"
+  },
+  "cd_dark": {
+   "id": "cd_dark",
+   "text": "Dark",
+   "icon": "element",
+   "iconArg": "cd_dark",
+   "checkable": true,
+   "group": "cdtheme"
+  },
+  "cd_plain": {
+   "id": "cd_plain",
+   "text": "Plain",
+   "icon": "element",
+   "iconArg": "cd_plain",
+   "checkable": true,
+   "group": "cdtheme"
+  },
+  "cd_numbers": {
+   "id": "cd_numbers",
+   "text": "Line numbers",
+   "checkable": true,
+   "checkbox": true
+  },
+  "cd_frame": {
+   "id": "cd_frame",
+   "text": "Frame",
+   "checkable": true,
+   "checkbox": true
+  },
   "ins_pullquote": {
    "id": "ins_pullquote",
    "text": "Pull Quote",
@@ -999,6 +5710,184 @@
    "icon": "element",
    "iconArg": "chart",
    "tooltip": "A chart of this table's numbers, placed under it: the first row names the series, the first column the labels"
+  },
+  "pq_rules": {
+   "id": "pq_rules",
+   "text": "Rules",
+   "icon": "element",
+   "iconArg": "pq_rules",
+   "checkable": true,
+   "group": "pqstyle"
+  },
+  "pq_bar": {
+   "id": "pq_bar",
+   "text": "Side bar",
+   "icon": "element",
+   "iconArg": "pq_bar",
+   "checkable": true,
+   "group": "pqstyle"
+  },
+  "pq_marks": {
+   "id": "pq_marks",
+   "text": "Quote marks",
+   "icon": "element",
+   "iconArg": "pq_marks",
+   "checkable": true,
+   "group": "pqstyle"
+  },
+  "sb_right": {
+   "id": "sb_right",
+   "text": "Right",
+   "icon": "element",
+   "iconArg": "sb_right",
+   "checkable": true,
+   "group": "sbpos",
+   "tooltip": "Beside the next paragraph, on the right"
+  },
+  "sb_left": {
+   "id": "sb_left",
+   "text": "Left",
+   "icon": "element",
+   "iconArg": "sb_left",
+   "checkable": true,
+   "group": "sbpos",
+   "tooltip": "Beside the next paragraph, on the left"
+  },
+  "sb_full": {
+   "id": "sb_full",
+   "text": "Full width",
+   "icon": "element",
+   "iconArg": "sb_full",
+   "checkable": true,
+   "group": "sbpos"
+  },
+  "rt_stars": {
+   "id": "rt_stars",
+   "text": "Stars",
+   "icon": "element",
+   "iconArg": "rating",
+   "checkable": true,
+   "group": "rtsym"
+  },
+  "rt_dots": {
+   "id": "rt_dots",
+   "text": "Dots",
+   "icon": "element",
+   "iconArg": "rt_dots",
+   "checkable": true,
+   "group": "rtsym"
+  },
+  "rt_max_5": {
+   "id": "rt_max_5",
+   "text": "Out of 5",
+   "checkable": true,
+   "group": "rtmax"
+  },
+  "rt_max_10": {
+   "id": "rt_max_10",
+   "text": "Out of 10",
+   "checkable": true,
+   "group": "rtmax"
+  },
+  "rt_value": {
+   "id": "rt_value",
+   "text": "Show the score",
+   "checkable": true,
+   "checkbox": true
+  },
+  "gg_half": {
+   "id": "gg_half",
+   "text": "Half circle",
+   "icon": "element",
+   "iconArg": "gauge",
+   "checkable": true,
+   "group": "ggstyle"
+  },
+  "gg_ring": {
+   "id": "gg_ring",
+   "text": "Ring",
+   "icon": "element",
+   "iconArg": "gg_ring",
+   "checkable": true,
+   "group": "ggstyle"
+  },
+  "st_horizontal": {
+   "id": "st_horizontal",
+   "text": "Across",
+   "icon": "element",
+   "iconArg": "steps",
+   "checkable": true,
+   "group": "stlayout"
+  },
+  "st_vertical": {
+   "id": "st_vertical",
+   "text": "Down",
+   "icon": "element",
+   "iconArg": "st_vertical",
+   "checkable": true,
+   "group": "stlayout"
+  },
+  "gt_grid": {
+   "id": "gt_grid",
+   "text": "Grid lines",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ch_bar": {
+   "id": "ch_bar",
+   "text": "Columns",
+   "icon": "element",
+   "iconArg": "chart",
+   "checkable": true,
+   "group": "chtype"
+  },
+  "ch_hbar": {
+   "id": "ch_hbar",
+   "text": "Bars",
+   "icon": "element",
+   "iconArg": "ch_hbar",
+   "checkable": true,
+   "group": "chtype"
+  },
+  "ch_line": {
+   "id": "ch_line",
+   "text": "Line",
+   "icon": "element",
+   "iconArg": "ch_line",
+   "checkable": true,
+   "group": "chtype"
+  },
+  "ch_pie": {
+   "id": "ch_pie",
+   "text": "Pie",
+   "icon": "element",
+   "iconArg": "ch_pie",
+   "checkable": true,
+   "group": "chtype"
+  },
+  "ch_small": {
+   "id": "ch_small",
+   "text": "Small",
+   "checkable": true,
+   "group": "chsize"
+  },
+  "ch_medium": {
+   "id": "ch_medium",
+   "text": "Medium",
+   "checkable": true,
+   "group": "chsize"
+  },
+  "ch_large": {
+   "id": "ch_large",
+   "text": "Large",
+   "checkable": true,
+   "group": "chsize"
+  },
+  "ch_legend": {
+   "id": "ch_legend",
+   "text": "Legend",
+   "checkable": true,
+   "checkbox": true
   },
   "sci_units": {
    "id": "sci_units",
@@ -1446,6 +6335,203 @@
    "iconArg": "sci_notebook",
    "tooltip": "A dated entry: aim, method, observations, result"
   },
+  "plot_reverse": {
+   "id": "plot_reverse",
+   "text": "Reverse x axis",
+   "checkable": true,
+   "checkbox": true,
+   "tooltip": "High to low, as binding energy and wavenumber are shown"
+  },
+  "plot_points": {
+   "id": "plot_points",
+   "text": "Points, not lines",
+   "checkable": true,
+   "checkbox": true
+  },
+  "plot_yticks": {
+   "id": "plot_yticks",
+   "text": "y axis numbers",
+   "checkable": true,
+   "checkbox": true
+  },
+  "circ_series": {
+   "id": "circ_series",
+   "text": "Series",
+   "icon": "element",
+   "iconArg": "sci_circuit",
+   "checkable": true,
+   "group": "circlayout"
+  },
+  "circ_parallel": {
+   "id": "circ_parallel",
+   "text": "Parallel",
+   "icon": "element",
+   "iconArg": "circ_parallel",
+   "checkable": true,
+   "group": "circlayout"
+  },
+  "fey_annihilation": {
+   "id": "fey_annihilation",
+   "text": "e⁺e⁻ → μ⁺μ⁻ (s-channel)",
+   "checkable": true,
+   "group": "feyproc"
+  },
+  "fey_scattering": {
+   "id": "fey_scattering",
+   "text": "e⁻e⁻ → e⁻e⁻ (t-channel)",
+   "checkable": true,
+   "group": "feyproc"
+  },
+  "fey_compton": {
+   "id": "fey_compton",
+   "text": "Compton scattering eγ → eγ",
+   "checkable": true,
+   "group": "feyproc"
+  },
+  "fey_beta": {
+   "id": "fey_beta",
+   "text": "Beta decay n → p e⁻ ν̄",
+   "checkable": true,
+   "group": "feyproc"
+  },
+  "mo_H2": {
+   "id": "mo_H2",
+   "text": "H₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_He2": {
+   "id": "mo_He2",
+   "text": "He₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_Li2": {
+   "id": "mo_Li2",
+   "text": "Li₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_Be2": {
+   "id": "mo_Be2",
+   "text": "Be₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_B2": {
+   "id": "mo_B2",
+   "text": "B₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_C2": {
+   "id": "mo_C2",
+   "text": "C₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_N2": {
+   "id": "mo_N2",
+   "text": "N₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_O2": {
+   "id": "mo_O2",
+   "text": "O₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_F2": {
+   "id": "mo_F2",
+   "text": "F₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "mo_Ne2": {
+   "id": "mo_Ne2",
+   "text": "Ne₂",
+   "checkable": true,
+   "group": "momol"
+  },
+  "el_mass": {
+   "id": "el_mass",
+   "text": "Atomic mass",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_explos": {
+   "id": "ghs_explos",
+   "text": "💥 Explosive",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_flame": {
+   "id": "ghs_flame",
+   "text": "🔥 Flammable",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_flame-O": {
+   "id": "ghs_flame-O",
+   "text": "⭘ Oxidising",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_bottle": {
+   "id": "ghs_bottle",
+   "text": "🧯 Gas under pressure",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_acid": {
+   "id": "ghs_acid",
+   "text": "🧪 Corrosive",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_skull": {
+   "id": "ghs_skull",
+   "text": "☠ Acute toxicity",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_exclam": {
+   "id": "ghs_exclam",
+   "text": "❗ Harmful / irritant",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_health": {
+   "id": "ghs_health",
+   "text": "⚕ Health hazard",
+   "checkable": true,
+   "checkbox": true
+  },
+  "ghs_aqpol": {
+   "id": "ghs_aqpol",
+   "text": "🐟 Environmental hazard",
+   "checkable": true,
+   "checkbox": true
+  },
+  "hz_danger": {
+   "id": "hz_danger",
+   "text": "Danger",
+   "checkable": true,
+   "group": "hzsignal"
+  },
+  "hz_warning": {
+   "id": "hz_warning",
+   "text": "Warning",
+   "checkable": true,
+   "group": "hzsignal"
+  },
+  "alg_numbers": {
+   "id": "alg_numbers",
+   "text": "Line numbers",
+   "checkable": true,
+   "checkbox": true
+  },
   "sci_risk": {
    "id": "sci_risk",
    "text": "Risk Matrix",
@@ -1523,11 +6609,748 @@
    "iconArg": "sci_unitcircle",
    "tooltip": "The unit circle with your angles, their sines and cosines"
   },
+  "sg_captions": {
+   "id": "sg_captions",
+   "text": "Captions",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_goggles": {
+   "id": "sg_goggles",
+   "text": "👓 Wear eye protection",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_gloves": {
+   "id": "sg_gloves",
+   "text": "🧤 Wear gloves",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_coat": {
+   "id": "sg_coat",
+   "text": "🥼 Wear a lab coat",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_mask": {
+   "id": "sg_mask",
+   "text": "😷 Wear a mask",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_helmet": {
+   "id": "sg_helmet",
+   "text": "⛑ Wear a hard hat",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_ears": {
+   "id": "sg_ears",
+   "text": "🎧 Wear ear protection",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_nosmoking": {
+   "id": "sg_nosmoking",
+   "text": "🚬 No smoking",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_nofood": {
+   "id": "sg_nofood",
+   "text": "🍴 No eating or drinking",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_nophone": {
+   "id": "sg_nophone",
+   "text": "📱 No mobile phones",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_notouch": {
+   "id": "sg_notouch",
+   "text": "✋ Do not touch",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_toxic": {
+   "id": "sg_toxic",
+   "text": "☠ Toxic",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_radiation": {
+   "id": "sg_radiation",
+   "text": "☢ Radiation",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_electric": {
+   "id": "sg_electric",
+   "text": "⚡ Electricity",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_biohazard": {
+   "id": "sg_biohazard",
+   "text": "☣ Biological hazard",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_magnet": {
+   "id": "sg_magnet",
+   "text": "🧲 Magnetic field",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_hot": {
+   "id": "sg_hot",
+   "text": "🌡 Hot surface",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_general": {
+   "id": "sg_general",
+   "text": "⚠ General warning",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_firstaid": {
+   "id": "sg_firstaid",
+   "text": "✚ First aid",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_eyewash": {
+   "id": "sg_eyewash",
+   "text": "👁 Eye wash",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_shower": {
+   "id": "sg_shower",
+   "text": "🚿 Safety shower",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_exit": {
+   "id": "sg_exit",
+   "text": "🏃 Emergency exit",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_extinguisher": {
+   "id": "sg_extinguisher",
+   "text": "🧯 Fire extinguisher",
+   "checkable": true,
+   "checkbox": true
+  },
+  "sg_menu": {
+   "id": "sg_menu",
+   "text": "Signs",
+   "icon": "element",
+   "iconArg": "sci_signs",
+   "popup": "instant",
+   "tooltip": "Tick the signs to show",
+   "menu": [
+    {
+     "text": "Mandatory",
+     "items": [
+      {
+       "text": "👓 Wear eye protection",
+       "command": "sg_goggles",
+       "checkable": true
+      },
+      {
+       "text": "🧤 Wear gloves",
+       "command": "sg_gloves",
+       "checkable": true
+      },
+      {
+       "text": "🥼 Wear a lab coat",
+       "command": "sg_coat",
+       "checkable": true
+      },
+      {
+       "text": "😷 Wear a mask",
+       "command": "sg_mask",
+       "checkable": true
+      },
+      {
+       "text": "⛑ Wear a hard hat",
+       "command": "sg_helmet",
+       "checkable": true
+      },
+      {
+       "text": "🎧 Wear ear protection",
+       "command": "sg_ears",
+       "checkable": true
+      }
+     ]
+    },
+    {
+     "text": "Prohibition",
+     "items": [
+      {
+       "text": "🚬 No smoking",
+       "command": "sg_nosmoking",
+       "checkable": true
+      },
+      {
+       "text": "🍴 No eating or drinking",
+       "command": "sg_nofood",
+       "checkable": true
+      },
+      {
+       "text": "📱 No mobile phones",
+       "command": "sg_nophone",
+       "checkable": true
+      },
+      {
+       "text": "✋ Do not touch",
+       "command": "sg_notouch",
+       "checkable": true
+      }
+     ]
+    },
+    {
+     "text": "Warning",
+     "items": [
+      {
+       "text": "☠ Toxic",
+       "command": "sg_toxic",
+       "checkable": true
+      },
+      {
+       "text": "☢ Radiation",
+       "command": "sg_radiation",
+       "checkable": true
+      },
+      {
+       "text": "⚡ Electricity",
+       "command": "sg_electric",
+       "checkable": true
+      },
+      {
+       "text": "☣ Biological hazard",
+       "command": "sg_biohazard",
+       "checkable": true
+      },
+      {
+       "text": "🧲 Magnetic field",
+       "command": "sg_magnet",
+       "checkable": true
+      },
+      {
+       "text": "🌡 Hot surface",
+       "command": "sg_hot",
+       "checkable": true
+      },
+      {
+       "text": "⚠ General warning",
+       "command": "sg_general",
+       "checkable": true
+      }
+     ]
+    },
+    {
+     "text": "Emergency",
+     "items": [
+      {
+       "text": "✚ First aid",
+       "command": "sg_firstaid",
+       "checkable": true
+      },
+      {
+       "text": "👁 Eye wash",
+       "command": "sg_eyewash",
+       "checkable": true
+      },
+      {
+       "text": "🚿 Safety shower",
+       "command": "sg_shower",
+       "checkable": true
+      },
+      {
+       "text": "🏃 Emergency exit",
+       "command": "sg_exit",
+       "checkable": true
+      }
+     ]
+    },
+    {
+     "text": "Fire",
+     "items": [
+      {
+       "text": "🧯 Fire extinguisher",
+       "command": "sg_extinguisher",
+       "checkable": true
+      }
+     ]
+    }
+   ]
+  },
+  "fb_box": {
+   "id": "fb_box",
+   "text": "Box",
+   "checkable": true,
+   "group": "fbobj"
+  },
+  "fb_ball": {
+   "id": "fb_ball",
+   "text": "Ball",
+   "checkable": true,
+   "group": "fbobj"
+  },
+  "fb_slope": {
+   "id": "fb_slope",
+   "text": "On a slope",
+   "checkable": true,
+   "group": "fbobj"
+  },
+  "op_converging": {
+   "id": "op_converging",
+   "text": "Converging",
+   "checkable": true,
+   "group": "oplens"
+  },
+  "op_diverging": {
+   "id": "op_diverging",
+   "text": "Diverging",
+   "checkable": true,
+   "group": "oplens"
+  },
+  "wv_labels": {
+   "id": "wv_labels",
+   "text": "λ and A",
+   "checkable": true,
+   "checkbox": true
+  },
+  "wv_second": {
+   "id": "wv_second",
+   "text": "Second wave",
+   "checkable": true,
+   "checkbox": true
+  },
+  "wv_kind": {
+   "id": "wv_kind",
+   "text": "Type",
+   "icon": "element",
+   "iconArg": "sci_wave",
+   "popup": "instant",
+   "menu": [
+    {
+     "text": "Sine",
+     "command": "wv_k_sine",
+     "checkable": true,
+     "detail": "A sine wave: light, sound, a string."
+    },
+    {
+     "text": "Square",
+     "command": "wv_k_square",
+     "checkable": true,
+     "detail": "A square wave, as a digital signal."
+    },
+    {
+     "text": "Triangle",
+     "command": "wv_k_triangle",
+     "checkable": true,
+     "detail": "A triangle wave."
+    },
+    {
+     "text": "Sawtooth",
+     "command": "wv_k_sawtooth",
+     "checkable": true,
+     "detail": "A sawtooth (ramp) wave."
+    },
+    {
+     "text": "Damped",
+     "command": "wv_k_damped",
+     "checkable": true,
+     "detail": "An oscillation whose amplitude dies away (set the damping)."
+    },
+    {
+     "text": "Standing wave",
+     "command": "wv_k_standing",
+     "checkable": true,
+     "detail": "A standing wave: its envelope, with the nodes N and antinodes A marked."
+    },
+    {
+     "text": "Beats",
+     "command": "wv_k_beats",
+     "checkable": true,
+     "detail": "Two close frequencies added: the beats and their envelope (set the frequency ratio)."
+    },
+    {
+     "text": "Wave packet",
+     "command": "wv_k_packet",
+     "checkable": true,
+     "detail": "A wave packet: a sine under a bell-shaped envelope."
+    },
+    {
+     "text": "Longitudinal",
+     "command": "wv_k_longitudinal",
+     "checkable": true,
+     "detail": "A longitudinal wave: lines bunched at compressions and spread at rarefactions, as sound in air."
+    }
+   ]
+  },
+  "wv_k_sine": {
+   "id": "wv_k_sine",
+   "text": "Sine",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_square": {
+   "id": "wv_k_square",
+   "text": "Square",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_triangle": {
+   "id": "wv_k_triangle",
+   "text": "Triangle",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_sawtooth": {
+   "id": "wv_k_sawtooth",
+   "text": "Sawtooth",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_damped": {
+   "id": "wv_k_damped",
+   "text": "Damped",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_standing": {
+   "id": "wv_k_standing",
+   "text": "Standing wave",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_beats": {
+   "id": "wv_k_beats",
+   "text": "Beats",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_packet": {
+   "id": "wv_k_packet",
+   "text": "Wave packet",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_k_longitudinal": {
+   "id": "wv_k_longitudinal",
+   "text": "Longitudinal",
+   "checkable": true,
+   "group": "wvkind"
+  },
+  "wv_x": {
+   "id": "wv_x",
+   "text": "Distance x",
+   "checkable": true,
+   "group": "wvaxis"
+  },
+  "wv_t": {
+   "id": "wv_t",
+   "text": "Time t",
+   "checkable": true,
+   "group": "wvaxis"
+  },
+  "wv_axes": {
+   "id": "wv_axes",
+   "text": "Axes",
+   "checkable": true,
+   "checkbox": true
+  },
+  "wv_peaks": {
+   "id": "wv_peaks",
+   "text": "Crests, nodes…",
+   "checkable": true,
+   "checkbox": true
+  },
+  "wv_arrow": {
+   "id": "wv_arrow",
+   "text": "Direction v",
+   "checkable": true,
+   "checkbox": true
+  },
+  "fn_grid": {
+   "id": "fn_grid",
+   "text": "Grid",
+   "checkable": true,
+   "checkbox": true
+  },
+  "tri_angles": {
+   "id": "tri_angles",
+   "text": "Angles",
+   "checkable": true,
+   "checkbox": true
+  },
+  "st_hist": {
+   "id": "st_hist",
+   "text": "Histogram",
+   "checkable": true,
+   "group": "stkind"
+  },
+  "st_box": {
+   "id": "st_box",
+   "text": "Box plot",
+   "checkable": true,
+   "group": "stkind"
+  },
+  "uc_proj": {
+   "id": "uc_proj",
+   "text": "Sine and cosine lines",
+   "checkable": true,
+   "checkbox": true
+  },
+  "nb_add": {
+   "id": "nb_add",
+   "text": "Add Section",
+   "icon": "element",
+   "iconArg": "nb_add",
+   "tooltip": "A new section with its own heading: Hypothesis, Reagents, Safety, anything"
+  },
+  "nb_templates": {
+   "id": "nb_templates",
+   "text": "Templates",
+   "icon": "element",
+   "iconArg": "sci_notebook",
+   "popup": "instant",
+   "tooltip": "Start from a set of sections; text under a heading of the same name is kept",
+   "menu": [
+    {
+     "text": "Experiment",
+     "command": "nb_tpl_Experiment",
+     "detail": "Aim, Hypothesis, Materials, Method, Observations, Results, Conclusion"
+    },
+    {
+     "text": "Synthesis",
+     "command": "nb_tpl_Synthesis",
+     "detail": "Reaction, Reagents, Procedure, Work-up, Yield, Characterisation"
+    },
+    {
+     "text": "Measurement",
+     "command": "nb_tpl_Measurement",
+     "detail": "Instrument, Settings, Samples, Data files, Notes"
+    },
+    {
+     "text": "Field work",
+     "command": "nb_tpl_Fieldwork",
+     "detail": "Location, Weather, Team, Observations, Samples taken"
+    },
+    {
+     "text": "Meeting",
+     "command": "nb_tpl_Meeting",
+     "detail": "Attendees, Discussed, Decisions, Actions"
+    },
+    {
+     "text": "Simple",
+     "command": "nb_tpl_Simple",
+     "detail": "Aim, Method, Observations, Result"
+    }
+   ]
+  },
+  "nb_tpl_Experiment": {
+   "id": "nb_tpl_Experiment",
+   "text": "Experiment"
+  },
+  "nb_tpl_Synthesis": {
+   "id": "nb_tpl_Synthesis",
+   "text": "Synthesis"
+  },
+  "nb_tpl_Measurement": {
+   "id": "nb_tpl_Measurement",
+   "text": "Measurement"
+  },
+  "nb_tpl_Fieldwork": {
+   "id": "nb_tpl_Fieldwork",
+   "text": "Field work"
+  },
+  "nb_tpl_Meeting": {
+   "id": "nb_tpl_Meeting",
+   "text": "Meeting"
+  },
+  "nb_tpl_Simple": {
+   "id": "nb_tpl_Simple",
+   "text": "Simple"
+  },
+  "nb_beside": {
+   "id": "nb_beside",
+   "text": "Headings beside",
+   "checkable": true,
+   "group": "nblayout"
+  },
+  "nb_above": {
+   "id": "nb_above",
+   "text": "Headings above",
+   "checkable": true,
+   "group": "nblayout"
+  },
+  "nb_signature": {
+   "id": "nb_signature",
+   "text": "Signature lines",
+   "checkable": true,
+   "checkbox": true,
+   "tooltip": "Signed and date lines at the foot, with the author's name under the signature"
+  },
+  "nb_witness": {
+   "id": "nb_witness",
+   "text": "Witness line",
+   "checkable": true,
+   "checkbox": true,
+   "tooltip": "A Witnessed by / Date line at the foot, as research notebooks require"
+  },
   "sci_geometry": {
    "id": "sci_geometry",
    "text": "Geometry",
    "icon": "element",
    "iconArg": "sci_geometry"
+  },
+  "geo_triangle": {
+   "id": "geo_triangle",
+   "text": "Triangle (three sides)",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_right": {
+   "id": "geo_right",
+   "text": "Right triangle",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_square": {
+   "id": "geo_square",
+   "text": "Square",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_rectangle": {
+   "id": "geo_rectangle",
+   "text": "Rectangle",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_parallelogram": {
+   "id": "geo_parallelogram",
+   "text": "Parallelogram",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_trapezium": {
+   "id": "geo_trapezium",
+   "text": "Trapezium",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_polygon": {
+   "id": "geo_polygon",
+   "text": "Regular polygon",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_circle": {
+   "id": "geo_circle",
+   "text": "Circle",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_custom": {
+   "id": "geo_custom",
+   "text": "Free (points)",
+   "checkable": true,
+   "group": "geoshape"
+  },
+  "geo_shape": {
+   "id": "geo_shape",
+   "text": "Shape",
+   "icon": "element",
+   "iconArg": "sci_geometry",
+   "popup": "instant",
+   "menu": [
+    {
+     "text": "Triangle (three sides)",
+     "command": "geo_triangle",
+     "checkable": true
+    },
+    {
+     "text": "Right triangle",
+     "command": "geo_right",
+     "checkable": true
+    },
+    {
+     "text": "Square",
+     "command": "geo_square",
+     "checkable": true
+    },
+    {
+     "text": "Rectangle",
+     "command": "geo_rectangle",
+     "checkable": true
+    },
+    {
+     "text": "Parallelogram",
+     "command": "geo_parallelogram",
+     "checkable": true
+    },
+    {
+     "text": "Trapezium",
+     "command": "geo_trapezium",
+     "checkable": true
+    },
+    {
+     "text": "Regular polygon",
+     "command": "geo_polygon",
+     "checkable": true
+    },
+    {
+     "text": "Circle",
+     "command": "geo_circle",
+     "checkable": true
+    },
+    {
+     "text": "Free (points)",
+     "command": "geo_custom",
+     "checkable": true
+    }
+   ]
+  },
+  "geo_points": {
+   "id": "geo_points",
+   "text": "Edit as Points",
+   "icon": "element",
+   "iconArg": "geo_points"
+  },
+  "geo_sides": {
+   "id": "geo_sides",
+   "text": "Side lengths",
+   "checkable": true,
+   "checkbox": true
+  },
+  "geo_angles": {
+   "id": "geo_angles",
+   "text": "Angles",
+   "checkable": true,
+   "checkbox": true
+  },
+  "geo_ticks": {
+   "id": "geo_ticks",
+   "text": "Equal-side ticks",
+   "checkable": true,
+   "checkbox": true
+  },
+  "geo_fill": {
+   "id": "geo_fill",
+   "text": "Shaded",
+   "checkable": true,
+   "checkbox": true
   },
   "thm_insert_theorem": {
    "id": "thm_insert_theorem",
@@ -1592,6 +7415,18 @@
   "box_insert_custom": {
    "id": "box_insert_custom",
    "text": "Custom"
+  },
+  "block_up": {
+   "id": "block_up",
+   "text": "Move up",
+   "icon": "move_up",
+   "tooltip": "Move it above the block before it (or drag its grip ⋮⋮ in the margin)"
+  },
+  "block_down": {
+   "id": "block_down",
+   "text": "Move down",
+   "icon": "move_down",
+   "tooltip": "Move it below the block after it (or drag its grip ⋮⋮ in the margin)"
   },
   "of_letterhead": {
    "id": "of_letterhead",
@@ -2306,6 +8141,63 @@
    "text": "Day",
    "checkable": true
   },
+  "of_brackets": {
+   "id": "of_brackets",
+   "text": "Negatives in brackets",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_sigdate": {
+   "id": "of_sigdate",
+   "text": "Date lines",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_monday": {
+   "id": "of_monday",
+   "text": "Weeks start Monday",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_dims": {
+   "id": "of_dims",
+   "text": "Dimensions",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_areas": {
+   "id": "of_areas",
+   "text": "Room areas",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_north": {
+   "id": "of_north",
+   "text": "North arrow",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_bidir": {
+   "id": "of_bidir",
+   "text": "Bidirectional",
+   "checkable": true,
+   "checkbox": true
+  },
+  "of_lh_bar": {
+   "id": "of_lh_bar",
+   "text": "Band",
+   "checkable": true
+  },
+  "of_lh_centered": {
+   "id": "of_lh_centered",
+   "text": "Centred",
+   "checkable": true
+  },
+  "of_lh_side": {
+   "id": "of_lh_side",
+   "text": "Side bar",
+   "checkable": true
+  },
   "of_finance": {
    "id": "of_finance",
    "text": "Finance",
@@ -2761,6 +8653,1070 @@
      "iconArg": "timing"
     }
    ]
+  }
+ },
+ "options": {
+  "pq_rules": {
+   "kind": "pullquote",
+   "op": "set",
+   "field": "style",
+   "value": "rules"
+  },
+  "pq_bar": {
+   "kind": "pullquote",
+   "op": "set",
+   "field": "style",
+   "value": "bar"
+  },
+  "pq_marks": {
+   "kind": "pullquote",
+   "op": "set",
+   "field": "style",
+   "value": "marks"
+  },
+  "sb_right": {
+   "kind": "sidebar",
+   "op": "set",
+   "field": "position",
+   "value": "right"
+  },
+  "sb_left": {
+   "kind": "sidebar",
+   "op": "set",
+   "field": "position",
+   "value": "left"
+  },
+  "sb_full": {
+   "kind": "sidebar",
+   "op": "set",
+   "field": "position",
+   "value": "full"
+  },
+  "rt_stars": {
+   "kind": "rating",
+   "op": "set",
+   "field": "symbol",
+   "value": "stars"
+  },
+  "rt_dots": {
+   "kind": "rating",
+   "op": "set",
+   "field": "symbol",
+   "value": "dots"
+  },
+  "rt_max_5": {
+   "kind": "rating",
+   "op": "set",
+   "field": "max",
+   "value": 5
+  },
+  "rt_max_10": {
+   "kind": "rating",
+   "op": "set",
+   "field": "max",
+   "value": 10
+  },
+  "rt_value": {
+   "kind": "rating",
+   "op": "toggle",
+   "field": "show_value",
+   "default": false
+  },
+  "gg_half": {
+   "kind": "gauge",
+   "op": "set",
+   "field": "style",
+   "value": "half"
+  },
+  "gg_ring": {
+   "kind": "gauge",
+   "op": "set",
+   "field": "style",
+   "value": "ring"
+  },
+  "st_horizontal": {
+   "kind": "steps",
+   "op": "set",
+   "field": "layout",
+   "value": "horizontal"
+  },
+  "st_vertical": {
+   "kind": "steps",
+   "op": "set",
+   "field": "layout",
+   "value": "vertical"
+  },
+  "gt_grid": {
+   "kind": "gantt",
+   "op": "toggle",
+   "field": "grid",
+   "default": false
+  },
+  "ch_legend": {
+   "kind": "chart",
+   "op": "toggle",
+   "field": "legend",
+   "default": false
+  },
+  "plot_reverse": {
+   "kind": "plot",
+   "op": "toggle",
+   "field": "reverse_x",
+   "default": false
+  },
+  "plot_points": {
+   "kind": "plot",
+   "op": "toggle",
+   "field": "points",
+   "default": false
+  },
+  "plot_yticks": {
+   "kind": "plot",
+   "op": "toggle",
+   "field": "y_ticks",
+   "default": false
+  },
+  "circ_series": {
+   "kind": "circuit",
+   "op": "set",
+   "field": "layout",
+   "value": "series"
+  },
+  "circ_parallel": {
+   "kind": "circuit",
+   "op": "set",
+   "field": "layout",
+   "value": "parallel"
+  },
+  "el_mass": {
+   "kind": "element",
+   "op": "toggle",
+   "field": "show_mass",
+   "default": false
+  },
+  "hz_danger": {
+   "kind": "hazard",
+   "op": "set",
+   "field": "signal",
+   "value": "Danger"
+  },
+  "hz_warning": {
+   "kind": "hazard",
+   "op": "set",
+   "field": "signal",
+   "value": "Warning"
+  },
+  "alg_numbers": {
+   "kind": "algorithm",
+   "op": "toggle",
+   "field": "numbers",
+   "default": false
+  },
+  "nb_beside": {
+   "kind": "notebook",
+   "op": "set",
+   "field": "layout",
+   "value": "beside"
+  },
+  "nb_above": {
+   "kind": "notebook",
+   "op": "set",
+   "field": "layout",
+   "value": "above"
+  },
+  "sg_captions": {
+   "kind": "signs",
+   "op": "toggle",
+   "field": "captions",
+   "default": false
+  },
+  "fb_box": {
+   "kind": "forces",
+   "op": "set",
+   "field": "object",
+   "value": "box"
+  },
+  "fb_ball": {
+   "kind": "forces",
+   "op": "set",
+   "field": "object",
+   "value": "ball"
+  },
+  "fb_slope": {
+   "kind": "forces",
+   "op": "set",
+   "field": "object",
+   "value": "slope"
+  },
+  "op_converging": {
+   "kind": "optics",
+   "op": "set",
+   "field": "lens",
+   "value": "converging"
+  },
+  "op_diverging": {
+   "kind": "optics",
+   "op": "set",
+   "field": "lens",
+   "value": "diverging"
+  },
+  "wv_labels": {
+   "kind": "wave",
+   "op": "toggle",
+   "field": "labels",
+   "default": false
+  },
+  "wv_second": {
+   "kind": "wave",
+   "op": "toggle",
+   "field": "second",
+   "default": false
+  },
+  "wv_x": {
+   "kind": "wave",
+   "op": "set",
+   "field": "axis",
+   "value": "x"
+  },
+  "wv_t": {
+   "kind": "wave",
+   "op": "set",
+   "field": "axis",
+   "value": "t"
+  },
+  "wv_axes": {
+   "kind": "wave",
+   "op": "toggle",
+   "field": "axes",
+   "default": true
+  },
+  "wv_peaks": {
+   "kind": "wave",
+   "op": "toggle",
+   "field": "peaks",
+   "default": false
+  },
+  "wv_arrow": {
+   "kind": "wave",
+   "op": "toggle",
+   "field": "arrow",
+   "default": false
+  },
+  "fn_grid": {
+   "kind": "function",
+   "op": "toggle",
+   "field": "grid",
+   "default": false
+  },
+  "tri_angles": {
+   "kind": "triangle",
+   "op": "toggle",
+   "field": "angles",
+   "default": false
+  },
+  "st_hist": {
+   "kind": "stats",
+   "op": "set",
+   "field": "kind",
+   "value": "histogram"
+  },
+  "st_box": {
+   "kind": "stats",
+   "op": "set",
+   "field": "kind",
+   "value": "boxplot"
+  },
+  "uc_proj": {
+   "kind": "unitcircle",
+   "op": "toggle",
+   "field": "projections",
+   "default": false
+  },
+  "geo_sides": {
+   "kind": "geometry",
+   "op": "toggle",
+   "field": "sides",
+   "default": false
+  },
+  "geo_angles": {
+   "kind": "geometry",
+   "op": "toggle",
+   "field": "angles",
+   "default": false
+  },
+  "geo_ticks": {
+   "kind": "geometry",
+   "op": "toggle",
+   "field": "ticks",
+   "default": false
+  },
+  "geo_fill": {
+   "kind": "geometry",
+   "op": "toggle",
+   "field": "fill",
+   "default": false
+  },
+  "ck_box": {
+   "kind": "checklist",
+   "op": "set",
+   "field": "style",
+   "value": "box"
+  },
+  "ck_circle": {
+   "kind": "checklist",
+   "op": "set",
+   "field": "style",
+   "value": "circle"
+  },
+  "ck_cols_1": {
+   "kind": "checklist",
+   "op": "set",
+   "field": "columns",
+   "value": 1
+  },
+  "ck_cols_2": {
+   "kind": "checklist",
+   "op": "set",
+   "field": "columns",
+   "value": 2
+  },
+  "ck_cols_3": {
+   "kind": "checklist",
+   "op": "set",
+   "field": "columns",
+   "value": 3
+  },
+  "ck_grey": {
+   "kind": "checklist",
+   "op": "toggle",
+   "field": "grey_done",
+   "default": false
+  },
+  "pg_rounded": {
+   "kind": "progress",
+   "op": "set",
+   "field": "style",
+   "value": "rounded"
+  },
+  "pg_square": {
+   "kind": "progress",
+   "op": "set",
+   "field": "style",
+   "value": "square"
+  },
+  "pg_thin": {
+   "kind": "progress",
+   "op": "set",
+   "field": "style",
+   "value": "thin"
+  },
+  "pg_short": {
+   "kind": "progress",
+   "op": "set",
+   "field": "length",
+   "value": "short"
+  },
+  "pg_medium": {
+   "kind": "progress",
+   "op": "set",
+   "field": "length",
+   "value": "medium"
+  },
+  "pg_long": {
+   "kind": "progress",
+   "op": "set",
+   "field": "length",
+   "value": "long"
+  },
+  "pg_percent": {
+   "kind": "progress",
+   "op": "toggle",
+   "field": "percent",
+   "default": false
+  },
+  "tl_vertical": {
+   "kind": "timeline",
+   "op": "set",
+   "field": "layout",
+   "value": "vertical"
+  },
+  "tl_horizontal": {
+   "kind": "timeline",
+   "op": "set",
+   "field": "layout",
+   "value": "horizontal"
+  },
+  "qr_small": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "size",
+   "value": 2
+  },
+  "qr_medium": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "size",
+   "value": 3
+  },
+  "qr_large": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "size",
+   "value": 4.5
+  },
+  "qr_left": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "align",
+   "value": "left"
+  },
+  "qr_center": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "align",
+   "value": "center"
+  },
+  "qr_right": {
+   "kind": "qrcode",
+   "op": "set",
+   "field": "align",
+   "value": "right"
+  },
+  "cd_light": {
+   "kind": "code",
+   "op": "set",
+   "field": "theme",
+   "value": "light"
+  },
+  "cd_dark": {
+   "kind": "code",
+   "op": "set",
+   "field": "theme",
+   "value": "dark"
+  },
+  "cd_plain": {
+   "kind": "code",
+   "op": "set",
+   "field": "theme",
+   "value": "plain"
+  },
+  "cd_numbers": {
+   "kind": "code",
+   "op": "toggle",
+   "field": "numbers",
+   "default": false
+  },
+  "cd_frame": {
+   "kind": "code",
+   "op": "toggle",
+   "field": "frame",
+   "default": false
+  },
+  "of_brackets": {
+   "kind": "fintable",
+   "op": "toggle",
+   "field": "brackets",
+   "default": false
+  },
+  "of_sigdate": {
+   "kind": "signature",
+   "op": "toggle",
+   "field": "date",
+   "default": false
+  },
+  "of_monday": {
+   "kind": "calendar",
+   "op": "toggle",
+   "field": "monday",
+   "default": false
+  },
+  "of_dims": {
+   "kind": "floorplan",
+   "op": "toggle",
+   "field": "dims",
+   "default": false
+  },
+  "of_areas": {
+   "kind": "floorplan",
+   "op": "toggle",
+   "field": "areas",
+   "default": false
+  },
+  "of_north": {
+   "kind": "scalebar",
+   "op": "toggle",
+   "field": "north",
+   "default": false
+  },
+  "of_bidir": {
+   "kind": "rose",
+   "op": "toggle",
+   "field": "bidirectional",
+   "default": false
+  },
+  "fey_annihilation": {
+   "kind": "feynman",
+   "op": "set",
+   "field": "process",
+   "value": "annihilation",
+   "also": {
+    "labels": [
+     "e⁻",
+     "e⁺",
+     "μ⁻",
+     "μ⁺",
+     "γ"
+    ]
+   }
+  },
+  "fey_scattering": {
+   "kind": "feynman",
+   "op": "set",
+   "field": "process",
+   "value": "scattering",
+   "also": {
+    "labels": [
+     "e⁻",
+     "e⁻",
+     "e⁻",
+     "e⁻",
+     "γ"
+    ]
+   }
+  },
+  "fey_compton": {
+   "kind": "feynman",
+   "op": "set",
+   "field": "process",
+   "value": "compton",
+   "also": {
+    "labels": [
+     "e⁻",
+     "γ",
+     "e⁻",
+     "γ",
+     "e⁻"
+    ]
+   }
+  },
+  "fey_beta": {
+   "kind": "feynman",
+   "op": "set",
+   "field": "process",
+   "value": "beta",
+   "also": {
+    "labels": [
+     "d",
+     "u",
+     "e⁻",
+     "ν̄",
+     "W⁻"
+    ]
+   }
+  },
+  "mo_H2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "H2"
+  },
+  "mo_He2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "He2"
+  },
+  "mo_Li2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "Li2"
+  },
+  "mo_Be2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "Be2"
+  },
+  "mo_B2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "B2"
+  },
+  "mo_C2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "C2"
+  },
+  "mo_N2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "N2"
+  },
+  "mo_O2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "O2"
+  },
+  "mo_F2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "F2"
+  },
+  "mo_Ne2": {
+   "kind": "mo",
+   "op": "set",
+   "field": "molecule",
+   "value": "Ne2"
+  },
+  "ghs_explos": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "explos"
+  },
+  "ghs_flame": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "flame"
+  },
+  "ghs_flame-O": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "flame-O"
+  },
+  "ghs_bottle": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "bottle"
+  },
+  "ghs_acid": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "acid"
+  },
+  "ghs_skull": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "skull"
+  },
+  "ghs_exclam": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "exclam"
+  },
+  "ghs_health": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "health"
+  },
+  "ghs_aqpol": {
+   "kind": "hazard",
+   "op": "list",
+   "field": "pictograms",
+   "value": "aqpol"
+  },
+  "sg_goggles": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "goggles"
+  },
+  "sg_gloves": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "gloves"
+  },
+  "sg_coat": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "coat"
+  },
+  "sg_mask": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "mask"
+  },
+  "sg_helmet": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "helmet"
+  },
+  "sg_ears": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "ears"
+  },
+  "sg_nosmoking": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "nosmoking"
+  },
+  "sg_nofood": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "nofood"
+  },
+  "sg_nophone": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "nophone"
+  },
+  "sg_notouch": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "notouch"
+  },
+  "sg_toxic": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "toxic"
+  },
+  "sg_radiation": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "radiation"
+  },
+  "sg_electric": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "electric"
+  },
+  "sg_biohazard": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "biohazard"
+  },
+  "sg_magnet": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "magnet"
+  },
+  "sg_hot": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "hot"
+  },
+  "sg_general": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "general"
+  },
+  "sg_firstaid": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "firstaid"
+  },
+  "sg_eyewash": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "eyewash"
+  },
+  "sg_shower": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "shower"
+  },
+  "sg_exit": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "exit"
+  },
+  "sg_extinguisher": {
+   "kind": "signs",
+   "op": "list",
+   "field": "signs",
+   "value": "extinguisher"
+  },
+  "wv_k_sine": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "sine"
+  },
+  "wv_k_square": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "square"
+  },
+  "wv_k_triangle": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "triangle"
+  },
+  "wv_k_sawtooth": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "sawtooth"
+  },
+  "wv_k_damped": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "damped"
+  },
+  "wv_k_standing": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "standing"
+  },
+  "wv_k_beats": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "beats"
+  },
+  "wv_k_packet": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "packet"
+  },
+  "wv_k_longitudinal": {
+   "kind": "wave",
+   "op": "set",
+   "field": "kind",
+   "value": "longitudinal"
+  },
+  "geo_triangle": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "triangle"
+  },
+  "geo_right": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "right"
+  },
+  "geo_square": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "square"
+  },
+  "geo_rectangle": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "rectangle"
+  },
+  "geo_parallelogram": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "parallelogram"
+  },
+  "geo_trapezium": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "trapezium"
+  },
+  "geo_polygon": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "polygon"
+  },
+  "geo_circle": {
+   "kind": "geometry",
+   "op": "set",
+   "field": "shape",
+   "value": "circle"
+  },
+  "ch_bar": {
+   "kind": "chart",
+   "op": "set",
+   "field": "type",
+   "value": "bar"
+  },
+  "ch_hbar": {
+   "kind": "chart",
+   "op": "set",
+   "field": "type",
+   "value": "hbar"
+  },
+  "ch_line": {
+   "kind": "chart",
+   "op": "set",
+   "field": "type",
+   "value": "line"
+  },
+  "ch_pie": {
+   "kind": "chart",
+   "op": "set",
+   "field": "type",
+   "value": "pie"
+  },
+  "ch_small": {
+   "kind": "chart",
+   "op": "set",
+   "field": "size",
+   "value": "small"
+  },
+  "ch_medium": {
+   "kind": "chart",
+   "op": "set",
+   "field": "size",
+   "value": "medium"
+  },
+  "ch_large": {
+   "kind": "chart",
+   "op": "set",
+   "field": "size",
+   "value": "large"
+  },
+  "cd_lang_0": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "Python"
+  },
+  "cd_lang_1": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "C"
+  },
+  "cd_lang_2": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "C++"
+  },
+  "cd_lang_3": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "Java"
+  },
+  "cd_lang_4": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "JavaScript"
+  },
+  "cd_lang_5": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "MATLAB"
+  },
+  "cd_lang_6": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "R"
+  },
+  "cd_lang_7": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "Bash"
+  },
+  "cd_lang_8": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "SQL"
+  },
+  "cd_lang_9": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "HTML"
+  },
+  "cd_lang_10": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "LaTeX"
+  },
+  "cd_lang_11": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "Fortran"
+  },
+  "cd_lang_12": {
+   "kind": "code",
+   "op": "set",
+   "field": "language",
+   "value": "Plain text"
+  },
+  "of_cal_month": {
+   "kind": "calendar",
+   "op": "set",
+   "field": "view",
+   "value": "month"
+  },
+  "of_cal_week": {
+   "kind": "calendar",
+   "op": "set",
+   "field": "view",
+   "value": "week"
+  },
+  "of_cal_day": {
+   "kind": "calendar",
+   "op": "set",
+   "field": "view",
+   "value": "day"
+  },
+  "of_lh_bar": {
+   "kind": "letterhead",
+   "op": "set",
+   "field": "style",
+   "value": "bar"
+  },
+  "of_lh_centered": {
+   "kind": "letterhead",
+   "op": "set",
+   "field": "style",
+   "value": "centered"
+  },
+  "of_lh_side": {
+   "kind": "letterhead",
+   "op": "set",
+   "field": "style",
+   "value": "side"
   }
  }
 }

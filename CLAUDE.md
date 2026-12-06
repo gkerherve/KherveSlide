@@ -101,6 +101,15 @@ shading) to `figures/<kind>_NNN.pdf`, placed as a SlidePicture, its
 settings beside it in `<kind>_NNN.ktex.json`; double-click reopens
 `element_editor.ElementDialog` (a form generated from schema.json + a
 live preview). `offline.py` warms tectonic's cache with every element.
+Selecting an element shows its own tab (`ktex_ribbon.ElementTab`: one
+contextual tab rebuilt per kind, named as kTeX names it — Timeline,
+Chart Design…, brought to the front as kTeX does): Edit…, kTeX's option
+buttons, Colour, Arrange (kTeX's Move up/down mean document flow; on a
+slide they are Bring Forward / Send Backward), Delete, Close. What each
+option does comes from `ribbon.json`'s `options`, extracted by the vendor
+script from kTeX's action one-liners (set / toggle / list) and its loops.
+Every change compiles to a NEW `<kind>_NNN.pdf` so undo restores the old
+drawing too.
 
 ## Layout
 

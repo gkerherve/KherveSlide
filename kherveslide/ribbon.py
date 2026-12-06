@@ -206,6 +206,14 @@ class RibbonTab(QWidget):
         sep.setFixedWidth(1)
         self._lay.insertWidget(self._lay.count() - 1, sep)
 
+    def clear(self) -> None:
+        """Remove every group (a tab rebuilt for what is selected)."""
+        while self._lay.count() > 1:
+            w = self._lay.takeAt(0).widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+
     def groups(self) -> list[str]:
         """The group captions, left to right."""
         return [w.text() for w in self.findChildren(QLabel, "RibbonCaption")]

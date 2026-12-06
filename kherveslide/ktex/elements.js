@@ -20757,7 +20757,7 @@ var kTeX = (function(exports) {
 		}
 		return { lines: [] };
 	}
-	// node_modules/tmpbh6af__n/jsx-runtime.js
+	// node_modules/.kslide_vendor/jsx-runtime.js
 	const Fragment = "#frag";
 	function jsx(type, props) {
 		props = props || {};
@@ -31145,7 +31145,7 @@ var kTeX = (function(exports) {
 			default: return /* @__PURE__ */ jsxs(Svg, _objectSpread2(_objectSpread2({}, p), {}, { children: [page, rows(7, 5)] }));
 		}
 	}
-	// node_modules/tmpbh6af__n/entry.ts
+	// node_modules/.kslide_vendor/entry.ts
 	const ATTR = {
 		className: "class",
 		viewBox: "viewBox",

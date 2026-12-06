@@ -1898,6 +1898,11 @@ class SlideWindow(QMainWindow):
             A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
             A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
             arrange_btn])
+        # The selected kTeX element's own tab (Timeline, Chart Design…).
+        self._element_tab = None
+        if self._ktex is not None:
+            from .ktex_ribbon import ElementTab
+            self._element_tab = ElementTab(self._ktex, rb)
         td = rb.add_contextual_tab("Table Design", "table")
         td.add_group("Table Style Options", large=[
             A(icons.table, "Header Row", lambda: self._table_op("header"))])
@@ -2156,13 +2161,23 @@ class SlideWindow(QMainWindow):
             items = []
         if len(items) == 1:
             obj = items[0].obj
-            if isinstance(obj, SlidePicture):
+            et = getattr(self, "_element_tab", None)
+            if isinstance(obj, SlidePicture) and et is not None \
+                    and et.show(items[0]):
+                # A kTeX element: its own tab, brought to the front as
+                # kTeX does.
+                kind = "element"
+            elif isinstance(obj, SlidePicture):
                 kind = "picture"
             elif isinstance(obj, SlideTable):
                 kind = "table"
             elif isinstance(obj, (SlideShape, SlideLine, SlideText)):
                 kind = "shape"
+        was = getattr(self, "_context_kind", None)
         self._ribbon.show_context(kind)
+        self._context_kind = kind
+        if kind == "element" and was != "element":
+            self._ribbon.setCurrentWidget(self._element_tab.tab)
 
     def _apply_tooltips(self) -> None:
         """Every toolbar icon gets a detailed tooltip — what it does, how

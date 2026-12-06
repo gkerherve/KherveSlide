@@ -204,7 +204,10 @@ def test_insert_and_edit_an_element(monkeypatch, tmp_path):
     monkeypatch.setattr(element_editor.ElementDialog, "data", changed)
     w._on_double_click(item)
     assert seen["kind"] == "timeline"
-    assert K.read_sidecar(pdf)[1]["layout"] == "horizontal"
+    # A new file each change (so undo brings the old drawing back).
+    new = Path(w.slide.objects[-1].path)
+    assert new != pdf and K.read_sidecar(new)[1]["layout"] == "horizontal"
+    assert K.read_sidecar(pdf)[1].get("layout") != "horizontal"
     assert len(w.slide.objects) == before + 1
     w.close()
 
@@ -221,3 +224,92 @@ def test_insert_from_menus_and_tabs(monkeypatch, tmp_path, cid):
     assert K.read_sidecar(Path(w.slide.objects[-1].path))[0] == \
         K.command_kind(cid)[0]
     w.close()
+
+
+def _insert(monkeypatch, tmp_path, cid):
+    w = _window(monkeypatch)
+    from kherveslide import element_editor
+    monkeypatch.setattr(w, "_compile_figure", _fake_compile)
+    monkeypatch.setattr(w, "_figures_dir", lambda: tmp_path)
+    monkeypatch.setattr(element_editor.ElementDialog, "exec",
+                        lambda self: True)
+    w._ktex.action(cid).trigger()
+    return w
+
+
+def test_selected_element_shows_its_own_tab(monkeypatch, tmp_path):
+    w = _insert(monkeypatch, tmp_path, "ins_chart")
+    rb = w._ribbon
+    tab = w._element_tab.tab
+    # kTeX's tab for it, brought to the front, as kTeX does.
+    assert rb.currentWidget() is tab and rb.isTabVisible(rb.indexOf(tab))
+    assert rb.tabText(rb.indexOf(tab)) == "Chart Design"
+    assert tab.groups() == ["Data", "Type", "Size", "Style", "Arrange",
+                            "Chart"]
+    checks = {a.text(): a.isChecked() for a, _op in w._element_tab._checks}
+    assert checks["Columns"] and not checks["Pie"] and checks["Medium"]
+    # Another kind: the same tab, rebuilt and renamed.
+    w._ktex.action("ins_checklist").trigger()
+    assert rb.tabText(rb.indexOf(tab)) == "Checklist"
+    assert "Layout" in tab.groups()
+    # Nothing selected: the tab goes.
+    w.scene.clearSelection()
+    assert not rb.isTabVisible(rb.indexOf(tab))
+    w.close()
+
+
+def test_element_tab_options_change_the_element(monkeypatch, tmp_path):
+    w = _insert(monkeypatch, tmp_path, "ins_chart")
+    et = w._element_tab
+    first = w.slide.objects[-1].path
+    w._capture_state()
+    pie = next(a for a, op in et._checks if op.get("value") == "pie")
+    pie.trigger()
+    obj = w.slide.objects[-1]
+    assert K.read_sidecar(Path(obj.path))[1]["type"] == "pie"
+    assert pie.isChecked() and obj.path != first
+    assert w._selected_item().obj is obj          # still selected
+    w._capture_state()
+    legend = next(a for a, op in et._checks if op.get("field") == "legend")
+    was = K.read_sidecar(Path(obj.path))[1]["legend"]
+    legend.trigger()
+    assert K.read_sidecar(Path(w.slide.objects[-1].path))[1]["legend"] \
+        is (not was)
+    # Undo brings the column chart back.
+    w._capture_state()
+    w._undo()
+    w._undo()
+    assert w.slide.objects[-1].path == first
+    w.close()
+
+
+def test_option_operations():
+    from kherveslide.ktex_ribbon import ElementTab
+    d = {"pictograms": ["flame"], "items": [{"done": False}], "axes": None}
+    ElementTab.apply_op(d, {"op": "list", "field": "pictograms",
+                            "value": "skull"})
+    ElementTab.apply_op(d, {"op": "list", "field": "pictograms",
+                            "value": "flame"})
+    assert d["pictograms"] == ["skull"]
+    ElementTab.apply_op(d, {"op": "each", "field": "items", "sub": "done",
+                            "value": True})
+    assert d["items"] == [{"done": True}]
+    d2 = {}
+    ElementTab.apply_op(d2, {"op": "toggle", "field": "axes",
+                             "default": True})
+    assert d2["axes"] is False
+    ElementTab.apply_op(d2, {"op": "set", "field": "process", "value": "x",
+                             "also": {"labels": ["a", "b"]}})
+    assert d2["process"] == "x" and d2["labels"] == ["a", "b"]
+
+
+def test_every_element_tab_option_is_a_real_setting():
+    """Each option kTeX's tabs offer names a setting the element has."""
+    _app()
+    data = K.ribbon()
+    for cid, op in data["options"].items():
+        kind = op["kind"]
+        fields = K.schema()[kind]["fields"]
+        assert op["field"] in fields, (cid, op)
+    kinds = {t["context"] for t in data["context"]}
+    assert {"timeline", "chart", "checklist", "crystal", "invoice"} <= kinds

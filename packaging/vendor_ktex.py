@@ -24,10 +24,10 @@ Re-run it whenever kTeX's elements change; commit the three files.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,7 +107,91 @@ export const ICON_NAMES = Object.keys(ICONS)
 
 RIBBON_ENTRY = r"""
 export { COMMANDS, RIBBON_TABS } from '@K/src/ui/ribbonModel.ts'
+export { FEYNMAN_PROCESSES, MO_MOLECULES, GHS } from '@K/src/core/science.ts'
+export { SIGNS, WAVE_KINDS } from '@K/src/core/science2.ts'
+export { GEO_SHAPES } from '@K/src/core/geometry.ts'
+export { CODE_LANGUAGES } from '@K/src/core/widgets.ts'
 """
+
+# kTeX's element-tab option handlers that are one-liners:
+#   x_y: upd('kind', (d: T) => { d.field = 'value' | 3 | !d.field })
+#   x_y: upd((d: T) => { ... }, 'kind')      of_x: toggle('kind', 'field')
+_UPD_FIRST = re.compile(
+    r"(\w+): upd\('(\w+)', \((?:d|x)(?:: \w+)?\) => \{ d\.(\w+) = ([^;{}]+?) \}\)")
+_UPD_LAST = re.compile(
+    r"(\w+): upd\(\((?:d|x)(?:: \w+)?\) => \{ d\.(\w+) = ([^;{}]+?) \}, '(\w+)'\)")
+_TOGGLE = re.compile(r"(\w+): toggle\('(\w+)', '(\w+)'\)")
+
+
+def _option(kind, field, expr):
+    expr = expr.strip()
+    if expr == f"!d.{field}":
+        return {"kind": kind, "op": "toggle", "field": field, "default": False}
+    if expr == f"d.{field} === false":
+        return {"kind": kind, "op": "toggle", "field": field, "default": True}
+    m = re.fullmatch(r"'([^']*)'", expr)
+    if m:
+        return {"kind": kind, "op": "set", "field": field, "value": m.group(1)}
+    if re.fullmatch(r"-?\d+(\.\d+)?", expr):
+        v = float(expr)
+        return {"kind": kind, "op": "set", "field": field,
+                "value": int(v) if v.is_integer() else v}
+    return None
+
+
+def extract_options(consts: dict) -> dict:
+    """{command: {kind, op: set|toggle|list, field, value…}} for the
+    option buttons of kTeX's element tabs."""
+    src = "\n".join(p.read_text(encoding="utf-8") for p in
+                    sorted((KTEX / "src" / "app" / "actions").glob("*.ts")))
+    opts = {}
+    for cid, kind, field, expr in _UPD_FIRST.findall(src):
+        o = _option(kind, field, expr)
+        if o:
+            opts[cid] = o
+    for cid, field, expr, kind in _UPD_LAST.findall(src):
+        o = _option(kind, field, expr)
+        if o:
+            opts[cid] = o
+    for cid, kind, field in _TOGGLE.findall(src):
+        opts[cid] = {"kind": kind, "op": "toggle", "field": field,
+                     "default": False}
+    # The ones kTeX makes in loops.
+    for k, _name, labels in consts["FEYNMAN_PROCESSES"]:
+        opts[f"fey_{k}"] = {"kind": "feynman", "op": "set", "field": "process",
+                            "value": k, "also": {"labels": labels}}
+    for m in consts["MO_MOLECULES"]:
+        opts[f"mo_{m}"] = {"kind": "mo", "op": "set", "field": "molecule",
+                           "value": m}
+    for g in consts["GHS"]:
+        opts[f"ghs_{g[0]}"] = {"kind": "hazard", "op": "list",
+                               "field": "pictograms", "value": g[0]}
+    for g in consts["SIGNS"]:
+        opts[f"sg_{g[0]}"] = {"kind": "signs", "op": "list", "field": "signs",
+                              "value": g[0]}
+    for g in consts["WAVE_KINDS"]:
+        opts[f"wv_k_{g[0]}"] = {"kind": "wave", "op": "set", "field": "kind",
+                                "value": g[0]}
+    for g in consts["GEO_SHAPES"]:
+        if g[0] != "custom":        # free mode needs kTeX's editor
+            opts[f"geo_{g[0]}"] = {"kind": "geometry", "op": "set",
+                                   "field": "shape", "value": g[0]}
+    for t in ("bar", "hbar", "line", "pie"):
+        opts[f"ch_{t}"] = {"kind": "chart", "op": "set", "field": "type",
+                           "value": t}
+    for z in ("small", "medium", "large"):
+        opts[f"ch_{z}"] = {"kind": "chart", "op": "set", "field": "size",
+                           "value": z}
+    for i, lang in enumerate(consts["CODE_LANGUAGES"]):
+        opts[f"cd_lang_{i}"] = {"kind": "code", "op": "set",
+                                "field": "language", "value": lang[0]}
+    for v in ("month", "week", "day"):
+        opts[f"of_cal_{v}"] = {"kind": "calendar", "op": "set",
+                               "field": "view", "value": v}
+    for st in ("bar", "centered", "side"):
+        opts[f"of_lh_{st}"] = {"kind": "letterhead", "op": "set",
+                               "field": "style", "value": st}
+    return opts
 
 # Read each element's settings type with the TypeScript checker.
 SCHEMA_JS = r"""
@@ -190,8 +274,12 @@ def main():
     if not (KTEX / "src" / "core" / "widgets.ts").is_file():
         raise SystemExit(f"kTeX not found at {KTEX}")
     OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=KTEX / "node_modules") as td:
-        tmp = Path(td)
+    # Inside kTeX's node_modules (so node resolves its packages), under a
+    # fixed name (the bundle quotes the shim's path: no diff noise).
+    tmp = KTEX / "node_modules" / ".kslide_vendor"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
         (tmp / "jsx-runtime.js").write_text(JSX_SHIM, encoding="utf-8")
         (tmp / "entry.ts").write_text(ENTRY, encoding="utf-8")
         (tmp / "ribbon.ts").write_text(RIBBON_ENTRY, encoding="utf-8")
@@ -207,16 +295,30 @@ def main():
         (OUT / "elements.js").write_text(head + POLYFILLS + js,
                                          encoding="utf-8")
 
-        # 2. The ribbon as data (run in node, dumped as JSON).
+        # 2. Each element's settings type.
+        schema = json.loads(run(["node", str(tmp / "schema.mjs"), str(KTEX)],
+                                cwd=tmp))
+        (OUT / "schema.json").write_text(
+            json.dumps(schema, indent=1, ensure_ascii=False),
+            encoding="utf-8")
+
+        # 3. The ribbon as data (run in node, dumped as JSON): the element
+        # tabs, each element's own tab, and what its option buttons do.
         bundle(tmp, tmp / "ribbon.ts", tmp / "ribbon.mjs", "esm")
         dump = tmp / "dump.mjs"
+        names = ["COMMANDS", "RIBBON_TABS", "FEYNMAN_PROCESSES",
+                 "MO_MOLECULES", "GHS", "SIGNS", "WAVE_KINDS", "GEO_SHAPES",
+                 "CODE_LANGUAGES"]
         dump.write_text(
-            f"import {{ COMMANDS, RIBBON_TABS }} from {json.dumps(str(tmp / 'ribbon.mjs'))}\n"
-            "process.stdout.write(JSON.stringify({ COMMANDS, RIBBON_TABS }))\n",
+            f"import {{ {', '.join(names)} }} from "
+            f"{json.dumps(str(tmp / 'ribbon.mjs'))}\n"
+            f"process.stdout.write(JSON.stringify({{ {', '.join(names)} }}))\n",
             encoding="utf-8")
         data = json.loads(run(["node", str(dump)], cwd=tmp))
         tabs = [t for t in data["RIBBON_TABS"]
                 if t["name"] in KEEP_TABS and not t.get("context")]
+        context = [t for t in data["RIBBON_TABS"]
+                   if t.get("context") in schema]
         used: set[str] = set()
 
         def collect(cid):
@@ -231,7 +333,7 @@ def main():
                 collect(m.get("command"))
                 for s in m.get("items") or []:
                     walk_menu(s)
-        for t in tabs:
+        for t in tabs + context:
             for g in t["groups"]:
                 for cid in (g.get("large") or []):
                     collect(cid)
@@ -239,17 +341,16 @@ def main():
                     for cid in row:
                         collect(cid)
         commands = {k: v for k, v in data["COMMANDS"].items() if k in used}
+        options = {k: v for k, v in extract_options(data).items()
+                   if k in used}
         (OUT / "ribbon.json").write_text(
-            json.dumps({"tabs": tabs, "commands": commands}, indent=1,
+            json.dumps({"tabs": tabs, "context": context,
+                        "commands": commands, "options": options}, indent=1,
                        ensure_ascii=False), encoding="utf-8")
-
-        # 3. Each element's settings type.
-        schema = run(["node", str(tmp / "schema.mjs"), str(KTEX)], cwd=tmp)
-        (OUT / "schema.json").write_text(
-            json.dumps(json.loads(schema), indent=1, ensure_ascii=False),
-            encoding="utf-8")
         (OUT / "SOURCE").write_text(f"KherveTeX-React v{count} {sha}\n",
                                     encoding="utf-8")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     for f in ("elements.js", "ribbon.json", "schema.json"):
         print(f"{f}: {(OUT / f).stat().st_size // 1024} KB")
 
