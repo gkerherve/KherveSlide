@@ -10,7 +10,7 @@ is built around.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QListWidget, QListWidgetItem
 
@@ -18,7 +18,8 @@ from .canvas import render_thumbnail
 from .model import Deck
 
 
-THUMB_W = 200
+THUMB_W = 200          # the starting width; the pages then fit the frame
+MIN_THUMB_W = 80
 
 
 def faded(pm: QPixmap) -> QPixmap:
@@ -69,7 +70,16 @@ class SlideNavigator(QListWidget):
         self._press: tuple | None = None    # (row, QPoint) of the press
         self._drop_row: int | None = None   # insertion row while dragging
         self.setUniformItemSizes(False)
-        self.setFixedWidth(THUMB_W + 36)
+        # The pages fit the frame's width (as the PDF does, and kTeX's PDF
+        # panel): drag the divider and they grow with it.
+        self.thumb_w = THUMB_W
+        self.setMinimumWidth(MIN_THUMB_W + 36)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._deck: Deck | None = None
+        self._fit_timer = QTimer(self)
+        self._fit_timer.setSingleShot(True)
+        self._fit_timer.setInterval(120)
+        self._fit_timer.timeout.connect(self._fit_width)
         # PowerPoint's thumbnails: the selected slide is outlined in its
         # orange-red, a hovered one in grey — no coloured fill.
         self.setStyleSheet(
@@ -99,17 +109,17 @@ class SlideNavigator(QListWidget):
         if self.backdrop_for is None:
             return None
         from .canvas import thumbnail_dpr
-        return self.backdrop_for(index, int(THUMB_W * thumbnail_dpr()))
+        return self.backdrop_for(index, int(self.thumb_w * thumbnail_dpr()))
 
     def _thumb(self, deck: Deck, index: int) -> QPixmap:
         """Slide *index*'s thumbnail: its page of the compiled PDF when
         there is one, else drawn from the deck over the themed page."""
         if self.pdf_page_for is not None and not deck.slides[index].hidden:
             from .canvas import thumbnail_dpr
-            pm = self.pdf_page_for(index, int(THUMB_W * thumbnail_dpr()))
+            pm = self.pdf_page_for(index, int(self.thumb_w * thumbnail_dpr()))
             if pm is not None and not pm.isNull():
                 return pm
-        pm = render_thumbnail(deck.slides[index], deck, THUMB_W,
+        pm = render_thumbnail(deck.slides[index], deck, self.thumb_w,
                               self._backdrop(index))
         return faded(pm) if deck.slides[index].hidden else pm
 
@@ -141,14 +151,16 @@ class SlideNavigator(QListWidget):
     def refresh(self, deck: Deck, current: int):
         """Rebuild every thumbnail from the deck and keep *current*
         selected."""
+        self._deck = deck
+        self.setIconSize(QSize(self.thumb_w, self.thumb_w * 9 // 16))
         self._suppress = True
         self.clear()
         if self.master_index is not None:
-            pm = render_thumbnail(deck.master, deck, THUMB_W,
+            pm = render_thumbnail(deck.master, deck, self.thumb_w,
                                   self._backdrop(self.master_index))
             item = QListWidgetItem(QIcon(pm), "  Master")
             h = round(pm.height() / pm.devicePixelRatio())
-            item.setSizeHint(QSize(THUMB_W + 8, h + 8))
+            item.setSizeHint(QSize(self.thumb_w + 8, h + 8))
             item.setToolTip("The master: what you put on it shows on "
                             "every slide")
             item.setFlags(item.flags() & ~Qt.ItemIsDragEnabled)
@@ -165,7 +177,7 @@ class SlideNavigator(QListWidget):
                 item.setToolTip("Hidden — not in the PDF or the slideshow "
                                 "(right-click ▸ Show slide)")
             h = round(pm.height() / pm.devicePixelRatio())
-            item.setSizeHint(QSize(THUMB_W + 8, h + 8))
+            item.setSizeHint(QSize(self.thumb_w + 8, h + 8))
             item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             item.setData(Qt.UserRole, i)   # source index, survives reorder
             self.addItem(item)
@@ -180,6 +192,32 @@ class SlideNavigator(QListWidget):
             return
         if 0 <= index < self.count():
             self.item(index).setIcon(self._icon(self._thumb(deck, index)))
+
+    # ---- the pages fit the frame's width ----
+    def _width_for_frame(self) -> int:
+        # item border + padding + the list's spacing on both sides
+        return max(MIN_THUMB_W, self.viewport().width() - 2 * self.spacing()
+                   - 16)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if abs(self._width_for_frame() - self.thumb_w) > 2:
+            self._fit_timer.start()
+
+    def _fit_width(self) -> None:
+        """New thumbnails at the frame's width, keeping the selection and
+        where the list is scrolled to."""
+        w = self._width_for_frame()
+        if abs(w - self.thumb_w) <= 2:
+            return
+        self.thumb_w = w
+        if self._deck is None or self.count() == 0:
+            self.setIconSize(QSize(w, w * 9 // 16))
+            return
+        bar = self.verticalScrollBar()
+        frac = bar.value() / bar.maximum() if bar.maximum() else 0.0
+        self.refresh(self._deck, max(0, self.currentRow()))
+        bar.setValue(round(frac * bar.maximum()))
 
     # ---- drag a slide up or down ----
     def _insertion_row(self, pos) -> int:
