@@ -457,6 +457,11 @@ class _Exporter:
 
     def _font(self, family: str = "") -> str:
         from .serializer import deck_body_family, deck_typeface
+        from . import fonts
+        if family and not fonts.is_generic(family):
+            # A named font: PowerPoint uses it by its name (a LaTeX font
+            # without its "(Times)"-style hint).
+            return re.sub(r"\s*\(.*\)$", "", family)
         if family in ("rm", "tt"):
             return DEFAULT_FONTS[family]
         face = deck_typeface(self.deck)

@@ -126,3 +126,108 @@ def load_typeface(key: str) -> str:
 
 def available() -> bool:
     return _loaded
+
+
+# ---------------------------------------------------------------- box fonts
+# The LaTeX fonts a box can pick (fonts.LATEX_FONTS): their files sit in
+# tectonic's cache once a compile used them. name -> Qt family ("" = not
+# there yet; retried after the next compile / fetch).
+_box_fonts: dict[str, str] = {}
+_fetching: set[str] = set()
+
+
+def _cache_file(name: str) -> Path | None:
+    global _font_dir
+    if _font_dir is False or _font_dir is None:
+        _font_dir = find_font_dir()
+    if _font_dir:
+        f = _font_dir / name
+        if f.exists():
+            return f
+    for root in _candidate_roots():
+        for f in sorted(Path(root).glob(f"data/*/{name}"))[:1]:
+            return f
+    return None
+
+
+def box_font(name: str) -> str:
+    """The Qt family that draws LaTeX font *name*, registering its files
+    from tectonic's cache; "" while they aren't cached."""
+    if name in _box_fonts and _box_fonts[name]:
+        return _box_fonts[name]
+    from . import fonts
+    files = fonts.files(name)
+    if not files:
+        return ""
+    from PySide6.QtGui import QFontDatabase
+    family = ""
+    for i, fname in enumerate(files):
+        f = _cache_file(fname)
+        if f is None:
+            if i == 0:
+                break
+            continue
+        fid = QFontDatabase.addApplicationFont(str(f))
+        if fid >= 0 and i == 0:
+            fams = QFontDatabase.applicationFontFamilies(fid)
+            family = fams[0] if fams else ""
+    _box_fonts[name] = family
+    return family
+
+
+def forget_missing() -> int:
+    """After a compile: look again for the LaTeX fonts not cached before.
+    Returns how many there were."""
+    gone = [k for k, v in _box_fonts.items() if not v]
+    for k in gone:
+        del _box_fonts[k]
+    return len(gone)
+
+
+def fetch(name: str, done=None) -> None:
+    """Have tectonic download LaTeX font *name* into its cache (a tiny
+    compile on a worker thread), then call *done()* on the GUI thread."""
+    from . import fonts
+    if name not in fonts.LATEX_FONTS or name in _fetching:
+        return
+    _fetching.add(name)
+
+    def work():
+        import tempfile
+        try:
+            from .compiler import compile_tex
+            tex = ("\\documentclass{article}\\usepackage[no-math]{fontspec}"
+                   "\\begin{document}" + fonts.latex(name)
+                   + " Aa \\textbf{Aa} \\textit{Aa} \\textbf{\\textit{Aa}}"
+                   "\\end{document}\n")
+            with tempfile.TemporaryDirectory() as d:
+                compile_tex(tex, Path(d), "font", prefer_cached=False)
+        except Exception:
+            pass
+        finally:
+            _fetching.discard(name)
+        forget_missing()
+        if done is not None:
+            _Relay.call(done)
+
+    _Relay.ensure()      # made on the GUI thread, so the call lands there
+    import threading
+    threading.Thread(target=work, daemon=True).start()
+
+
+class _Relay:
+    """Runs a callback on the GUI thread (from a worker thread)."""
+    _obj = None
+
+    @classmethod
+    def ensure(cls) -> None:
+        from PySide6.QtCore import QObject, Signal
+        if cls._obj is None:
+            class _R(QObject):
+                sig = Signal(object)
+            cls._obj = _R()
+            cls._obj.sig.connect(lambda f: f())
+
+    @classmethod
+    def call(cls, fn) -> None:
+        cls._obj.sig.emit(fn)

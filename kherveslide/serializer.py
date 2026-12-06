@@ -25,6 +25,7 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
+from . import fonts as _fonts
 from . import image_effects as _image_effects
 from . import shapes as _shapes
 from .model import (
@@ -105,8 +106,7 @@ def _styled_text(obj: SlideText) -> str:
     color = _hex_to_rgb_arg(obj.color)
     if color and color != "000000":
         body = f"\\textcolor[HTML]{{{color}}}{{{body}}}"
-    fam = {"rm": "\\rmfamily", "sf": "\\sffamily",
-           "tt": "\\ttfamily"}.get(getattr(obj, "font_family", ""), "")
+    fam = _fonts.latex(getattr(obj, "font_family", ""))
     # Justify is TeX's own default: no ragged command at all.
     align_cmd = {"center": "\\centering", "right": "\\raggedleft",
                  "left": "\\raggedright", "justify": ""}.get(
@@ -423,8 +423,7 @@ def _table_inner(obj: SlideTable) -> str:
                   f"\\textcolor{{ksTblCap}}{{{obj.caption}}}}}")
     lead = int(round(obj.font_pt * 1.2))
     sized = f"\\fontsize{{{obj.font_pt}}}{{{lead}}}\\selectfont"
-    fam = {"rm": "\\rmfamily", "sf": "\\sffamily",
-           "tt": "\\ttfamily"}.get(getattr(obj, "font_family", ""), "")
+    fam = _fonts.latex(getattr(obj, "font_family", ""))
     if fam:
         sized += fam
     rule_w = f"\\setlength{{\\arrayrulewidth}}{{{_fmt(obj.rule_width)}pt}}"
@@ -1107,6 +1106,12 @@ def serialize_deck(deck: Deck) -> str:
     # colortbl / shadows) is pulled in even when only the master needs it.
     _all_objs = [o for s in deck.slides for o in s.objects]
     _all_objs += list(getattr(deck, "master", Slide()).objects)
+    # A box set in a named font (a LaTeX font or one of this computer's):
+    # fontspec loads it (no-math keeps beamer's maths as it is). A theme
+    # typeface package may have loaded fontspec already.
+    if _fonts.needs_fontspec(getattr(o, "font_family", "") for o in _all_objs):
+        lines.append("\\ifdefined\\fontspec\\else"
+                     "\\usepackage[no-math]{fontspec}\\fi")
     # Chemistry typed into boxes (the chemistry editor writes \ce{…};
     # chemfig structures are normally placed as compiled pictures).
     _texts = " ".join(

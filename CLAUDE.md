@@ -229,6 +229,19 @@ colours) is on a compact Format toolbar that tracks the selection;
 deck/slide settings (title, author, theme, aspect, frame title,
 background) live in the menus.
 
+## Fonts (Home > Font)
+
+`fonts.py` (Qt-free) is every font a box can use (`font_family`): ""
+(the default: Latin Modern Sans, LaTeX's beamer font), sf / rm / tt,
+`LATEX_FONTS` (~100 free fonts from tectonic's bundle, loaded by file name
+with `\fontspec{stem}[Extension=…]` — they compile anywhere) and any other
+name = an installed font (`\fontspec{Name}`). The serializer loads
+`fontspec` [no-math] only when a box uses a named font. The canvas draws
+LaTeX fonts from tectonic's cache (`latex_fonts.box_font`, fetched by a
+tiny compile when missing) and installed fonts by name. `font_box.FontBox`
+is the Font combo (sections, previews, type to find). Playfair Display is
+left out: its licence forbids embedding in a PDF.
+
 ## Show in Visual / Code / PDF (as kTeX v728)
 
 Right-click menus in all three views. `show_in.py` (Qt-free) maps a place

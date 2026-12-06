@@ -1314,11 +1314,9 @@ class SlideWindow(QMainWindow):
         self._fmt_tb = ftb
 
         ftb.addWidget(QLabel(" Font "))
-        self.fmt_family = QComboBox()
-        for label, key in (("Default", ""), ("Sans-serif", "sf"),
-                           ("Serif", "rm"), ("Monospace", "tt")):
-            self.fmt_family.addItem(label, key)
-        self.fmt_family.setToolTip("Font type of the selected text box or table")
+        from .font_box import FontBox
+        self.fmt_family = FontBox()
+        self.fmt_family.setToolTip("Font of the selected text box or table")
         self.fmt_family.currentIndexChanged.connect(self._set_font_family)
         ftb.addWidget(self._holder(self.fmt_family))
         self.fmt_font = QSpinBox(); self.fmt_font.setRange(6, 160)
@@ -2288,9 +2286,17 @@ class SlideWindow(QMainWindow):
         item = self._selected_item()
         if item is None or not isinstance(item.obj, (SlideText, SlideTable)):
             return
-        item.obj.font_family = self.fmt_family.currentData()
+        name = self.fmt_family.current_font()
+        if name == getattr(item.obj, "font_family", ""):
+            return
+        item.obj.font_family = name
         item.update()
         self._touch_current()
+        # A LaTeX font not in tectonic's cache yet: fetch it, so the
+        # canvas can draw it (the PDF compile would fetch it too).
+        from . import fonts
+        if name in fonts.LATEX_FONTS and not latex_fonts.box_font(name):
+            latex_fonts.fetch(name, done=self.scene.update)
 
     # ---------------- layout ----------------
     def _build_ui(self):
@@ -3220,6 +3226,8 @@ class SlideWindow(QMainWindow):
             self._last_pdf = (getattr(self, "_compiling", None),
                               Path(result.pdf_path))
         self.console.setPlainText(self._clean_log(result.log))
+        if latex_fonts.forget_missing():   # the compile fetched a box's font
+            self.scene.update()
         if result.ok and result.pdf_path:
             self.pdf_view.show_pdf(Path(result.pdf_path))
             self.pdf_nav.show_pdf(Path(result.pdf_path))
@@ -5176,14 +5184,12 @@ class SlideWindow(QMainWindow):
         if is_table:
             self._loading = True
             self.fmt_font.setValue(obj.font_pt)
-            fi = self.fmt_family.findData(getattr(obj, "font_family", ""))
-            self.fmt_family.setCurrentIndex(fi if fi >= 0 else 0)
+            self.fmt_family.select(getattr(obj, "font_family", ""))
             self._loading = False
         if is_text:
             self._loading = True
             self.fmt_font.setValue(obj.font_pt)
-            fi = self.fmt_family.findData(getattr(obj, "font_family", ""))
-            self.fmt_family.setCurrentIndex(fi if fi >= 0 else 0)
+            self.fmt_family.select(getattr(obj, "font_family", ""))
             self.act_bold.setChecked(obj.bold)
             self.act_italic.setChecked(obj.italic)
             self._align_actions.get(obj.align, self._align_actions["left"]).setChecked(True)
@@ -6519,6 +6525,8 @@ class SlideWindow(QMainWindow):
         # The compile also filled tectonic's cache: pick up Latin Modern
         # for the canvas text if it wasn't there at start-up.
         if not latex_fonts.available() and latex_fonts.ensure_loaded():
+            self.scene.update()
+        if latex_fonts.forget_missing():   # LaTeX fonts a box uses, now cached
             self.scene.update()
         # Likewise a theme typeface (e.g. Carlito) the first compile fetched.
         face = deck_typeface(self.deck)

@@ -652,7 +652,21 @@ def canvas_font(pixel_size: int = 0, *, stretch: int = 0) -> QFont:
 
 
 def _apply_font_family(font: QFont, family: str) -> None:
-    """Reflect a box's LaTeX font type (rm/sf/tt) on the canvas."""
+    """Reflect a box's font on the canvas: beamer's own families
+    (rm/sf/tt), a LaTeX font (its files from tectonic's cache — until
+    they're there, the nearest generic family) or this computer's font."""
+    from . import fonts
+    if family and not fonts.is_generic(family):
+        entry = fonts.LATEX_FONTS.get(family)
+        if entry is None:                       # an installed font
+            font.setFamilies([family] + _sans_families())
+            return
+        from . import latex_fonts
+        qt = latex_fonts.box_font(family)
+        if qt:
+            font.setFamilies([qt] + _sans_families())
+            return
+        family = fonts.KIND_FALLBACK[entry[0]]
     if family == "rm":
         font.setFamilies(SERIF_FONT_FAMILIES)
         font.setStyleHint(QFont.Serif)

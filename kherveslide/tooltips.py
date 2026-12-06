@@ -123,10 +123,13 @@ TIPS = {
         "Blocks take their colours from the slide theme."),
     "font_family": (
         "Font",
-        "The typeface of the selected text box: the theme's default, "
-        "sans-serif, serif or monospace (typewriter).",
+        "The font of the selected text box or table: LaTeX's own Latin "
+        "Modern (the default, as in beamer and article), about a hundred "
+        "LaTeX fonts that compile anywhere (Overleaf too), or any font "
+        "installed on this computer.",
         [_PICK_BOX,
-         "Pick the font in the list — the whole box changes."],
+         "Pick the font in the list, or type part of its name — the "
+         "whole box changes."],
         "A PowerPoint import keeps its presentation's typeface."),
     "font_size": (
         "Font size",

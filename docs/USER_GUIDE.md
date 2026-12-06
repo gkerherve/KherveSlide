@@ -98,6 +98,14 @@ toolbar.
   size, **bold** / *italic* (`Ctrl+B` / `Ctrl+I` while typing),
   superscript, subscript, alignment, text and fill colours, bullets and
   numbered lists.
+- **Fonts** (Home → Font): the default is LaTeX's own Latin Modern Sans,
+  the standard beamer font (Latin Modern Roman, the standard article font,
+  and Latin Modern Mono are just below). Then come about a hundred
+  **LaTeX fonts** — Fira Sans, Lato, Roboto, Inter, EB Garamond, TeX Gyre
+  Pagella (Palatino), Termes (Times), Heros (Helvetica), Source Code
+  Pro… — which compile on any machine, Overleaf too, and last **this
+  computer's fonts**. Type part of a name to find one. A font of this
+  computer only compiles where it is installed.
 - **Bullets** are PowerPoint's round “•”, in the theme's text colour.
   Press `Tab` / `Shift+Tab` on a bullet to make it a sub-bullet or back.
 - **Maths in text**: type it between dollar signs, e.g. `$E = mc^2$`.
