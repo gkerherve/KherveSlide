@@ -281,6 +281,19 @@ and the margin.
 
 ## Compiling and the PDF
 
+### Show in Visual, Code and PDF
+
+Right-click to jump to the same place in another view, as in kTeX:
+
+- **Visual** (a box): **Show in Code** selects its text in the beamer
+  source; **Show in PDF** marks it on its page. While you type in a box,
+  it is the word at the caret.
+- **Code**: **Show in Visual** opens the box and selects the very word
+  you right-clicked (the third "the" of a box lands on the third "the");
+  **Show in PDF** marks that word on the slide's page.
+- **PDF**: **Show in Visual** / **Show in Code** go to the word you
+  right-clicked.
+
 - The PDF compiles automatically shortly after each change (in the two
   PDF modes). The round green-arrow button turns this on or off; the
   green **▶** button (`Ctrl+R`) compiles now.

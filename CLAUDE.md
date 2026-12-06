@@ -224,6 +224,15 @@ colours) is on a compact Format toolbar that tracks the selection;
 deck/slide settings (title, author, theme, aspect, frame title,
 background) live in the menus.
 
+## Show in Visual / Code / PDF (as kTeX v728)
+
+Right-click menus in all three views. `show_in.py` (Qt-free) maps a place
+both ways: the serializer's `% Slide N` header gives the slide, the box's
+lines found in that slide's source give the box, and inside it the word
+plus its occurrence number. The PDF side reads the word under the click
+by hit-testing each character's box (`PdfPreview.word_at`) and marks
+words with `find_on_page`.
+
 ## Overleaf (as kTeX)
 
 `overleaf.py` (Qt-free) + `overleaf_actions.py` (`OverleafSync`, the

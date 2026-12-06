@@ -642,7 +642,30 @@ class LatexView(QWidget):
         self._edit.centerCursor()
         return True
 
+    def select_range(self, start: int, end: int) -> None:
+        """Select source[start:end] and bring it to the middle."""
+        cur = self._edit.textCursor()
+        n = len(self._edit.toPlainText())
+        cur.setPosition(max(0, min(start, n)))
+        cur.setPosition(max(0, min(end, n)), QTextCursor.KeepAnchor)
+        self._edit.setTextCursor(cur)
+        self._edit.centerCursor()
+        self._edit.setFocus()
+
+    def caret(self) -> tuple[int, int]:
+        """(start, end) of the selection, or the caret twice."""
+        cur = self._edit.textCursor()
+        return cur.selectionStart(), cur.selectionEnd()
+
     def _show_context_menu(self, pos) -> None:
+        # As kTeX: Show in … acts on the word right-clicked (the selection,
+        # when the click is inside it).
+        cur = self._edit.textCursor()
+        at = self._edit.cursorForPosition(pos).position()
+        if not (cur.hasSelection()
+                and cur.selectionStart() <= at <= cur.selectionEnd()):
+            cur.setPosition(at)
+            self._edit.setTextCursor(cur)
         menu = self._edit.createStandardContextMenu()
         if self._extra_context_actions:
             menu.addSeparator()

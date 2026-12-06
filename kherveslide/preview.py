@@ -365,9 +365,76 @@ class PdfPreview(QWidget):
         except (AttributeError, TypeError):
             pass
 
+    def word_at(self, pos) -> tuple[int, str]:
+        """The page and the word under viewport point *pos* (-1, "" when
+        no page; "" when no word)."""
+        page = self.page_at(pos.y())
+        rect = self.page_rect(page) if page >= 0 else None
+        if rect is None:
+            return -1, ""
+        size = self._doc.pagePointSize(page)
+        if size.width() <= 0:
+            return page, ""
+        k = rect.width() / size.width()
+        pt = QPointF((pos.x() - rect.x()) / k, (pos.y() - rect.y()) / k)
+        try:
+            text = self._doc.getAllText(page).text()
+            # The character whose box holds the point (or is nearest it, a
+            # few points off at most): a slide holds little text.
+            best, best_d = -1, 6.0
+            for i, ch in enumerate(text[:6000]):
+                if not ch.strip():
+                    continue
+                for poly in self._doc.getSelectionAtIndex(page, i, 1).bounds():
+                    r = poly.boundingRect()
+                    if r.height() <= 0:
+                        continue
+                    dx = max(r.left() - pt.x(), 0, pt.x() - r.right())
+                    dy = max(r.top() - pt.y(), 0, pt.y() - r.bottom())
+                    d = (dx * dx + dy * dy) ** 0.5
+                    if d < best_d:
+                        best, best_d = i, d
+                if best_d == 0:
+                    break
+            if best < 0:
+                return page, ""
+            from .show_in import word_at
+            return page, word_at(text, best)[0]
+        except (AttributeError, TypeError, RuntimeError):
+            return page, ""
+
+    def find_on_page(self, text: str, page: int) -> None:
+        """Show in PDF: go to *page* and mark *text* there (the first match
+        on that page; the page alone when it is not found)."""
+        self.go_to_page(page)
+        if not text or self._search_model is None or self._view is None:
+            return
+        self._search_model.setSearchString(text)
+
+        def mark():
+            n = self._search_model.rowCount(QModelIndex())
+            for i in range(n):
+                r = self._search_model.resultAtIndex(i)
+                if r is not None and r.page() == page:
+                    self._view.setCurrentSearchResultIndex(i)
+                    loc = r.location()
+                    rect = self.page_rect(page)
+                    size = self._doc.pagePointSize(page)
+                    if rect is not None and size.height() > 0:
+                        k = rect.width() / size.width()
+                        bar = self._view.verticalScrollBar()
+                        y = rect.y() + loc.y() * k
+                        if not 0 <= y <= self._view.viewport().height():
+                            bar.setValue(bar.value() + int(
+                                y - self._view.viewport().height() / 3))
+                    return
+        QTimer.singleShot(250, mark)
+
     def _show_context_menu(self, pos) -> None:
         if not self._extra_context_actions:
             return
+        # What the menu's Show in … acts on: the page and word clicked.
+        self.menu_place = self.word_at(pos)
         menu = QMenu(self)
         for label, callback in self._extra_context_actions:
             menu.addAction(label, callback)

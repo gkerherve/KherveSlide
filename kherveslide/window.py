@@ -24,7 +24,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QAction, QActionGroup, QColor, QCursor, QFont, QIcon, QPainter, QPixmap,
-    QTextCharFormat,
+    QTextCharFormat, QTextCursor,
     QTextListFormat, QTransform,
 )
 from PySide6.QtWidgets import (
@@ -2341,6 +2341,7 @@ class SlideWindow(QMainWindow):
         self.pdf_nav.set_fit_to_width(True)
         self.pdf_nav.show_message("The PDF appears here once compiled")
         self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
+        self._add_show_in_pdf_menu(self.pdf_nav)
         self._nav_stack.addWidget(self.pdf_nav)
         nv.addWidget(self._nav_stack)
 
@@ -2510,6 +2511,10 @@ class SlideWindow(QMainWindow):
         # mode, in which slide changes no longer overwrite the source until
         # the user regenerates it from the WYSIWYG slides.
         self.latex_view.latexEdited.connect(self._on_latex_edited)
+        # As kTeX: Code ▸ right-click ▸ Show in Visual / Show in PDF.
+        self.latex_view._extra_context_actions += [
+            ("Show in Visual", self._code_show_in_visual),
+            ("Show in PDF", self._code_show_in_pdf)]
         self.latex_view.regenerateRequested.connect(
             self._regenerate_latex_from_slides)
         self.left_tabs = QTabWidget()
@@ -2530,6 +2535,7 @@ class SlideWindow(QMainWindow):
         # The Console sits in the main window, after the LaTeX tab.
         self.left_tabs.addTab(self.console, "Console")
         self.pdf_view = PdfPreview()
+        self._add_show_in_pdf_menu(self.pdf_view)
         self.right_tabs = QTabWidget()
         self.right_tabs.addTab(self.pdf_view, "PDF")
         self.overview = self._make_overview()
@@ -4741,6 +4747,12 @@ class SlideWindow(QMainWindow):
                 pst.setEnabled(self._clipboard_has_image())
                 exp = menu.addAction("Export to PNG…", self._export_picture_png)
                 exp.setEnabled(bool(item.obj.path))
+            # As kTeX: the same place in the source and in the PDF.
+            menu.addSeparator()
+            menu.addAction("Show in Code",
+                           lambda: self._visual_show_in("code"))
+            menu.addAction("Show in PDF",
+                           lambda: self._visual_show_in("pdf"))
             # Property dialogs live at the very bottom of the menu.
             menu.addSeparator()
             if isinstance(item.obj, SlideShape):
@@ -4763,6 +4775,152 @@ class SlideWindow(QMainWindow):
         paste = menu.addAction("Paste", lambda: self._paste(scene_pos))
         paste.setEnabled(self._can_paste())
         menu.exec(global_pos)
+
+    # ---------------- Show in Visual / Code / PDF (as kTeX) ----------------
+    def _add_show_in_pdf_menu(self, preview) -> None:
+        preview._extra_context_actions += [
+            ("Show in Visual",
+             lambda p=preview: self._pdf_show_in(p, "visual")),
+            ("Show in Code", lambda p=preview: self._pdf_show_in(p, "code"))]
+
+    def _visual_place(self):
+        """The place in Visual: the selected box, and the word at the caret
+        while it is being edited."""
+        from .show_in import Place, word_in_box
+        if self._master_mode or not 0 <= self.current < len(self.deck.slides):
+            return None
+        item = self._selected_item()
+        if item is None and self._edit_hidden_item is not None:
+            item = self._edit_hidden_item
+        objs = self.deck.slides[self.current].objects
+        if item is None or item.obj not in objs:
+            return Place(self.current)
+        oi = next(i for i, o in enumerate(objs) if o is item.obj)
+        ed = self._editor()
+        if ed is not None and self._edit_hidden_item is item:
+            cur = ed.textCursor()
+            if not cur.hasSelection():
+                cur.select(QTextCursor.WordUnderCursor)
+            word = cur.selectedText().strip()
+            if word:
+                # Which occurrence: count it in the editor's plain text.
+                plain = ed.toPlainText()
+                from .show_in import _nth
+                return Place(self.current, oi, word,
+                             _nth(plain, word, cur.selectionStart()))
+        return Place(self.current, oi)
+
+    def _visual_show_in(self, where: str) -> None:
+        place = self._visual_place()
+        if place is None:
+            return
+        if where == "code":
+            self._show_place_in_code(place)
+        else:
+            self._show_place_in_pdf(place)
+
+    def _code_place(self):
+        from .show_in import place_in_source
+        a, b = self.latex_view.caret()
+        return place_in_source(self.latex_view.source(), self.deck, a, b)
+
+    def _code_show_in_visual(self) -> None:
+        place = self._code_place()
+        if place is None:
+            self.statusBar().showMessage(
+                "That is not on a slide (the preamble is not in Visual).",
+                4000)
+            return
+        self._show_place_in_visual(place)
+
+    def _code_show_in_pdf(self) -> None:
+        place = self._code_place()
+        if place is None:
+            self.statusBar().showMessage(
+                "That is not on a slide of the PDF.", 4000)
+            return
+        self._show_place_in_pdf(place)
+
+    def _pdf_show_in(self, preview, where: str) -> None:
+        from .show_in import place_of_word, slide_of_page
+        page, word = getattr(preview, "menu_place", (-1, ""))
+        si = slide_of_page(self.deck, page) if page >= 0 else None
+        if si is None:
+            return
+        place = place_of_word(self.deck, si, word)
+        if where == "code":
+            self._show_place_in_code(place)
+        else:
+            self._show_place_in_visual(place)
+
+    def _show_place_in_visual(self, place) -> None:
+        from .show_in import nth_in_box
+        if self.start_page_shown():
+            self.hide_start_page()
+        if self._master_mode:
+            self.set_view_mode(VIEW_NORMAL)
+        self.left_tabs.setCurrentWidget(self._wysiwyg_page)
+        if self._view_mode != VIEW_NORMAL:
+            self.set_view_mode(VIEW_NORMAL)
+        if place.slide != self.current:
+            self.nav.setCurrentRow(place.slide)
+        if place.obj is None or place.obj >= len(self.slide.objects):
+            self.scene.clearSelection()
+            self.statusBar().showMessage(f"Slide {place.slide + 1}", 4000)
+            return
+        obj = self.slide.objects[place.obj]
+        self._select_object(obj)
+        item = next((it for it in self._items if it.obj is obj), None)
+        if place.word and item is not None and isinstance(obj, SlideText) \
+                and nth_in_box(obj, place.word, place.nth) >= 0:
+            # Into the box, the very word selected.
+            self._begin_box_edit(item)
+            ed = self._editor()
+            if ed is not None:
+                from PySide6.QtGui import QTextDocument
+                cur = ed.textCursor()
+                cur.movePosition(QTextCursor.Start)
+                ed.setTextCursor(cur)
+                for _ in range(place.nth + 1):
+                    if not ed.find(place.word,
+                                   QTextDocument.FindWholeWords):
+                        break
+        self.statusBar().showMessage(
+            f"Slide {place.slide + 1}"
+            + (f": “{place.word}”" if place.word else ""), 4000)
+
+    def _show_place_in_code(self, place) -> None:
+        from .show_in import source_range
+        if self.start_page_shown():
+            self.hide_start_page()
+        if self._edit_proxy is not None:
+            self._finish_edit()
+        self.left_tabs.setCurrentWidget(self.latex_view)
+        rng = source_range(self.latex_view.source(), self.deck, place)
+        if rng is None:
+            self.statusBar().showMessage(
+                "That slide is hidden: it is not in the source.", 4000)
+            return
+        self.latex_view.select_range(*rng)
+
+    def _show_place_in_pdf(self, place) -> None:
+        from .show_in import pdf_page, pdf_words
+        page = pdf_page(self.deck, place.slide)
+        if page is None:
+            self.statusBar().showMessage(
+                "That slide is hidden: it is not in the PDF.", 4000)
+            return
+        target = self.pdf_nav
+        if self._nav_stack.currentWidget() is not self.pdf_nav \
+                or not self._nav_list_panel.isVisible():
+            target = self.pdf_view
+            if not self.pdf_view.isVisible():
+                self.act_pdf_detach.trigger()
+        if target.page_count() < 1:
+            self.statusBar().showMessage(
+                "Compile the PDF first (Ctrl+R).", 4000)
+            return
+        target.find_on_page(pdf_words(self.deck, place), page)
 
     def _box_style_dialog(self):
         item = self._selected_item()
