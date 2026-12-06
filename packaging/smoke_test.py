@@ -8,6 +8,7 @@ when the code that imports it runs. This checks that
 
 * the stamped VERSION is bundled and matches ``--version`` if given;
 * the bundled tectonic runs (without it no slide ever compiles);
+* kTeX's elements run in QtQml's JavaScript engine (``--selftest-ktex``);
 * the user guide, example media and theme previews are inside;
 * on first launch the app copies its bundled LaTeX packages into an
   EMPTY tectonic cache, and a beamer slide then compiles from that cache
@@ -77,6 +78,16 @@ def main() -> None:
     if out.returncode != 0:
         _fail(f"bundled tectonic does not run: {out.stderr.strip()[-300:]}")
     print(f"bundled {out.stdout.strip()}", flush=True)
+
+    # kTeX's elements run in QtQml's QJSEngine: the trimmed bundle must
+    # still carry it (spec_common.trim drops only Quick / WebEngine / 3D).
+    out = subprocess.run([str(exe), "--selftest-ktex"], capture_output=True,
+                         text=True, timeout=120,
+                         env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+    if out.returncode != 0:
+        _fail("kTeX's elements do not run in the frozen app "
+              f"(exit {out.returncode}): {(out.stderr or '').strip()[-500:]}")
+    print("kTeX elements run (QJSEngine)", flush=True)
 
     work = Path(tempfile.mkdtemp(prefix="kslide_smoke_"))
     cache = work / "tectonic-cache"          # empty: a brand-new machine

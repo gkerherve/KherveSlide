@@ -29,6 +29,23 @@ EXCLUDES = [
 ]
 
 
+#: Qt parts PySide6's QtQml hook drags in that kSlide never loads: Qt
+#: Quick and its controls, Quick 3D, WebEngine (~200 MB on its own) and the
+#: QML modules folder. Only the Qt6Qml library itself is needed — kTeX's
+#: elements run in its QJSEngine (smoke_test.py --selftest-ktex checks).
+_TRIM = ("webengine", "qt6quick", "qtquick", "qt6qmlcompiler", "qt3d",
+         "qt63d", "quick3d", "/qml/", "\\qml\\", "qtwebengine_locales",
+         "qtwebengine_", "qt6virtualkeyboard", "qtvirtualkeyboard")
+
+
+def trim(toc):
+    """*toc* (Analysis binaries or datas) without the unused Qt parts."""
+    def keep(entry):
+        dest = "/" + str(entry[0]).replace("\\", "/").lower() + "/"
+        return not any(t.replace("\\", "/") in dest for t in _TRIM)
+    return [e for e in toc if keep(e)]
+
+
 def git_version():
     """(full, short): 'N+sha7' and 'N' — the commit count, the same
     number the title bar shows (as kTeX)."""

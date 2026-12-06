@@ -84,7 +84,25 @@ def _center_on_main_screen(win) -> None:
              geo.center().y() - win.height() // 2)
 
 
+def _selftest_ktex() -> int:
+    """``--selftest-ktex``: run one of kTeX's elements in QJSEngine and
+    print its LaTeX — the release smoke test's proof that the frozen app
+    still carries what QtQml needs after the unused Qt parts are trimmed."""
+    from PySide6.QtCore import QCoreApplication
+    QCoreApplication(sys.argv)
+    from . import ktex_elements
+    kind = "timeline" if "timeline" in ktex_elements.kinds() \
+        else ktex_elements.kinds()[0]
+    tex = ktex_elements.latex(kind, ktex_elements.defaults(kind))
+    if sys.stdout is not None:      # a windowed Windows build has none
+        print(f"ktex {kind} ok {len(tex)}" if tex.strip() else "ktex empty",
+              flush=True)
+    return 0 if tex.strip() else 1
+
+
 def main() -> int:
+    if "--selftest-ktex" in sys.argv:
+        return _selftest_ktex()
     if "--mcp-server" in sys.argv:
         # A frozen build re-executes itself as the MCP stdio server (no Qt).
         from .mcp_server import main as mcp_main

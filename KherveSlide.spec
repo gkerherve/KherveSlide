@@ -69,6 +69,11 @@ a = Analysis(
     noarchive=False,
 )
 
+# QtQml's hook brings Qt Quick, Quick 3D and WebEngine (~200 MB) that
+# kSlide never loads; only QJSEngine (Qt6Qml) is used.
+a.binaries = common.trim(a.binaries)
+a.datas = common.trim(a.datas)
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
