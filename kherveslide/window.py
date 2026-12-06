@@ -23,7 +23,7 @@ from PySide6.QtCore import (
     QThread, QTimer, Qt, Signal,
 )
 from PySide6.QtGui import (
-    QAction, QActionGroup, QColor, QCursor, QFont, QPainter, QPixmap,
+    QAction, QActionGroup, QColor, QCursor, QFont, QIcon, QPainter, QPixmap,
     QTextCharFormat,
     QTextListFormat, QTransform,
 )
@@ -395,6 +395,52 @@ class _InlineEditor(QTextEdit):
         fmt = QTextCharFormat()
         fmt.setFontItalic(not self.fontItalic())
         self._merge_format(fmt)
+
+    def toggle_underline(self):
+        fmt = QTextCharFormat()
+        fmt.setFontUnderline(not self.fontUnderline())
+        self._merge_format(fmt)
+
+    def toggle_strike(self):
+        fmt = QTextCharFormat()
+        fmt.setFontStrikeOut(not self.currentCharFormat().fontStrikeOut())
+        self._merge_format(fmt)
+
+    def set_highlight(self, colour: str):
+        """Text Highlight Colour on the selection; "" removes it."""
+        fmt = QTextCharFormat()
+        if colour:
+            fmt.setBackground(QColor(colour))
+            self._merge_format(fmt)
+            return
+        cursor = self.textCursor()
+        if cursor.hasSelection():
+            # mergeCharFormat can't clear a property: rebuild each run.
+            from PySide6.QtGui import QTextCursor
+            a, b = cursor.selectionStart(), cursor.selectionEnd()
+            c = QTextCursor(self.document())
+            for pos in range(a, b):
+                c.setPosition(pos)
+                c.setPosition(pos + 1, QTextCursor.KeepAnchor)
+                f = c.charFormat()
+                f.clearBackground()
+                c.setCharFormat(f)
+
+    def change_case(self, mode: str):
+        """Change Case on the selected words (Sentence / lower / UPPER /
+        Capitalise / tOGGLE)."""
+        from .serializer import change_case
+        cursor = self.textCursor()
+        if not cursor.hasSelection():
+            return
+        fmt = cursor.charFormat()
+        cursor.insertText(change_case(cursor.selectedText(), mode), fmt)
+
+    def clear_formatting(self):
+        cursor = self.textCursor()
+        if not cursor.hasSelection():
+            return
+        cursor.setCharFormat(QTextCharFormat())
 
     def toggle_superscript(self):
         self._toggle_valign(QTextCharFormat.AlignSuperScript)
@@ -1184,7 +1230,8 @@ class SlideWindow(QMainWindow):
         self._align_actions = {}
         for key, factory, tip in (("left", icons.align_left, "Align left"),
                                   ("center", icons.align_center, "Centre"),
-                                  ("right", icons.align_right, "Align right")):
+                                  ("right", icons.align_right, "Align right"),
+                                  ("justify", icons.align_justify, "Justify")):
             a = QAction(factory(), tip, self, checkable=True)
             a.triggered.connect(lambda _=False, k=key: self._set_align(k))
             self._align_group.addAction(a); ftb.addAction(a)
@@ -1192,11 +1239,11 @@ class SlideWindow(QMainWindow):
             self._themed_icons.append((a, factory))
         ftb.addSeparator()
 
-        tc_factory = lambda: icons._glyph_icon("A", color=QColor("#C00000"))
-        fill_factory = lambda: icons._glyph_icon("█", color=QColor("#FFC000"))
-        self.act_textcolor = QAction(tc_factory(), "Text colour", self)
+        tc_factory = icons.font_color
+        fill_factory = icons.shape_fill
+        self.act_textcolor = QAction(tc_factory(), "Font Color", self)
         self.act_textcolor.triggered.connect(lambda: self._pick_obj_color("color"))
-        self.act_fill = QAction(fill_factory(), "Fill colour", self)
+        self.act_fill = QAction(fill_factory(), "Shape Fill", self)
         self.act_fill.triggered.connect(lambda: self._pick_obj_color("fill"))
         ftb.addAction(self.act_textcolor); ftb.addAction(self.act_fill)
         self._themed_icons += [(self.act_textcolor, tc_factory),
@@ -1432,10 +1479,6 @@ class SlideWindow(QMainWindow):
                 QMenu(self), lambda n: self._apply_layout(self.current, n)),
             self)
         paste = A(icons.paste, "Paste", self._paste)
-        shapes_btn = menu_action(icons.rect_tool(), "Shapes",
-                                 self._m_shapes, self)
-        arrange_btn = menu_action(icons.to_front(), "Arrange",
-                                  zorder_menu(), self)
         picture = A(icons.image_box, "Picture", self._add_picture)
         text_box = A(icons.text_box, "Text Box", self._add_text)
         bullets = A(icons.bullet_list, "Bullets", self._insert_bullets)
@@ -1448,28 +1491,110 @@ class SlideWindow(QMainWindow):
         designer = A(icons.theme_palette, "Designer",
                      self._open_theme_wizard)
 
-        # ---- Home ----
+        # ---- Home (PowerPoint's groups and buttons, in its order) ----
+        from .ppt_colors import color_menu
+        self._last_highlight = "#FFFF00"
+        self.act_painter = A(icons.format_painter, "Format Painter",
+                             self._format_painter, checkable=True)
+        grow = A(icons.font_grow, "Increase Font Size",
+                 lambda: self._font_step(True))
+        shrink = A(icons.font_shrink, "Decrease Font Size",
+                   lambda: self._font_step(False))
+        clear_fmt = A(icons.clear_format, "Clear All Formatting",
+                      self._clear_formatting)
+        self.act_underline = A(icons.underline, "Underline",
+                               lambda: self._toggle_box_cmd("uline",
+                                                            "Underline"))
+        self.act_strike = A(icons.strike, "Strikethrough",
+                            lambda: self._toggle_box_cmd("sout",
+                                                         "Strikethrough"))
+        spacing = menu_action(icons.char_spacing(), "Character Spacing",
+                              self._choice_menu("char_spacing", (
+                                  ("Very Tight", -1.5), ("Tight", -0.75),
+                                  ("Normal", 0.0), ("Loose", 1.5),
+                                  ("Very Loose", 3.0)),
+                                  "Character Spacing"), self)
+        case_menu = QMenu(self)
+        for label, mode in (("Sentence case.", "sentence"),
+                            ("lowercase", "lower"), ("UPPERCASE", "upper"),
+                            ("Capitalize Each Word", "title"),
+                            ("tOGGLE cASE", "toggle")):
+            case_menu.addAction(label, lambda m=mode: self._change_case(m))
+        case = menu_action(icons.change_case(), "Change Case", case_menu, self)
+        highlight = A(icons.highlight, "Text Highlight Color",
+                      lambda: self._highlight(self._last_highlight))
+        highlight.setProperty("ribbon_menu", color_menu(
+            self, self._highlight, no_color="No Color"))
+        self.act_textcolor.setProperty("ribbon_menu", color_menu(
+            self, lambda c: self._set_obj_color("color", c),
+            automatic="Automatic"))
+        self.act_fill.setProperty("ribbon_menu", color_menu(
+            self, self._set_shape_fill, no_color="No Fill"))
+        outline = A(icons.shape_outline, "Shape Outline",
+                    lambda: self._color_menu_at("border_color"))
+        outline.setProperty("ribbon_menu", color_menu(
+            self, self._set_outline, no_color="No Outline"))
+        indent_less = A(icons.indent_less, "Decrease List Level",
+                        lambda: self._indent(-1))
+        indent_more = A(icons.indent_more, "Increase List Level",
+                        lambda: self._indent(1))
+        line_sp = menu_action(icons.line_spacing(), "Line Spacing",
+                              self._choice_menu("line_spacing", (
+                                  ("1.0", 1.0), ("1.5", 1.5), ("2.0", 2.0),
+                                  ("2.5", 2.5), ("3.0", 3.0)),
+                                  "Line Spacing"), self)
+        cols = menu_action(icons.text_columns(), "Columns",
+                           self._choice_menu("columns", (
+                               ("One Column", 1), ("Two Columns", 2),
+                               ("Three Columns", 3)), "Columns"), self)
+        tdir = menu_action(icons.text_direction(), "Text Direction",
+                           self._choice_menu("text_dir", (
+                               ("Horizontal", "horz"),
+                               ("Rotate all text 90°", "rot90"),
+                               ("Rotate all text 270°", "rot270")),
+                               "Text Direction"), self)
+        valign = menu_action(icons.align_text(), "Align Text",
+                             self._choice_menu("valign", (
+                                 ("Top", "top"), ("Middle", "middle"),
+                                 ("Bottom", "bottom")), "Align Text"), self)
+        smart = menu_action(icons.smartart(), "Convert to SmartArt",
+                            self._smartart_menu(), self)
+        reset = A(icons.slide_reset, "Reset", self._reset_slide)
+        section = menu_action(icons.section_icon(), "Section",
+                              self._section_menu(), self)
+        quick = menu_action(icons.quick_styles(), "Quick Styles",
+                            self._quick_styles_menu(), self)
+        shapes_btn = menu_action(icons.shapes_icon(), "Shapes",
+                                 self._m_shapes, self)
+        arrange_btn = menu_action(icons.arrange_icon(), "Arrange",
+                                  zorder_menu(), self)
+        for a, f in ((self.act_textcolor, icons.font_color),
+                     (self.act_fill, icons.shape_fill)):
+            self._themed_icons.append((a, f))
+
         home = rb.add_tab("Home")
         home.add_group("Clipboard", large=[paste], rows=[
             [A(icons.cut, "Cut", self._cut_selected)],
             [A(icons.copy, "Copy", self._copy_selected)],
-            [A(icons.duplicate, "Duplicate", self._duplicate_selected)]], text=True)
+            [self.act_painter]], text=True)
         home.add_group("Slides", large=[new_slide], rows=[
-            [layout_btn],
-            [A(icons.slide_remove, "Delete Slide", self._del_slide)],
-            [hide_slide]], text=True)
+            [layout_btn], [reset], [section]], text=True)
         home.add_group("Font", rows=[
-            [box(self.fmt_family), box(self.fmt_font)],
-            [self.act_bold, self.act_italic, self.act_super, self.act_sub,
-             self.act_textcolor]])
+            [box(self.fmt_family), box(self.fmt_font), grow, shrink,
+             clear_fmt],
+            [self.act_bold, self.act_italic, self.act_underline,
+             self.act_strike, self.act_super, self.act_sub, spacing, case,
+             highlight, self.act_textcolor]])
         home.add_group("Paragraph", rows=[
-            [bullets, numbered],
-            list(self._align_actions.values())])
+            [bullets, numbered, indent_less, indent_more, line_sp, cols],
+            [*self._align_actions.values(), tdir, valign, smart]])
         home.add_group("Drawing", large=[picture, shapes_btn, text_box,
-                                         arrange_btn],
-                       rows=[[box(self.type_combo)], [self.act_fill]])
+                                         arrange_btn, quick],
+                       rows=[[self.act_fill], [outline]], text=True)
         home.add_group("Editing", rows=[
-            [A(icons.find_icon, "Find", self._show_find)], [delete]], text=True)
+            [A(icons.find_icon, "Find", self._show_find)],
+            [A(icons.duplicate, "Duplicate", self._duplicate_selected)],
+            [delete]], text=True)
         home.add_group("Designer", large=[designer])
 
         # ---- Insert ----
@@ -1594,9 +1719,11 @@ class SlideWindow(QMainWindow):
 
         # PowerPoint's contextual tabs: shown only while one is selected.
         sf = rb.add_contextual_tab("Shape Format", "shape")
-        sf.add_group("Insert Shapes", large=[shapes_btn, text_box])
-        sf.add_group("Shape Styles", large=[self.act_fill,
-                                            self.act_textcolor])
+        sf.add_group("Insert Shapes", large=[shapes_btn, text_box],
+                     rows=[[box(self.type_combo)]])
+        sf.add_group("Shape Styles", large=[quick, self.act_fill,
+                                            self.act_textcolor],
+                     rows=[[outline]], text=True)
         sf.add_group("Arrange", large=[
             A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
             A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
@@ -1887,6 +2014,7 @@ class SlideWindow(QMainWindow):
                  (self._align_actions["left"], "align_left"),
                  (self._align_actions["center"], "align_center"),
                  (self._align_actions["right"], "align_right"),
+                 (self._align_actions["justify"], "align_justify"),
                  (self.act_textcolor, "text_colour"),
                  (self.act_fill, "fill_colour"),
                  (self.act_pic, "replace_image"),
@@ -1976,27 +2104,9 @@ class SlideWindow(QMainWindow):
         nav_head.addWidget(nav_title)
         self._nav_title = nav_title
         nav_head.addStretch(1)
-        # The left frame is the compiled beamer PDF (click a page to edit
-        # that slide); "Slides" swaps in the thumbnail list, for dragging
-        # slides into a new order.
-        self._left_btns = {}
-        for key, label, tip in (
-                ("pdf", "PDF", "The compiled PDF — click a page to edit "
-                 "that slide"),
-                ("slides", "Slides", "The slides list — drag to reorder, "
-                 "right-click for slide commands")):
-            b = QToolButton()
-            b.setText(label)
-            b.setCheckable(True)
-            b.setAutoRaise(True)
-            b.setToolTip(tip)
-            b.setStyleSheet(
-                "QToolButton { padding: 1px 6px; border-radius: 3px; }"
-                "QToolButton:checked { background: rgba(196, 62, 28, 46);"
-                " font-weight: 600; }")
-            b.clicked.connect(lambda _=False, k=key: self._set_left_frame(k))
-            nav_head.addWidget(b)
-            self._left_btns[key] = b
+        # The left frame IS the compiled beamer PDF (click a page to edit
+        # that slide) — no switch: the thumbnail list only stands in while
+        # no PDF can exist (Visual only, no compiler, the master slide).
         fold = QToolButton()
         fold.setText("«")
         fold.setAutoRaise(True)
@@ -2017,11 +2127,12 @@ class SlideWindow(QMainWindow):
         self._nav_stack.addWidget(self._recent_panel)
         self.pdf_nav = PdfPreview()
         self.pdf_nav.set_page_spacing(8)
+        # The pages fill the frame's width: drag the splitter to see the
+        # PDF bigger.
+        self.pdf_nav.set_fit_to_width(True)
         self.pdf_nav.show_message("The PDF appears here once compiled")
         self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
         self._nav_stack.addWidget(self.pdf_nav)
-        self._left_frame = QSettings("kherveDOC", "KherveSlide").value(
-            "left_frame", "pdf")
         nv.addWidget(self._nav_stack)
 
         self._nav_strip = QToolButton()
@@ -3615,12 +3726,6 @@ class SlideWindow(QMainWindow):
         finally:
             self._from_pdf_click = False
 
-    def _set_left_frame(self, which: str) -> None:
-        self._left_frame = "slides" if which == "slides" else "pdf"
-        QSettings("kherveDOC", "KherveSlide").setValue(
-            "left_frame", self._left_frame)
-        self._sync_left_frame()
-
     def _pdf_frame_usable(self) -> bool:
         """The PDF can stand in for the slides list: there is a compiler,
         the Visual-only layout (no background compiles) is not on, and the
@@ -3629,18 +3734,13 @@ class SlideWindow(QMainWindow):
                 and not getattr(self, "_master_mode", False))
 
     def _sync_left_frame(self) -> None:
-        """The left frame: the compiled PDF (default) or the slides list."""
-        if not hasattr(self, "_left_btns") or self.start_page_shown():
+        """The left frame: the compiled PDF, or the slides list while no
+        PDF can exist."""
+        if not hasattr(self, "_nav_stack") or self.start_page_shown():
             return
-        usable = self._pdf_frame_usable()
-        pdf = usable and self._left_frame == "pdf"
+        pdf = self._pdf_frame_usable()
         self._nav_stack.setCurrentWidget(self.pdf_nav if pdf else self.nav)
-        self._nav_title.setText("")
-        for key, b in self._left_btns.items():
-            b.setVisible(usable)
-            b.setChecked((key == "pdf") == pdf)
-        if not usable:
-            self._nav_title.setText("Slides")
+        self._nav_title.setText("PDF" if pdf else "Slides")
         if pdf:
             QTimer.singleShot(0, lambda: self.pdf_nav.go_to_page(
                 self._pdf_page_of(self.current)))
@@ -4602,6 +4702,8 @@ class SlideWindow(QMainWindow):
             self._enable_format(False)
             return
         item = selected[0] if selected else None
+        if item is not None:
+            self._apply_painter(item)
         # Lines and shapes have no editable "type"; everything else uses combo.
         no_type = item is not None and isinstance(item.obj,
                                                   (SlideLine, SlideShape))
@@ -4711,6 +4813,392 @@ class SlideWindow(QMainWindow):
         item.update()
         self._touch_current()
 
+    # ---------------- Home: the rest of PowerPoint's Font / Paragraph ----
+    # Font sizes the A^ / A˅ buttons step through, as PowerPoint's.
+    _FONT_STEPS = (8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44,
+                   48, 54, 60, 66, 72, 80, 88, 96, 120, 160)
+
+    def _text_target(self, what="this"):
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideText):
+            self.statusBar().showMessage(
+                f"Select a text box (or click into one) to use {what}", 4000)
+            return None
+        return item
+
+    def _editor(self):
+        return (self._edit_proxy.widget()
+                if self._edit_proxy is not None else None)
+
+    def _font_step(self, up: bool):
+        item = self._text_target("Increase / Decrease Font Size")
+        if item is None:
+            return
+        cur = item.obj.font_pt
+        if up:
+            new = next((v for v in self._FONT_STEPS if v > cur), cur + 8)
+        else:
+            new = next((v for v in reversed(self._FONT_STEPS) if v < cur),
+                       max(6, cur - 1))
+        new = max(6, min(160, int(new)))
+        if new != cur:
+            self.fmt_font.setValue(new)      # applies it (and undo)
+
+    def _change_box_text(self, item, text):
+        if item.obj.text != text:
+            item.obj.text = text
+            item.update()
+            self._touch_current()
+
+    def _toggle_box_cmd(self, cmd, what):
+        """Underline / Strikethrough: the selected run while editing, else
+        every line of the box (again to take it off)."""
+        ed = self._editor()
+        if ed is not None:
+            (ed.toggle_underline if cmd == "uline" else ed.toggle_strike)()
+            return
+        item = self._text_target(what)
+        if item is None:
+            return
+        from .serializer import wrap_text_runs
+        text = item.obj.text
+        if f"\\{cmd}{{" in text:
+            # Strip just this command, keeping other formatting.
+            import re as _re
+            while True:
+                m = _re.search(r"\\" + cmd + r"\{", text)
+                if not m:
+                    break
+                from .serializer import _brace_end
+                end = _brace_end(text, m.end() - 1)
+                text = text[:m.start()] + text[m.end():end - 1] + text[end:]
+        else:
+            text = wrap_text_runs(text, cmd)
+        self._change_box_text(item, text)
+
+    def _highlight(self, colour: str):
+        self._last_highlight = colour or self._last_highlight
+        ed = self._editor()
+        if ed is not None:
+            ed.set_highlight(colour)
+            return
+        item = self._text_target("Text Highlight Colour")
+        if item is None:
+            return
+        import re as _re
+        from .serializer import _brace_end, wrap_text_runs
+        text = item.obj.text
+        while True:                              # drop any old highlight
+            m = _re.search(r"\\colorbox\[HTML\]\{[0-9A-Fa-f]{6}\}\{", text)
+            if not m:
+                break
+            end = _brace_end(text, m.end() - 1)
+            text = text[:m.start()] + text[m.end():end - 1] + text[end:]
+        if colour:
+            text = wrap_text_runs(text, "colorbox",
+                                  f"[HTML]{{{colour.lstrip('#').upper()}}}")
+        self._change_box_text(item, text)
+
+    def _clear_formatting(self):
+        ed = self._editor()
+        if ed is not None:
+            ed.clear_formatting()
+            return
+        item = self._text_target("Clear All Formatting")
+        if item is None:
+            return
+        from .serializer import clear_inline_format
+        o = item.obj
+        o.text = clear_inline_format(o.text)
+        o.bold = o.italic = False
+        o.color = "#000000"
+        o.font_family = ""
+        o.char_spacing = 0.0
+        item.update()
+        self._touch_current()
+        self._on_selection()
+
+    def _change_case(self, mode: str):
+        ed = self._editor()
+        if ed is not None:
+            ed.change_case(mode)
+            return
+        item = self._text_target("Change Case")
+        if item is not None:
+            from .serializer import change_case
+            self._change_box_text(item, change_case(item.obj.text, mode))
+
+    def _set_text_attr(self, name, value, what="this"):
+        """One paragraph setting of the selected text box (line spacing,
+        character spacing, Align Text, columns, Text Direction, justify)."""
+        item = self._text_target(what)
+        if item is None or getattr(item.obj, name) == value:
+            return
+        setattr(item.obj, name, value)
+        item.update()
+        self._touch_current()
+
+    def _indent(self, delta: int):
+        ed = self._editor()
+        if ed is not None and ed._change_list_level(delta):
+            return
+        self.statusBar().showMessage(
+            "Click into a bullet or numbered line to change its list level",
+            4000)
+
+    def _set_outline(self, col: str):
+        """Shape Outline: the selected box's frame colour ("" = none)."""
+        item = self._selected_item()
+        if item is None or not hasattr(item.obj, "border_color"):
+            return
+        if item.obj.border_color != col:
+            item.obj.border_color = col
+            item.update()
+            self._touch_current()
+
+    def _set_shape_fill(self, col: str):
+        item = self._selected_item()
+        if item is None or not hasattr(item.obj, "fill"):
+            return
+        if item.obj.fill != col:
+            item.obj.fill = col
+            item.update()
+            self._touch_current()
+
+    # PowerPoint's Quick Styles: (name, fill, outline, text colour).
+    _QUICK_STYLES = (
+        ("Colored Outline - Blue", "", "#4472C4", "#000000"),
+        ("Colored Fill - Blue", "#4472C4", "#2F528F", "#FFFFFF"),
+        ("Colored Fill - Orange", "#ED7D31", "#AE5A21", "#FFFFFF"),
+        ("Colored Fill - Grey", "#A5A5A5", "#787878", "#FFFFFF"),
+        ("Colored Fill - Gold", "#FFC000", "#BC8C00", "#000000"),
+        ("Colored Fill - Green", "#70AD47", "#507E32", "#FFFFFF"),
+        ("Light 1 Fill, Colored Outline - Blue", "#DEEBF7", "#4472C4",
+         "#000000"),
+        ("Subtle Effect - Orange", "#FBE5D6", "#ED7D31", "#000000"),
+    )
+
+    def _quick_style(self, fill, outline, text):
+        item = self._selected_item()
+        if item is None or not hasattr(item.obj, "fill"):
+            self.statusBar().showMessage("Select a box to give it a style",
+                                         4000)
+            return
+        o = item.obj
+        o.fill, o.border_color = fill, outline
+        if hasattr(o, "fill2"):
+            o.fill2 = ""
+        if isinstance(o, SlideText):
+            o.color = text
+        item.update()
+        self._touch_current()
+
+    def _quick_styles_menu(self):
+        m = QMenu(self)
+        for name, fill, outline, text in self._QUICK_STYLES:
+            pm = QPixmap(28, 20); pm.fill(Qt.transparent)
+            p = QPainter(pm)
+            p.setPen(QColor(outline) if outline else Qt.NoPen)
+            p.setBrush(QColor(fill) if fill else Qt.NoBrush)
+            p.drawRoundedRect(1, 1, 26, 18, 3, 3)
+            p.setPen(QColor(text)); p.drawText(pm.rect(), Qt.AlignCenter, "Abc")
+            p.end()
+            m.addAction(QIcon(pm), name,
+                        lambda f=fill, o=outline, t=text:
+                        self._quick_style(f, o, t))
+        return m
+
+    # Format Painter: copy one box's look, paint it on the next one picked.
+    _PAINT_FIELDS = ("font_pt", "font_family", "color", "fill", "fill2",
+                     "gradient", "align", "bold", "italic", "line_spacing",
+                     "char_spacing", "valign", "columns", "text_dir",
+                     "border_color", "border_width", "corner", "border_style",
+                     "fill_opacity", "shadow", "corner_radius", "style",
+                     "opacity")
+
+    def _format_painter(self):
+        item = self._selected_item()
+        if item is None:
+            self.statusBar().showMessage(
+                "Select the box whose formatting you want to copy", 4000)
+            self.act_painter.setChecked(False)
+            return
+        if not self.act_painter.isChecked():
+            self._painter_fmt = None
+            return
+        self._painter_fmt = {k: getattr(item.obj, k)
+                             for k in self._PAINT_FIELDS
+                             if hasattr(item.obj, k)}
+        self._painter_src = item
+        self.statusBar().showMessage(
+            "Format Painter: click the box to apply this formatting to", 5000)
+
+    def _apply_painter(self, item) -> bool:
+        fmt = getattr(self, "_painter_fmt", None)
+        if not fmt or item is getattr(self, "_painter_src", None):
+            return False
+        self._painter_fmt = None
+        self.act_painter.setChecked(False)
+        changed = False
+        for k, v in fmt.items():
+            if hasattr(item.obj, k) and getattr(item.obj, k) != v:
+                setattr(item.obj, k, v)
+                changed = True
+        if changed:
+            item.update()
+            self._touch_current()
+        return changed
+
+    # ---------------- Home > Slides: Reset and Section ----------------
+    def _reset_slide(self):
+        """Put the slide's layout placeholders back where the layout has
+        them, keeping what was typed in them and the other objects."""
+        slide = self.deck.slides[self.current]
+        fresh = templates.instantiate_slide_layout(slide.layout or "Blank")
+        texts = [o for o in slide.objects if isinstance(o, SlideText)]
+        keep_rest = [o for o in slide.objects if not isinstance(o, SlideText)]
+        new_objs = []
+        for k, ph in enumerate(o for o in fresh.objects
+                               if isinstance(o, SlideText)):
+            if k < len(texts):
+                ph.text = texts[k].text
+            new_objs.append(ph)
+        new_objs += [o for o in fresh.objects
+                     if not isinstance(o, SlideText)]
+        extra = texts[len([o for o in fresh.objects
+                           if isinstance(o, SlideText)]):]
+        slide.objects = new_objs + extra + keep_rest
+        if fresh.title and not slide.title:
+            slide.title = fresh.title
+        self._reload_all()
+        self.statusBar().showMessage("Slide reset to its layout", 3000)
+
+    def _section_menu(self):
+        m = QMenu(self)
+        m.addAction(icons.section_icon(), "Add Section",
+                    self._add_section)
+        m.addAction("Rename Section", self._rename_section)
+        m.addAction("Remove Section", self._remove_section)
+        m.aboutToShow.connect(lambda: [
+            a.setEnabled(bool(self._section_of(self.current)[1]))
+            for a in m.actions()[1:]])
+        return m
+
+    def _section_of(self, row):
+        """(first slide, name) of the section *row* is in."""
+        for k in range(row, -1, -1):
+            if self.deck.slides[k].section:
+                return k, self.deck.slides[k].section
+        return -1, ""
+
+    def _add_section(self):
+        name, ok = QInputDialog.getText(self, "Add Section", "Section name:",
+                                        text="Untitled Section")
+        if ok and name.strip():
+            self.deck.slides[self.current].section = name.strip()
+            self._reload_all()
+
+    def _rename_section(self):
+        k, cur = self._section_of(self.current)
+        if k < 0:
+            return
+        name, ok = QInputDialog.getText(self, "Rename Section",
+                                        "Section name:", text=cur)
+        if ok and name.strip():
+            self.deck.slides[k].section = name.strip()
+            self._reload_all()
+
+    def _remove_section(self):
+        k, _ = self._section_of(self.current)
+        if k >= 0:
+            self.deck.slides[k].section = ""
+            self._reload_all()
+
+    # ---------------- Home > Paragraph menus ----------------
+    def _choice_menu(self, name, choices, what):
+        """A checkable menu setting one text-box attribute."""
+        m = QMenu(self)
+        group = QActionGroup(m)
+        acts = []
+        for label, value in choices:
+            a = m.addAction(label)
+            a.setCheckable(True)
+            group.addAction(a)
+            a.triggered.connect(lambda _=False, v=value:
+                                self._set_text_attr(name, v, what))
+            acts.append((a, value))
+
+        def sync():
+            item = self._selected_item()
+            cur = (getattr(item.obj, name, None)
+                   if item is not None else None)
+            for a, v in acts:
+                a.setChecked(cur == v)
+        m.aboutToShow.connect(sync)
+        return m
+
+    def _smartart_menu(self):
+        m = QMenu(self)
+        for label, kind in (("Basic Block List", "blocks"),
+                            ("Basic Process", "process"),
+                            ("Vertical Bullet List", "vertical")):
+            m.addAction(icons.smartart(), label,
+                        lambda k=kind: self._to_smartart(k))
+        return m
+
+    def _to_smartart(self, kind):
+        """Convert to SmartArt: the box's lines (or bullets) become a row
+        of coloured boxes — a block list, a process with arrows, or a
+        vertical list — in the box's place."""
+        item = self._text_target("Convert to SmartArt")
+        if item is None:
+            return
+        import re as _re
+        lines = []
+        for ln in item.obj.text.split("\n"):
+            t = ln.strip()
+            if not t or _re.match(r"\\(begin|end)\{", t):
+                continue
+            t = _re.sub(r"^\\item\s*", "", t)
+            if t:
+                lines.append(t)
+        if not lines:
+            return
+        o = item.obj
+        slide = self.deck.slides[self.current]
+        at = slide.objects.index(o)
+        n = len(lines)
+        new = []
+        group = max([getattr(x, "group", 0) for x in slide.objects] + [0]) + 1
+        if kind == "vertical":
+            gap = o.h * 0.04
+            bh = (o.h - gap * (n - 1)) / n
+            for k, t in enumerate(lines):
+                new.append(SlideText(
+                    x=o.x, y=o.y + k * (bh + gap), w=o.w, h=bh, text=t,
+                    font_pt=o.font_pt, color="#FFFFFF", fill="#4472C4",
+                    border_color="#FFFFFF", align="center", valign="middle",
+                    corner="rounded", group=group))
+        else:
+            arrow = kind == "process"
+            gap = o.w * (0.06 if arrow else 0.03)
+            bw = (o.w - gap * (n - 1)) / n
+            for k, t in enumerate(lines):
+                x = o.x + k * (bw + gap)
+                new.append(SlideText(
+                    x=x, y=o.y, w=bw, h=o.h, text=t, font_pt=o.font_pt,
+                    color="#FFFFFF", fill="#4472C4", border_color="#FFFFFF",
+                    align="center", valign="middle",
+                    corner="rounded" if arrow else "sharp", group=group))
+                if arrow and k < n - 1:
+                    ax = x + bw + gap * 0.15
+                    new.append(SlideLine(
+                        x=ax, y=o.y + o.h / 2, w=gap * 0.7, h=0.0,
+                        color="#A5A5A5", width_pt=3, arrow_end=True,
+                        group=group))
+        slide.objects[at:at + 1] = new
+        self._reload_all()
+
     def _color_menu(self, which):
         """PowerPoint's colour drop-down for the text colour (Automatic) or
         the fill (No Fill) of the selected box."""
@@ -4721,6 +5209,12 @@ class SlideWindow(QMainWindow):
               else {"no_color": "No Fill"})
         return color_menu(self, lambda c, w=which: self._set_obj_color(w, c),
                           current=cur or "", **kw)
+
+    def _color_menu_at(self, which):
+        from .ppt_colors import color_menu
+        pick = self._set_outline if which == "border_color" else (
+            lambda c: self._set_obj_color(which, c))
+        color_menu(self, pick, no_color="No Outline").exec(QCursor.pos())
 
     def _pick_obj_color(self, which):
         item = self._selected_item()
@@ -5320,8 +5814,6 @@ class SlideWindow(QMainWindow):
         self._right_stack.setCurrentWidget(sp)
         self._nav_stack.setCurrentWidget(self._recent_panel)
         self._nav_title.setText("Recent")
-        for b in self._left_btns.values():
-            b.hide()
         sp.setFocus()
         if not self._start_cards_ready:
             # Thumbnails after the page is up (examples draw their charts

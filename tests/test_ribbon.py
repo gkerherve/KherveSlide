@@ -48,7 +48,9 @@ def test_swapping_styles_keeps_shared_widgets_alive(monkeypatch):
     assert all(b.isVisible() for b in w._classic_bars)
     w._apply_toolbar_style("powerpoint")
     QApplication.processEvents()
-    assert w.fmt_font.isVisible() and w.type_combo.isVisible()
+    assert w.fmt_font.isVisible() and w.fmt_family.isVisible()
+    # The box-type combo lives on the Shape Format tab, not Home.
+    assert w.type_combo.parent() is not None
     w._apply_toolbar_style("classic")
     QApplication.processEvents()
     assert w.fmt_font.isVisible()
@@ -238,9 +240,12 @@ def test_left_frame_is_the_pdf_and_a_click_opens_the_slide(monkeypatch):
     from kherveslide.welcome import LAYOUT_SIDE, LAYOUT_VISUAL
     w = _window(monkeypatch)
     monkeypatch.setattr(window, "tectonic_available", lambda: True)
-    w._set_left_frame("pdf")
     w.apply_layout_mode(LAYOUT_SIDE)
     assert w._nav_stack.currentWidget() is w.pdf_nav
+    # No PDF / Slides switch: the frame is just the PDF, and its pages
+    # fill the frame's width so widening it shows them bigger.
+    assert not hasattr(w, "_set_left_frame")
+    assert w.pdf_nav.fit_to_width()
     # Clicking PDF page 2 edits the second shown slide (hidden ones have
     # no page) in the Visual editor.
     from kherveslide.model import Slide
@@ -252,12 +257,54 @@ def test_left_frame_is_the_pdf_and_a_click_opens_the_slide(monkeypatch):
     assert w.current == w._slide_of_pdf_page(1)
     assert not w.deck.slides[w.current].hidden
     assert w.left_tabs.currentWidget() is w._wysiwyg_page
-    # The slides list stays one click away (reordering), and Visual only
-    # (no compiles) falls back to it.
-    w._set_left_frame("slides")
-    assert w._nav_stack.currentWidget() is w.nav
-    w._set_left_frame("pdf")
+    # Visual only (no compiles) falls back to the slides list.
     w.apply_layout_mode(LAYOUT_VISUAL)
     assert w._nav_stack.currentWidget() is w.nav
     w.apply_layout_mode(LAYOUT_SIDE)
+    w.close()
+
+
+def test_home_tab_has_powerpoints_buttons(monkeypatch):
+    from PySide6.QtWidgets import QToolButton
+    w = _window(monkeypatch)
+    w._apply_toolbar_style("powerpoint")
+    tips = set()
+    for b in w._ribbon.tab("Home").findChildren(QToolButton):
+        a = b.defaultAction()
+        tips.add((a.text() if a is not None else b.text())
+                 .replace("\n", " ").replace("&&", "&").strip())
+    for name in ("Paste", "Cut", "Copy", "Format Painter", "New Slide",
+                 "Layout", "Reset", "Section", "Increase Font Size",
+                 "Decrease Font Size", "Clear All Formatting", "Bold",
+                 "Italic", "Underline", "Strikethrough", "Character Spacing",
+                 "Change Case", "Text Highlight Color", "Font Color",
+                 "Bullets", "Numbering", "Decrease List Level",
+                 "Increase List Level", "Line Spacing", "Columns",
+                 "Justify", "Text Direction", "Align Text",
+                 "Convert to SmartArt", "Picture", "Shapes", "Text Box",
+                 "Arrange", "Quick Styles", "Shape Fill", "Shape Outline"):
+        assert name in tips, name
+    w.close()
+
+
+def test_home_formatting_is_undoable(monkeypatch):
+    from kherveslide.model import SlideText
+    w = _window(monkeypatch)
+    box = SlideText(text="hello world", font_pt=20)
+    w.slide.objects.append(box)
+    w._reload_all()
+    w._capture_state()
+    item = next(i for i in w._items if i.obj is box)
+    w.scene.clearSelection(); item.setSelected(True)
+    w._font_step(True)
+    assert w._selected_item().obj.font_pt == 24
+    w._toggle_box_cmd("uline", "Underline")
+    assert w._selected_item().obj.text == "\\uline{hello world}"
+    w._set_text_attr("line_spacing", 1.5)
+    w._change_case("upper")
+    assert w._selected_item().obj.text == "\\uline{HELLO WORLD}"
+    w._capture_state()
+    w._undo()
+    o = w.slide.objects[-1]
+    assert (o.text, o.font_pt, o.line_spacing) == ("hello world", 20, 1.0)
     w.close()

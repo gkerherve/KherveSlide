@@ -45,9 +45,17 @@ class SlideText:
     # left→right ("horizontal").
     fill2: str = ""
     gradient: str = "vertical"    # vertical | horizontal (used when fill2 set)
-    align: str = "left"           # left | center | right
+    align: str = "left"           # left | center | right | justify
     bold: bool = False
     italic: bool = False
+    # PowerPoint's paragraph settings: line spacing (multiple of single),
+    # character spacing (extra pt between letters), where the text sits in
+    # the box (Align Text), columns, and Text Direction.
+    line_spacing: float = 1.0
+    char_spacing: float = 0.0
+    valign: str = "top"           # top | middle | bottom
+    columns: int = 1
+    text_dir: str = "horz"        # horz | rot90 | rot270
     # Box frame: a rectangle drawn around the box. "" border = none.
     border_color: str = ""
     border_width: float = 1.0     # pt
@@ -277,6 +285,11 @@ class Slide:
     # Visual editor, left out of the PDF and so of the slideshow.
     hidden: bool = False
     comments: list[SlideComment] = field(default_factory=list)
+    # The layout the slide was made from (Home > Reset puts its placeholders
+    # back) and the section that starts at this slide ("" = none), which
+    # beamer gets as \section.
+    layout: str = ""
+    section: str = ""
 
 
 @dataclass
@@ -436,6 +449,11 @@ def _build_object(d: dict) -> SlideObject:
             align=str(d.get("align", "left")),
             bold=bool(d.get("bold", False)),
             italic=bool(d.get("italic", False)),
+            line_spacing=float(d.get("line_spacing", 1.0)),
+            char_spacing=float(d.get("char_spacing", 0.0)),
+            valign=str(d.get("valign", "top")),
+            columns=max(1, int(d.get("columns", 1))),
+            text_dir=str(d.get("text_dir", "horz")),
             border_color=str(d.get("border_color", "")),
             border_width=float(d.get("border_width", 1.0)),
             corner=str(d.get("corner", "sharp")),
@@ -583,6 +601,8 @@ def _build_slide(d: dict) -> Slide:
         bg_alpha=float(d.get("bg_alpha", 1.0)),
         free=slide_free,
         hidden=bool(d.get("hidden", False)),
+        layout=str(d.get("layout", "")),
+        section=str(d.get("section", "")),
         comments=[SlideComment(text=str(c.get("text", "")),
                                author=str(c.get("author", "")),
                                date=str(c.get("date", "")))

@@ -44,6 +44,10 @@ def _inline_html(s: str) -> str:
     s = re.sub(r"\\emph\{([^}]*)\}", r"<i>\1</i>", s)
     s = re.sub(r"\\textsuperscript\{([^}]*)\}", r"<sup>\1</sup>", s)
     s = re.sub(r"\\textsubscript\{([^}]*)\}", r"<sub>\1</sub>", s)
+    s = re.sub(r"\\(?:uline|underline)\{([^}]*)\}", r"<u>\1</u>", s)
+    s = re.sub(r"\\sout\{([^}]*)\}", r"<s>\1</s>", s)
+    s = re.sub(r"\\colorbox\[HTML\]\{([0-9A-Fa-f]{6})\}\{([^}]*)\}",
+               r'<span style="background-color:#\1">\2</span>', s)
     # Keep inline-maths delimiters ($…$) visible: stripping them meant that
     # editing a box (and committing) silently dropped the $ and turned maths
     # into plain text. Showing the source lets it round-trip intact.
@@ -336,10 +340,18 @@ def _block_latex(block) -> str:
                 t = f"\\textsuperscript{{{t}}}"
             elif va == QTextCharFormat.AlignSubScript:
                 t = f"\\textsubscript{{{t}}}"
+            if f.underline():
+                t = f"\\uline{{{t}}}"
+            if f.strikeOut():
+                t = f"\\sout{{{t}}}"
             if f.italic():
                 t = f"\\textit{{{t}}}"
             if f.bold():
                 t = f"\\textbf{{{t}}}"
+            bg = cf.background()
+            if bg.style() != Qt.NoBrush and bg.color().alpha() > 0:
+                hexv = bg.color().name()[1:].upper()
+                t = f"\\colorbox[HTML]{{{hexv}}}{{{t}}}"
             parts.append(t)
         it += 1
     return "".join(parts) if seen else block.text()
@@ -507,9 +519,12 @@ def style_box_document(doc: QTextDocument, obj, text: str,
     _apply_font_family(font, getattr(obj, "font_family", ""))
     font.setBold(obj.bold)
     font.setItalic(obj.italic)
+    cs = float(getattr(obj, "char_spacing", 0.0) or 0.0)
+    if cs:
+        font.setLetterSpacing(QFont.AbsoluteSpacing, cs * font_scale)
     doc.setDefaultFont(font)
-    align = {"center": Qt.AlignHCenter, "right": Qt.AlignRight}.get(
-        obj.align, Qt.AlignLeft)
+    align = {"center": Qt.AlignHCenter, "right": Qt.AlignRight,
+             "justify": Qt.AlignJustify}.get(obj.align, Qt.AlignLeft)
     opt = QTextOption(align)
     opt.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
     doc.setDefaultTextOption(opt)
@@ -519,7 +534,8 @@ def style_box_document(doc: QTextDocument, obj, text: str,
     font_px = obj.font_pt * font_scale
     bullets = _prepare_bullets(doc, obj.font_pt, font_px)
     # Same leading as the serializer's \fontsize{pt}{lead}.
-    _apply_tex_spacing(doc, round(obj.font_pt * 1.2) * font_scale,
+    spacing = max(0.5, float(getattr(obj, "line_spacing", 1.0) or 1.0))
+    _apply_tex_spacing(doc, round(obj.font_pt * 1.2 * spacing) * font_scale,
                        font_scale)
     doc.setDocumentMargin(0)
     return font_px, bullets
@@ -1061,8 +1077,23 @@ class TextBoxItem(BoxItem):
                                               self._font_scale)
         self._underline_misspelled(doc)
         inner = self._text_rect(body_top)
+        tdir = getattr(obj, "text_dir", "horz")
+        if tdir in ("rot90", "rot270") and not getattr(obj, "block", ""):
+            self._paint_rotated(painter, doc, inner, tdir, font_px, bullets)
+            self._paint_selection(painter)
+            return
+        cols = max(1, int(getattr(obj, "columns", 1) or 1))
+        if cols > 1:
+            self._paint_columns(painter, doc, inner, cols, font_px)
+            self._paint_selection(painter)
+            return
         doc.setTextWidth(inner.width())
         shift = _first_baseline_shift(doc)
+        valign = getattr(obj, "valign", "top")
+        if valign in ("middle", "bottom") and not getattr(obj, "block", ""):
+            spare = inner.height() - doc.size().height()
+            if spare > 0:
+                shift += spare / 2 if valign == "middle" else spare
 
         painter.save()
         painter.translate(inner.topLeft() + QPointF(0, shift))
@@ -1073,6 +1104,42 @@ class TextBoxItem(BoxItem):
         _draw_bullets(painter, bullets, obj.font_pt, font_px)
         painter.restore()
         self._paint_selection(painter)
+
+    def _paint_rotated(self, painter, doc, inner, tdir, font_px, bullets):
+        """Text Direction: the text runs up (90) or down (270) the box."""
+        doc.setTextWidth(inner.height())
+        shift = _first_baseline_shift(doc)
+        painter.save()
+        if tdir == "rot90":
+            painter.translate(inner.left(), inner.bottom())
+            painter.rotate(-90)
+        else:
+            painter.translate(inner.right(), inner.top())
+            painter.rotate(90)
+        painter.translate(0, shift)
+        doc.drawContents(painter)
+        _draw_bullets(painter, bullets, self.obj.font_pt, font_px)
+        painter.restore()
+
+    def _paint_columns(self, painter, doc, inner, cols, font_px):
+        """Columns: the text flows down one column into the next, balanced
+        as multicols does, drawn by clipping the laid-out text."""
+        gap = 10 * self._font_scale            # multicols' \columnsep
+        cw = max(10.0, (inner.width() - gap * (cols - 1)) / cols)
+        doc.setTextWidth(cw)
+        shift = _first_baseline_shift(doc)
+        total = doc.size().height()
+        lead = max(1.0, round(self.obj.font_pt * 1.2) * self._font_scale)
+        per = max(lead, -(-total // cols))
+        per = lead * (-(-per // lead))           # whole lines per column
+        for k in range(cols):
+            painter.save()
+            painter.translate(inner.left() + k * (cw + gap),
+                              inner.top() + shift - k * per)
+            painter.setClipRect(QRectF(-font_px, k * per - shift, cw + font_px,
+                                       per + 2))
+            doc.drawContents(painter)
+            painter.restore()
 
     def _block_header_h(self) -> float:
         return max(16.0, self.obj.font_pt * self._font_scale * 0.85)
@@ -2072,6 +2139,13 @@ class SlideView(QGraphicsView):
             self.fit_mode = False
             self.scale(factor, factor)
             self.zoomChanged.emit()
+
+    def resizeEvent(self, event):
+        # Dragging the PDF frame's splitter resizes only this view, not the
+        # window: keep the slide fitted then too.
+        super().resizeEvent(event)
+        if self.fit_mode:
+            self.fit_to_window()
 
     def fit_to_window(self):
         scene = self.scene()

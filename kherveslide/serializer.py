@@ -21,6 +21,7 @@ layout; the user composes the slide entirely from boxes.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -106,11 +107,44 @@ def _styled_text(obj: SlideText) -> str:
         body = f"\\textcolor[HTML]{{{color}}}{{{body}}}"
     fam = {"rm": "\\rmfamily", "sf": "\\sffamily",
            "tt": "\\ttfamily"}.get(getattr(obj, "font_family", ""), "")
+    # Justify is TeX's own default: no ragged command at all.
     align_cmd = {"center": "\\centering", "right": "\\raggedleft",
-                 "left": "\\raggedright"}.get(obj.align, "\\raggedright")
-    lead = int(round(obj.font_pt * 1.2))
+                 "left": "\\raggedright", "justify": ""}.get(
+                     obj.align, "\\raggedright")
+    spacing = max(0.5, float(getattr(obj, "line_spacing", 1.0) or 1.0))
+    lead = int(round(obj.font_pt * 1.2 * spacing))
     sized = f"\\fontsize{{{obj.font_pt}}}{{{lead}}}\\selectfont"
+    cs = float(getattr(obj, "char_spacing", 0.0) or 0.0)
+    if cs:
+        # Character spacing: XeTeX (tectonic's engine) puts a kern between
+        # every two letters; local to the box's group.
+        sized += ("\\XeTeXinterchartokenstate=1"
+                  f"\\XeTeXinterchartoks 0 0 {{\\kern{_fmt(cs)}pt}}")
+    cols = int(getattr(obj, "columns", 1) or 1)
+    if cols > 1:
+        body = f"\\begin{{multicols}}{{{cols}}}{body}\\end{{multicols}}"
     return f"{align_cmd}{fam}{sized} {body}"
+
+
+def _text_layout(obj: SlideText, content: str) -> str:
+    """Align Text (top / middle / bottom in the box) and Text Direction
+    (rotated 90 / 270 degrees), around the box's styled content."""
+    tdir = getattr(obj, "text_dir", "horz")
+    valign = getattr(obj, "valign", "top")
+    height = f"{_fmt(obj.h)}\\TPVertModule"
+    if tdir in ("rot90", "rot270"):
+        # The text runs along the box's height; the box's width becomes
+        # the rotated text's height.
+        pos = {"middle": "c", "bottom": "b"}.get(valign, "t")
+        inner = (f"\\parbox[b][{_fmt(obj.w)}\\TPHorizModule][{pos}]"
+                 f"{{{height}}}{{{content}\\par}}")
+        angle = "90" if tdir == "rot90" else "-90"
+        return f"\\rotatebox{{{angle}}}{{{inner}}}"
+    if valign in ("middle", "bottom"):
+        pos = "c" if valign == "middle" else "b"
+        return (f"\\parbox[t][{height}][{pos}]{{\\linewidth}}"
+                f"{{\\vspace{{0pt}}{content}\\par}}")
+    return content
 
 
 # Coloured beamer blocks take their title as {title}; theorem-like
@@ -123,6 +157,8 @@ _ALL_BLOCK_ENVS = _BLOCK_ENVS | _THEOREM_ENVS
 
 def _text_inner(obj: SlideText) -> str:
     content = _styled_text(obj)
+    if not getattr(obj, "block", ""):
+        content = _text_layout(obj, content)
     block = getattr(obj, "block", "")
     title = getattr(obj, "block_title", "") or ""
     if block in _BLOCK_ENVS:
@@ -1062,6 +1098,10 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
     # canvas) carries the master slide and this slide's "behind" shapes.
     master_blocks = _master_background_block(master, gap, counter) if master else []
     parts = [bar, head, bar]
+    if getattr(slide, "section", ""):
+        # A PowerPoint section starting here: beamer's \section (the
+        # navigation bars and outlines list it).
+        parts.append(f"\\section{{{slide.section}}}")
     # Review comments stay in the source, never on the slide.
     for c in getattr(slide, "comments", []):
         who = ", ".join(x for x in (c.author, c.date[:10]) if x)
@@ -1256,6 +1296,12 @@ def serialize_deck(deck: Deck) -> str:
         lines.append("\\usepackage[version=4]{mhchem}")
     if "\\chemfig" in _texts:
         lines.append("\\usepackage{chemfig}")
+    if "\\uline{" in _texts or "\\sout{" in _texts:
+        # Underline / strikethrough that still break across lines.
+        lines.append("\\usepackage[normalem]{ulem}")
+    if any(isinstance(o, SlideText) and getattr(o, "columns", 1) > 1
+           for o in _all_objs):
+        lines.append("\\usepackage{multicol}")
     if any(isinstance(o, SlideVideo) and not o.poster for o in _all_objs):
         # the ▶ glyph on the video placeholder
         lines.append("\\usepackage{amssymb}")
@@ -1443,3 +1489,103 @@ def deck_body_family(deck: Deck) -> str:
     if entry and "\\usefonttheme{serif}" in entry[1]:
         return "rm"
     return "sf"
+
+
+# ---- Home > Font helpers: whole-box formatting on a box's LaTeX source ----
+
+_STRUCT_RE = re.compile(r"\s*\\(begin|end)\{(itemize|enumerate)\}")
+
+
+def wrap_text_runs(text: str, cmd: str, arg: str = "") -> str:
+    """Wrap every line of *text* in ``\\cmd{arg}{…}`` (``\\cmd{…}`` with no
+    arg), leaving list structure alone and keeping ``\\item`` outside — the
+    whole-box form of Underline, Strikethrough and Highlight."""
+    out = []
+    for ln in (text or "").split("\n"):
+        if not ln.strip() or _STRUCT_RE.match(ln):
+            out.append(ln)
+            continue
+        m = re.match(r"(\s*\\item\s*)(.*)$", ln)
+        lead, body = (m.group(1), m.group(2)) if m else ("", ln)
+        if not body.strip():
+            out.append(ln)
+            continue
+        out.append(f"{lead}\\{cmd}{arg}{{{body}}}")
+    return "\n".join(out)
+
+
+# Inline commands Clear Formatting removes (keeping their text); the ones
+# taking a colour first have that argument dropped too.
+_CLEAR_CMDS = ("textbf", "textit", "emph", "uline", "sout", "underline",
+               "textsuperscript", "textsubscript", "textsc", "texttt")
+_CLEAR_COLOUR_CMDS = ("textcolor", "colorbox")
+
+
+def _brace_end(s: str, i: int) -> int:
+    """Index just past the {…} group opening at s[i]."""
+    depth = 0
+    for k in range(i, len(s)):
+        if s[k] == "{" and (k == 0 or s[k - 1] != "\\"):
+            depth += 1
+        elif s[k] == "}" and (k == 0 or s[k - 1] != "\\"):
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    return len(s)
+
+
+def clear_inline_format(text: str) -> str:
+    """Home > Clear All Formatting on the source: drop bold / italic /
+    underline / strike / scripts / colour / highlight commands and keep
+    the words (lists and maths stay)."""
+    names = "|".join(_CLEAR_CMDS + _CLEAR_COLOUR_CMDS)
+    pat = re.compile(r"\\(" + names + r")(\[[^\]]*\])?\{")
+    s = text or ""
+    while True:
+        m = pat.search(s)
+        if not m:
+            return s
+        start = m.end() - 1
+        if m.group(1) in _CLEAR_COLOUR_CMDS:        # skip the colour arg
+            nxt = _brace_end(s, start)
+            if nxt >= len(s) or s[nxt] != "{":
+                s = s[:m.start()] + s[nxt:]
+                continue
+            start = nxt
+        end = _brace_end(s, start)
+        s = s[:m.start()] + s[start + 1:end - 1] + s[end:]
+
+
+def change_case(text: str, mode: str) -> str:
+    """Home > Change Case: sentence, lower, upper, title or toggle — on the
+    words only, never on LaTeX commands or maths."""
+    parts = re.split(r"(\\[A-Za-z]+\*?|\$[^$]*\$|\\\(.*?\\\)|\\\[.*?\\\])",
+                     text or "", flags=re.S)
+    words = [p if k % 2 else None for k, p in enumerate(parts)]
+    # Sentence case needs to know where sentences start across parts.
+    start = [True]
+
+    def conv(seg: str) -> str:
+        if mode == "upper":
+            return seg.upper()
+        if mode == "lower":
+            return seg.lower()
+        if mode == "toggle":
+            return seg.swapcase()
+        if mode == "title":
+            return re.sub(r"[A-Za-z][A-Za-z']*",
+                          lambda m: m.group(0)[0].upper()
+                          + m.group(0)[1:].lower(), seg)
+        out = []                                  # sentence
+        for ch in seg:
+            if ch.isalpha():
+                out.append(ch.upper() if start[0] else ch.lower())
+                start[0] = False
+            else:
+                if ch in ".!?\n":
+                    start[0] = True
+                out.append(ch)
+        return "".join(out)
+
+    return "".join(p if words[k] is not None else conv(p)
+                   for k, p in enumerate(parts))

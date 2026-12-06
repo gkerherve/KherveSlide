@@ -18,8 +18,8 @@ LAYOUT_DEFAULT = LAYOUT_WINDOW
 
 LAYOUT_TEXT = {
     LAYOUT_SIDE: ("Visual + PDF side by side",
-                  "Design the slide; the slides list at the left is the "
-                  "compiled beamer PDF, updated as you edit."),
+                  "Design the slide; the frame at the left is the "
+                  "compiled beamer PDF — click a page to edit it."),
     LAYOUT_WINDOW: ("Visual + PDF in its own window",
                     "The PDF and console in a separate window you can put "
                     "on a second screen; close it to dock it back."),

@@ -87,9 +87,11 @@ Help) over the Visual editor (slide thumbnails you can drag to reorder +
 the live canvas). The left frame IS the compiled beamer PDF (a real
 PdfPreview, `pdf_nav`): click a page to edit that slide in Visual, the
 page being edited is outlined in orange, and selecting a slide scrolls
-the PDF to it. A PDF / Slides switch in the frame's header swaps in the
-thumbnail list (drag to reorder, right-click for slide commands); Visual
-only (no compiles) and the master use the list. There is no PDF strip
+the PDF to it. There is NO PDF / Slides switch — the user wants the frame
+to be just the PDF; the thumbnail list only stands in when no PDF can
+exist (Visual only, no compiler, the master). The pages fit the frame's
+width and the canvas re-fits on every resize, so dragging the splitter
+shows the PDF bigger. There is no PDF strip
 beside the slide — the full viewer only shows in its own window (Detach
 PDF, Ctrl+5). The user asked for exactly this; don't bring the strip back. As in KherveTeX there is no tab bar above the slide in
 ribbon mode: View > Views switches Visual / Code (the live beamer source)
@@ -147,6 +149,18 @@ slot opens Header & Footer). Review > Comments opens a Comments pane
 (`comments_pane.py`); comments live in `Slide.comments` and are written
 as `%` lines in the .tex. AutoSave writes the .kslide and .tex a few
 seconds after each change, without a Git commit.
+
+The Home tab mirrors PowerPoint's button for button: Clipboard (Paste,
+Cut, Copy, Format Painter), Slides (New Slide, Layout, Reset, Section),
+Font (A^/A˅, Clear Formatting, B I U S, x² x₂, Character Spacing, Change
+Case, Highlight, Font Color), Paragraph (Bullets, Numbering, list level,
+Line Spacing, Columns, Left/Centre/Right/Justify, Text Direction, Align
+Text, SmartArt), Drawing (Picture, Shapes, Text Box, Arrange, Quick
+Styles, Shape Fill, Shape Outline). The paragraph settings are
+`SlideText` fields (line_spacing, char_spacing, valign, columns,
+text_dir); underline / strike are ulem `\uline` / `\sout`, highlight is
+`\colorbox[HTML]`; `Slide.layout` drives Reset and `Slide.section`
+becomes beamer's `\section`.
 
 Editing is in-place, PowerPoint-style — there is **no properties side
 panel**. Double-click a text box to type into it (a floating editor

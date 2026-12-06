@@ -285,7 +285,9 @@ def slide_layout_names() -> list[str]:
 
 
 def instantiate_slide_layout(name: str) -> Slide:
-    return _SLIDE_LAYOUTS.get(name, _lay_blank)()
+    slide = _SLIDE_LAYOUTS.get(name, _lay_blank)()
+    slide.layout = name if name in _SLIDE_LAYOUTS else "Blank"
+    return slide
 
 
 # ---------------- User template store ----------------

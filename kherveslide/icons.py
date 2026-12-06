@@ -3678,3 +3678,191 @@ def clear_background() -> QIcon:
     c = _W(); c.rect(2.5, 4, 19, 16, fill=_paper(), r=1)
     c.line(8, 8, 16, 16, _red(), 1.8); c.line(16, 8, 8, 16, _red(), 1.8)
     return c.done()
+
+
+# ----- PowerPoint Home: the rest of Clipboard, Slides, Font, Paragraph and
+# Drawing, in the same Fluent style -----
+
+def format_painter() -> QIcon:
+    c = _W()
+    c.rect(3, 3, 15, 6.5, fill=_tint(), r=1.5)
+    c.line(18, 6.2, 20.5, 6.2, w=1.4)
+    c.poly([(20.5, 6.2), (20.5, 12), (12, 12), (12, 14.5)], closed=False, lw=1.4)
+    c.rect(10, 14.5, 4, 7, fill=_blue(), color=_blue(), r=1)
+    return c.done()
+
+
+def slide_reset() -> QIcon:
+    c = _W(); _slide(c, 2.5, 3, 15, 11)
+    c.pen(_blue(), 1.6).brush(None)
+    path = QPainterPath(); path.moveTo(20, 15.5)
+    path.cubicTo(20, 22, 11, 22, 11, 16.5)
+    c.p.drawPath(path)
+    c.poly([(8.5, 17.5), (11, 14), (13.5, 17.5)], color=_blue(), fill=_blue(), lw=1)
+    return c.done()
+
+
+def section_icon() -> QIcon:
+    c = _W()
+    c.rect(2.5, 3, 19, 4.5, fill=_blue(), color=_blue(), r=1)
+    for y in (10.5, 16):
+        c.rect(6, y, 15.5, 4, fill=_paper(), r=0.8)
+    c.line(4, 7.5, 4, 18, w=1.2)
+    c.line(4, 12.5, 6, 12.5, w=1.2); c.line(4, 18, 6, 18, w=1.2)
+    return c.done()
+
+
+def _font_step(up: bool) -> QIcon:
+    c = _W()
+    c.text((0, 3, 16, 21), "A", size=18 if up else 15)
+    if up:
+        c.poly([(16, 10), (19, 6), (22, 10)], color=_blue(), fill=_blue(), lw=1)
+    else:
+        c.poly([(16, 6), (19, 10), (22, 6)], color=_blue(), fill=_blue(), lw=1)
+    return c.done()
+
+
+def font_grow() -> QIcon:
+    return _font_step(True)
+
+
+def font_shrink() -> QIcon:
+    return _font_step(False)
+
+
+def clear_format() -> QIcon:
+    c = _W()
+    c.text((0, 0, 17, 20), "A", size=17)
+    c.poly([(14, 13), (19, 13), (22.5, 17), (19, 21.5), (14, 21.5), (11.5, 17)],
+           fill=QColor("#f2b8c6"), color=QColor("#c4314b"), lw=1.2)
+    c.line(17, 13.5, 13.5, 21, QColor("#c4314b"), 1)
+    return c.done()
+
+
+def char_spacing() -> QIcon:
+    c = _W()
+    c.text((2, 0, 20, 16), "AV", size=13)
+    c.line(3, 19, 21, 19, _blue(), 1.4)
+    c.poly([(5.5, 16.5), (3, 19), (5.5, 21.5)], closed=False, color=_blue(), lw=1.4)
+    c.poly([(18.5, 16.5), (21, 19), (18.5, 21.5)], closed=False, color=_blue(), lw=1.4)
+    return c.done()
+
+
+def change_case() -> QIcon:
+    c = _W()
+    c.text((0, 2, 13, 20), "A", size=17)
+    c.text((11, 6, 13, 16), "a", size=14, color=_blue())
+    return c.done()
+
+
+def font_color(color: str = "#C00000") -> QIcon:
+    c = _W()
+    c.text((0, 0, 24, 18), "A", size=17)
+    c.fillrect(3, 18.5, 18, 3.5, QColor(color))
+    return c.done()
+
+
+def shape_fill(color: str = "#FFC000") -> QIcon:
+    c = _W()
+    c.poly([(11, 2.5), (19, 10.5), (12, 17.5), (4, 9.5)], fill=_paper(), lw=1.3)
+    c.poly([(4, 9.5), (19, 10.5), (12, 17.5)], fill=_tint(), lw=1.3)
+    c.dot(20.5, 14.5, 1.6, _blue())
+    c.fillrect(3, 19, 18, 3, QColor(color))
+    return c.done()
+
+
+def shape_outline(color: str = "#2b579a") -> QIcon:
+    c = _W()
+    c.poly([(16, 2.5), (20, 6.5), (9, 17.5), (4.5, 18.5), (5.5, 14)],
+           fill=_paper(), lw=1.3)
+    c.line(14, 4.5, 18, 8.5, w=1.2)
+    c.fillrect(3, 20, 18, 2.5, QColor(color))
+    return c.done()
+
+
+def quick_styles() -> QIcon:
+    c = _W()
+    for i, fill in enumerate((_blue(), _tint(), _paper())):
+        x = 2.5 + i * 3.2; y = 2.5 + i * 3.2
+        c.rect(x, y, 12.5, 12.5, fill=fill, color=_blue() if i == 0 else None, r=2)
+    return c.done()
+
+
+def _lines_with(c: _W, x1=10, rows=(5, 9.7, 14.3, 19)) -> None:
+    for y in rows:
+        c.line(x1, y, 21, y, w=1.4)
+
+
+def indent_more() -> QIcon:
+    c = _W(); _lines_with(c)
+    c.poly([(3, 8.5), (7, 12), (3, 15.5)], color=_blue(), fill=_blue(), lw=1)
+    return c.done()
+
+
+def indent_less() -> QIcon:
+    c = _W(); _lines_with(c)
+    c.poly([(7, 8.5), (3, 12), (7, 15.5)], color=_blue(), fill=_blue(), lw=1)
+    return c.done()
+
+
+def line_spacing() -> QIcon:
+    c = _W(); _lines_with(c, 10, (6, 12, 18))
+    c.line(4.5, 4, 4.5, 20, _blue(), 1.4)
+    c.poly([(2, 7), (4.5, 3.5), (7, 7)], closed=False, color=_blue(), lw=1.4)
+    c.poly([(2, 17), (4.5, 20.5), (7, 17)], closed=False, color=_blue(), lw=1.4)
+    return c.done()
+
+
+def text_columns() -> QIcon:
+    c = _W()
+    for x in (3, 13):
+        for k in range(4):
+            c.line(x, 5 + k * 4.6, x + 8, 5 + k * 4.6, w=1.4)
+    c.line(12, 3.5, 12, 20.5, _blue(), 1)
+    return c.done()
+
+
+def text_direction() -> QIcon:
+    c = _W()
+    c.text((1, 0, 14, 24), "A", size=14)
+    c.p.save(); c.p.translate(17, 12); c.p.rotate(-90)
+    c.text((-9, -6, 18, 12), "abc", size=9, color=_blue())
+    c.p.restore()
+    c.line(21.5, 4, 21.5, 20, _blue(), 1.2)
+    c.poly([(19.5, 6.5), (21.5, 3.5), (23.5, 6.5)], closed=False, color=_blue(), lw=1.2)
+    return c.done()
+
+
+def align_text() -> QIcon:
+    c = _W()
+    c.rect(3, 2.5, 18, 19, fill=_paper(), r=1)
+    c.line(6.5, 10.5, 17.5, 10.5, w=1.3); c.line(6.5, 13.5, 14.5, 13.5, w=1.3)
+    c.line(12, 4.5, 12, 7.5, _blue(), 1.2); c.line(12, 16.5, 12, 19.5, _blue(), 1.2)
+    return c.done()
+
+
+def smartart() -> QIcon:
+    c = _W()
+    c.rect(8, 2.5, 8, 6, fill=_blue(), color=_blue(), r=1)
+    c.rect(2.5, 15, 8, 6, fill=_tint(), r=1)
+    c.rect(13.5, 15, 8, 6, fill=_tint(), r=1)
+    c.line(12, 8.5, 12, 12, w=1.2); c.line(6.5, 12, 17.5, 12, w=1.2)
+    c.line(6.5, 12, 6.5, 15, w=1.2); c.line(17.5, 12, 17.5, 15, w=1.2)
+    _plus_badge(c, 20, 4)
+    return c.done()
+
+
+def shapes_icon() -> QIcon:
+    c = _W()
+    c.rect(2.5, 9, 11, 11, fill=_tint(), r=1)
+    c.pen(_blue(), 1.5).brush(_paper())
+    c.p.drawEllipse(QPointF(15.5, 8.5), 6, 6)
+    c.poly([(5, 2.5), (9, 8), (1, 8)], fill=_blue(), color=_blue(), lw=1)
+    return c.done()
+
+
+def arrange_icon() -> QIcon:
+    c = _W()
+    c.rect(2.5, 2.5, 11, 11, fill=_tint(), r=1)
+    c.rect(10.5, 10.5, 11, 11, fill=_blue(), color=_blue(), r=1)
+    return c.done()

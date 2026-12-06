@@ -181,21 +181,26 @@ TIPS = {
         "Lines the text of the selected box up on its right edge — for "
         "dates, credits and numbers.",
         [_PICK_BOX, "Click Align right."], None),
+    "align_justify": (
+        "Justify",
+        "Spreads the lines of the selected box evenly between its left and "
+        "right edges, as TeX justifies a paragraph.",
+        [_PICK_BOX, "Click Justify."], None),
     "text_colour": (
-        "Text colour",
+        "Font Color",
         "Colours the text of the selected box — on the slide and in the "
         "PDF.",
         [_PICK_BOX,
-         "Click Text colour and pick a colour.",
+         "Click the Font Color arrow and pick a colour.",
          "Click OK — the slide and the PDF follow."],
         "Leave text in the theme's colour for a consistent look; keep "
         "colour for emphasis."),
     "fill_colour": (
-        "Fill colour",
+        "Shape Fill",
         "Paints the background of the selected box — a coloured panel "
         "behind its text.",
         [_PICK_BOX,
-         "Click Fill colour and pick a colour."],
+         "Click the Shape Fill arrow and pick a colour."],
         "Right-click the box for its border, rounded corners, shadow and "
         "transparency."),
     "bullets": (
