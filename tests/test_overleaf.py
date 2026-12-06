@@ -79,6 +79,11 @@ def test_links():
         ol.git_url("https://www.overleaf.com/read/abcdefgh")
     with pytest.raises(ol.OverleafError):
         ol.git_url("")
+    # A local repository (the tests' server) on Windows too.
+    assert ol.git_url(r"D:\a\tmp\server.git") == r"D:\a\tmp\server.git"
+    assert ol.git_url("/tmp/server.git") == "/tmp/server.git"
+    with pytest.raises(ol.OverleafError):
+        ol.git_url("my project")
     assert ol.refused(ol.explain("HTTP 403 Forbidden")) == "token"
     assert ol.refused(ol.explain("repository not found")) == "link"
 

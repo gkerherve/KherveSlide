@@ -83,7 +83,8 @@ def git_url(link: str) -> str:
             "That is a sharing link, not the project link. Open the project "
             "on overleaf.com and copy the address from the browser bar "
             "(https://www.overleaf.com/project/…).")
-    if "://" in link or link.startswith("/"):
+    if "://" in link or link.startswith(("/", "\\")) \
+            or re.match(r"^[A-Za-z]:[\\/]", link):    # a path (Windows too)
         return link
     raise OverleafError(
         "That does not look like an Overleaf project link. Open the project "

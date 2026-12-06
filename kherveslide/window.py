@@ -18,6 +18,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+import shiboken6
 from PySide6.QtCore import (
     QByteArray, QEvent, QMimeData, QObject, QPoint, QPointF, QRectF,
     QSettings, QSize,
@@ -2955,8 +2956,11 @@ class SlideWindow(QMainWindow):
                 return
             done["v"] = True
             text = ed.text().strip()
+            # The window may be gone by then (closed at once): only a live
+            # proxy still on a scene is removed.
             QTimer.singleShot(0, lambda: self.scene.removeItem(proxy)
-                              if proxy.scene() is not None else None)
+                              if shiboken6.isValid(proxy)
+                              and proxy.scene() is not None else None)
             if not commit or text == shown.strip():
                 return
             setattr(self.deck, attr, text)
