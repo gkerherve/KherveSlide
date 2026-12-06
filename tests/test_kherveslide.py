@@ -6,7 +6,7 @@ import pytest
 
 from kherveslide.model import (
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
-    ThemeSpec, deck_to_json, deck_from_json,
+    deck_to_json, deck_from_json,
     raise_object, lower_object, to_front, to_back,
 )
 from kherveslide.serializer import serialize_deck
@@ -17,7 +17,7 @@ from kherveslide import templates
 
 def _sample_deck():
     return Deck(
-        title="Talk", author="Me", theme="Madrid", aspect="169",
+        title="Talk", author="Me", theme="Light", aspect="169",
         plain_frames=True,
         slides=[
             Slide(title="Intro", bg="#FFEECC", objects=[
@@ -83,7 +83,8 @@ def test_serialize_uses_textpos_absolute():
 def test_serialize_documentclass_aspect_and_theme():
     tex = serialize_deck(_sample_deck())
     assert "\\documentclass[aspectratio=169]{beamer}" in tex
-    assert "\\usetheme{Madrid}" in tex
+    assert "\\usetheme{default}" in tex
+    assert "\\definecolor{ksBg}{HTML}{FFFFFF}" in tex
 
 
 def test_serialize_43_has_no_aspect_option():
@@ -105,7 +106,7 @@ def test_serialize_textblock_coordinates():
 def test_decorations_shown_by_default():
     # A fresh deck now shows theme decorations (frames are not [plain]).
     assert Deck().plain_frames is False
-    tex = serialize_deck(Deck(theme="Madrid", slides=[Slide()],
+    tex = serialize_deck(Deck(theme="Light", slides=[Slide()],
                               nav_symbols=False))
     assert "[plain" not in tex
 
@@ -308,7 +309,7 @@ def test_page_number_simple():
     tex = serialize_deck(deck)
     assert "\\insertframenumber" in tex
     assert "\\inserttotalframenumber" not in tex
-    assert "\\raggedleft{\\tiny\\color{black!55}\\insertframenumber}" in tex
+    assert "\\raggedleft{\\tiny\\color{ksMuted}\\insertframenumber}" in tex
     # the theme footline makes way for it
     assert "\\setbeamertemplate{footline}{}" in tex
 
@@ -559,32 +560,6 @@ def test_no_tikz_without_lines():
 
 
 # --- theme builder ---
-
-def test_theme_spec_disabled_emits_nothing():
-    deck = Deck(slides=[Slide()], theme_spec=ThemeSpec(enabled=False,
-                                                       inner="circles"))
-    assert "\\useinnertheme" not in serialize_deck(deck)
-
-
-def test_theme_spec_emits_subthemes_and_colours():
-    spec = ThemeSpec(enabled=True, inner="circles", outer="miniframes",
-                     fonts="serif", bullets="square", structure="#CC3300",
-                     title_bg="#003366", frametitle_size="Large")
-    tex = serialize_deck(Deck(slides=[Slide()], theme_spec=spec))
-    assert "\\useinnertheme{circles}" in tex
-    assert "\\useoutertheme{miniframes}" in tex
-    assert "\\usefonttheme{serif}" in tex
-    assert "\\setbeamertemplate{itemize items}[square]" in tex
-    assert "\\setbeamercolor{structure}{fg=" in tex
-    assert "\\definecolor{ksth0}{HTML}{CC3300}" in tex
-    assert "\\setbeamerfont{frametitle}{size=\\Large}" in tex
-
-
-def test_theme_spec_round_trip():
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, outer="split",
-                                     structure="#123456"))
-    assert deck_from_json(deck_to_json(deck)) == deck
 
 
 def test_nav_symbols_suppressed_when_disabled():
@@ -869,26 +844,6 @@ def test_hf_insert_adds_token(monkeypatch):
     assert w.slide.title == "\\insertsectionhead"
 
 
-def test_theme_preview_disk_cache_round_trips():
-    from PySide6.QtWidgets import QApplication
-    QApplication.instance() or QApplication([])
-    from PySide6.QtGui import QPixmap, QColor
-    from kherveslide import theme_gallery as tg
-    pm = QPixmap(120, 70); pm.fill(QColor("#123456"))
-    # The cache now lives in the package's theme_previews_generated folder, so
-    # clean up the test's file rather than leaving it there to be committed.
-    path = tg._disk_cache_path("ZzTestTheme", "zzcol", "169")
-    try:
-        tg._save_disk_preview(pm, "ZzTestTheme", "zzcol", "169")
-        loaded = tg._load_disk_preview("ZzTestTheme", "zzcol", "169")
-        assert loaded is not None and not loaded.isNull()
-        # a different colour / aspect is a cache miss
-        assert tg._load_disk_preview("ZzTestTheme", "other", "169") is None
-        assert tg._load_disk_preview("ZzTestTheme", "zzcol", "43") is None
-    finally:
-        path.unlink(missing_ok=True)
-
-
 def test_superscript_subscript_round_trip():
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
@@ -1036,7 +991,7 @@ def test_footer_boxes_where_powerpoint_puts_them():
     assert [n for n, *_ in PPT_FOOTER_SLOTS] == ["date", "footer", "number"]
     assert "(0.0688," in tex and "\\raggedright{\\tiny" in tex
     assert "\\begin{textblock}{0.3375}(0.3312," in tex
-    assert "\\centering{\\tiny\\color{black!55}My talk}" in tex
+    assert "\\centering{\\tiny\\color{ksMuted}My talk}" in tex
     assert tex.index("\\today}") < tex.index("My talk}") < tex.index(
         "\\insertframenumber}")
 
@@ -1335,38 +1290,6 @@ def test_comparison_layout_serializes_as_columns():
 
 
 # --- theme builder: decorative rules ---
-
-def test_theme_builder_title_rule_emits_template():
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, title_rule=True,
-                                     structure="#ED7D31"))
-    tex = serialize_deck(deck)
-    assert "\\addtobeamertemplate{frametitle}" in tex
-
-
-def test_theme_builder_footline_rule_uses_rule_colour():
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, footline_rule=True,
-                                     rule_color="#123456"))
-    tex = serialize_deck(deck)
-    assert "\\setbeamertemplate{footline}" in tex
-    assert "ksRule" in tex
-    assert "123456" in tex
-
-
-def test_disabled_theme_spec_emits_no_rules():
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=False, title_rule=True))
-    tex = serialize_deck(deck)
-    assert "addtobeamertemplate" not in tex
-
-
-def test_theme_spec_rules_round_trip():
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, title_rule=True,
-                                     footline_rule=True, rule_color="#abcdef",
-                                     rule_width=2.0))
-    assert deck_from_json(deck_to_json(deck)) == deck
 
 
 # --- app appearance themes ---
@@ -1694,8 +1617,7 @@ def test_gradient_fields_round_trip():
         SlideShape(shape="rect", fill="#FF0000", fill2="#0000FF",
                    gradient="horizontal"),
         SlideText(text="x", fill="#FFFFFF", fill2="#CCCCCC"),
-    ])], theme_spec=ThemeSpec(enabled=True, canvas_bg="#FFFFFF",
-                              canvas_bg2="#DDEEFF"))
+    ])], theme="Dark")
     assert deck_from_json(deck_to_json(deck)) == deck
 
 
@@ -1720,23 +1642,10 @@ def test_box_gradient_uses_tikz_shading():
     assert "top color=ksBoxFill" in tex and "bottom color=ksBoxFillB" in tex
 
 
-def test_theme_background_gradient():
-    deck = Deck(slides=[Slide()], theme_spec=ThemeSpec(
-        enabled=True, canvas_bg="#FFFFFF", canvas_bg2="#CCE0FF"))
-    tex = serialize_deck(deck)
-    assert ("\\setbeamertemplate{background canvas}"
-            "[vertical shading][top=ksBgTop,bottom=ksBgBot]") in tex
-    # A flat background (no 2nd colour) keeps the plain beamercolor route.
-    deck.theme_spec.canvas_bg2 = ""
-    tex = serialize_deck(deck)
-    assert "vertical shading" not in tex
-
-
 def test_slide_bg_resets_shading_template():
-    # A per-slide flat colour must beat a theme-level gradient: the scoped
+    # A per-slide flat colour beats the theme's background: the scoped
     # group resets the canvas template to [default].
-    deck = Deck(slides=[Slide(bg="#123456")], theme_spec=ThemeSpec(
-        enabled=True, canvas_bg="#FFFFFF", canvas_bg2="#CCE0FF"))
+    deck = Deck(slides=[Slide(bg="#123456")], theme="Dark")
     tex = serialize_deck(deck)
     assert "\\setbeamertemplate{background canvas}[default]" in tex
 
@@ -2117,13 +2026,13 @@ def test_master_line_uses_overlay_anchoring():
 
 def test_font_family_round_trip():
     deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, font_family="fira"))
+                font="fira")
     assert deck_from_json(deck_to_json(deck)) == deck
 
 
 def test_font_family_emits_package_after_lmodern():
     deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, font_family="fira"))
+                font="fira")
     tex = serialize_deck(deck)
     assert "\\usepackage[sfdefault]{FiraSans}" in tex
     # lmodern resets the default families, so the typeface must come after.
@@ -2132,72 +2041,17 @@ def test_font_family_emits_package_after_lmodern():
 
 def test_serif_font_family_switches_font_theme():
     deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, font_family="palatino"))
+                font="palatino")
     tex = serialize_deck(deck)
     assert "\\usepackage{newpxtext}" in tex
     assert "\\usefonttheme{serif}" in tex
 
 
 def test_font_family_disabled_or_unknown_emits_nothing():
-    tex = serialize_deck(Deck(slides=[Slide()], theme_spec=ThemeSpec(
-        enabled=False, font_family="fira")))
+    tex = serialize_deck(Deck(slides=[Slide()]))
     assert "FiraSans" not in tex
-    tex = serialize_deck(Deck(slides=[Slide()], theme_spec=ThemeSpec(
-        enabled=True, font_family="nosuch")))
+    tex = serialize_deck(Deck(slides=[Slide()], font="nosuch"))
     assert "nosuch" not in tex
-
-
-def test_theme_to_sty_is_a_usable_beamer_theme():
-    from kherveslide.serializer import theme_to_sty
-    spec = ThemeSpec(structure="#CC3300", title_rule=True, font_family="fira")
-    sty = theme_to_sty(spec, "My Cool Theme!", base_theme="Madrid",
-                       color_theme="beaver")
-    assert "\\ProvidesPackage{beamerthemeMyCoolTheme}" in sty
-    assert "\\mode<presentation>" in sty and "\\mode<all>" in sty
-    assert "\\usetheme{Madrid}" in sty
-    assert "\\usecolortheme{beaver}" in sty
-    assert "\\definecolor{ksth0}{HTML}{CC3300}" in sty
-    # The export always emits the overrides, even if the spec was toggled
-    # off in the deck (an exported theme with nothing in it is useless).
-    assert "FiraSans" in sty
-
-
-def test_custom_theme_store_round_trip(tmp_path):
-    from kherveslide import custom_themes
-    spec = ThemeSpec(enabled=True, structure="#123456", font_family="lato")
-    master = Slide(objects=[SlideText(text="LOGO", x=0.8, y=0.9,
-                                      w=0.15, h=0.06)])
-    custom_themes.save_theme("Corp deck", spec, master, base_theme="Berlin",
-                             color_theme="seagull", directory=tmp_path)
-    loaded = custom_themes.load_themes(directory=tmp_path)
-    assert list(loaded) == ["Corp deck"]
-    t = loaded["Corp deck"]
-    assert t["spec"] == spec
-    assert t["master"].objects == master.objects
-    assert t["base_theme"] == "Berlin" and t["color_theme"] == "seagull"
-    # Saving under the same name overwrites; deleting empties the store.
-    custom_themes.save_theme("Corp deck", ThemeSpec(), Slide(),
-                             directory=tmp_path)
-    assert (custom_themes.load_themes(directory=tmp_path)["Corp deck"]["spec"]
-            == ThemeSpec())
-    assert custom_themes.delete_theme("Corp deck", directory=tmp_path)
-    assert custom_themes.load_themes(directory=tmp_path) == {}
-
-
-def test_import_sty_names_beamer_themes(tmp_path):
-    from kherveslide import custom_themes
-    src = tmp_path / "src"
-    src.mkdir()
-    theme = src / "beamerthemeNord.sty"
-    theme.write_text("% theme", encoding="utf-8")
-    helper = src / "colors.sty"
-    helper.write_text("% helper", encoding="utf-8")
-    dest = tmp_path / "styles"
-    assert custom_themes.import_sty(theme, directory=dest) == "Nord"
-    # A non-theme .sty is copied as a support file, not offered as a theme.
-    assert custom_themes.import_sty(helper, directory=dest) == ""
-    assert custom_themes.installed_sty_themes(directory=dest) == ["Nord"]
-    assert (dest / "colors.sty").exists()
 
 
 # --- video boxes (click-to-play file: links) ---
@@ -2309,20 +2163,15 @@ def test_missing_resource_triggers_network_but_syntax_error_does_not():
 
 
 def test_offline_warmup_covers_every_offered_theme_and_font():
-    # The offline pre-cache (offline.py) must warm EVERY beamer theme,
-    # colour theme and font the app can emit — otherwise picking one the
-    # warm-up skipped would still hit the network. offline.py reads its
-    # lists straight from serializer, so this guards that the single
-    # source stays authoritative and that fonts stay wired through.
+    # The offline pre-cache (offline.py) must warm both slide themes and
+    # every font the app can emit — otherwise one the warm-up skipped
+    # would still hit the network.
     from kherveslide import offline
-    from kherveslide.serializer import (
-        BEAMER_THEMES, BEAMER_COLOR_THEMES, FONT_FAMILIES,
-    )
+    from kherveslide.model import SLIDE_THEMES
+    from kherveslide.serializer import FONT_FAMILIES
     names = {n for n, _tex in offline._documents()}
-    for t in BEAMER_THEMES:
-        assert f"theme {t}" in names, f"offline warm-up misses theme {t}"
-    for c in BEAMER_COLOR_THEMES:
-        assert f"colours {c}" in names, f"offline warm-up misses colours {c}"
+    assert {n for n in names if n.startswith("theme ")} == {
+        f"theme {t}" for t in SLIDE_THEMES}
     for key in FONT_FAMILIES:
         assert f"font {key}" in names, f"offline warm-up misses font {key}"
     docs = dict(offline._documents())
@@ -2374,7 +2223,7 @@ def test_backdrop_keeps_theme_furniture_but_drops_objects():
     d.plain_frames = False
     d.page_number = "of_total"
     tex = serialize_backdrop(d)
-    assert "\\usetheme{Madrid}" in tex
+    assert "\\usetheme{default}" in tex and "ksBg" in tex
     assert "\\frametitle{Intro}" in tex          # the title bar stays
     assert "Hello" not in tex                    # the boxes are gone
     assert "img/a.png" not in tex
@@ -2409,13 +2258,9 @@ def test_deck_body_family_follows_serif_themes():
     from kherveslide.serializer import deck_body_family
     d = _sample_deck()
     assert deck_body_family(d) == "sf"
-    d.theme_spec = ThemeSpec(enabled=True, fonts="serif")
+    d.font = "palatino"
     assert deck_body_family(d) == "rm"
-    d.theme_spec = ThemeSpec(enabled=True, font_family="palatino")
-    assert deck_body_family(d) == "rm"
-    d.theme_spec = ThemeSpec(enabled=True, font_family="fira")
-    assert deck_body_family(d) == "sf"
-    d.theme_spec = ThemeSpec(enabled=False, fonts="serif")
+    d.font = "fira"
     assert deck_body_family(d) == "sf"
 
 
@@ -2613,107 +2458,6 @@ def test_canvas_page_height_matches_beamer_paper():
 
 # --- theme kit: the simple theme description behind the wizard ---
 
-def test_theme_kit_bar_style_maps_to_title_bar_and_footer():
-    from kherveslide.theme_kit import ThemeKit
-    kit = ThemeKit(primary="#003E74", accent="#0091D4", title_text="#FFFFFF",
-                   title_style="bar", footer_style="bar")
-    spec = kit.to_spec()
-    assert spec.enabled and spec.structure == "#003E74"
-    assert spec.title_bg == "#003E74" and spec.title_fg == "#FFFFFF"
-    assert spec.footer_bar and not spec.footline_rule
-    assert spec.rule_color == "#0091D4"
-    assert spec.block_bg.startswith("#") and spec.block_bg != "#003E74"
-
-
-def test_theme_kit_plain_and_underline_titles():
-    from kherveslide.theme_kit import ThemeKit
-    plain = ThemeKit(primary="#500778", title_style="plain",
-                     footer_style="line").to_spec()
-    assert plain.title_bg == "" and plain.title_fg == "#500778"
-    assert plain.footline_rule and not plain.footer_bar
-    under = ThemeKit(title_style="underline", footer_style="none").to_spec()
-    assert under.title_rule and not under.footline_rule and not under.footer_bar
-
-
-def test_theme_kit_round_trips_through_spec_and_dict():
-    from kherveslide.theme_kit import ThemeKit, kit_from_theme
-    kit = ThemeKit(name="Uni", primary="#002147", accent="#A79D96",
-                   text="#111111", background="#FAFAFA", title_style="bar",
-                   footer_style="line", logo="/x/logo.png", logo_corner="bl",
-                   logo_size=0.1, bullets="ball")
-    back = kit_from_theme(kit.to_spec(), name="Uni")
-    for f in ("primary", "accent", "text", "background", "title_style",
-              "footer_style", "logo", "logo_corner", "logo_size", "bullets"):
-        assert getattr(back, f) == getattr(kit, f), f
-    assert ThemeKit.from_dict(kit.to_dict()) == kit
-    assert ThemeKit.from_dict({"primary": "#123456", "bogus": 1}).primary \
-        == "#123456"
-
-
-def test_theme_kit_keeps_the_master_slide():
-    from kherveslide.theme_kit import ThemeKit
-    master = Slide(objects=[SlideText(text="watermark")])
-    t = ThemeKit().to_theme(master)
-    assert t["master"] is master and t["base_theme"] == "default"
-
-
-def test_presets_are_all_valid_kits():
-    from kherveslide.theme_kit import presets, TITLE_STYLES, FOOTER_STYLES
-    kits = presets()
-    assert len({k.name for k in kits}) == len(kits) >= 5
-    for k in kits:
-        assert k.title_style in TITLE_STYLES and k.footer_style in FOOTER_STYLES
-        assert k.to_spec().enabled
-
-
-def test_footer_bar_and_logo_latex():
-    from kherveslide.model import ThemeSpec
-    d = _sample_deck()
-    d.theme_spec = ThemeSpec(enabled=True, title_bg="#003E74",
-                             title_fg="#FFFFFF", footer_bar=True,
-                             logo="/tmp/logo.png", logo_corner="br")
-    tex = serialize_deck(d)
-    assert "{ks footer bar}" in tex and "\\insertshortauthor" in tex
-    assert "\\usepackage{tikz}" in tex
-    # the logo hook comes after every footline definition
-    assert tex.rindex("\\addtobeamertemplate{footline}") > \
-        tex.rindex("\\setbeamertemplate{footline}")
-    assert "current page.south east" in tex
-    assert "yshift=0.07\\paperheight" in tex      # clears the footer bar
-    assert "\\includegraphics[height=0.12\\paperheight]{/tmp/logo.png}" in tex
-
-
-def test_footer_bar_text_is_readable_without_a_title_bar():
-    from kherveslide.model import ThemeSpec
-    from kherveslide.serializer import _theme_spec_lines, _readable_on
-    assert _readable_on("#500778") == "#FFFFFF"
-    assert _readable_on("#F5E663") == "#000000"
-    lines = "\n".join(_theme_spec_lines(ThemeSpec(
-        enabled=True, structure="#500778", title_fg="#500778",
-        footer_bar=True)))
-    assert "{HTML}{FFFFFF}" in lines
-
-
-def test_theme_to_sty_carries_the_logo():
-    from kherveslide.model import ThemeSpec
-    from kherveslide.serializer import theme_to_sty
-    sty = theme_to_sty(ThemeSpec(logo="logo.pdf"), "Uni")
-    assert "\\RequirePackage{tikz}" in sty and "{logo.pdf}" in sty
-    assert "logo" not in theme_to_sty(ThemeSpec(), "Uni").split(
-        "ProvidesPackage")[1]
-
-
-def test_saved_theme_keeps_its_kit(tmp_path):
-    from kherveslide import custom_themes
-    from kherveslide.theme_kit import ThemeKit
-    kit = ThemeKit(name="Uni", primary="#002147")
-    custom_themes.save_theme("Uni", kit.to_spec(), Slide(),
-                             directory=tmp_path, kit=kit.to_dict())
-    loaded = custom_themes.load_themes(tmp_path)["Uni"]
-    assert ThemeKit.from_dict(loaded["kit"]) == kit
-    custom_themes.save_theme("Old", ThemeSpec(), Slide(), directory=tmp_path)
-    assert custom_themes.load_themes(tmp_path)["Old"]["kit"] is None
-
 
 # --- importing a university template ---
 
@@ -2745,89 +2489,6 @@ def _make_pptx(path):
     return path
 
 
-def test_pptx_template_gives_colours_bar_and_logo(tmp_path):
-    from kherveslide.theme_import import kit_from_pptx
-    src = _make_pptx(tmp_path / "Uni_Template.pptx")
-    kit = kit_from_pptx(src, tmp_path / "assets")
-    assert kit.name == "Uni Template"
-    assert kit.primary == "#003E74" and kit.title_style == "bar"
-    assert kit.title_text == "#FFFFFF"
-    assert kit.logo and Path(kit.logo).exists()
-    assert kit.logo_corner == "tr" and 0.05 <= kit.logo_size <= 0.3
-    assert kit.text.startswith("#") and kit.background.startswith("#")
-
-
-def test_potx_template_opens_too(tmp_path):
-    import zipfile
-    from kherveslide.theme_import import kit_from_pptx
-    src = _make_pptx(tmp_path / "t.pptx")
-    potx = tmp_path / "t.potx"
-    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(potx, "w") as zout:
-        for item in zin.infolist():
-            data = zin.read(item.filename)
-            if item.filename == "[Content_Types].xml":
-                data = data.replace(b"presentationml.presentation.main+xml",
-                                    b"presentationml.template.main+xml")
-            zout.writestr(item, data)
-    assert kit_from_pptx(potx).primary == "#003E74"
-
-
-def test_powerpoint_fonts_map_to_latex_typefaces():
-    from kherveslide.theme_import import font_key
-    assert font_key("Arial") == "helvetica"
-    assert font_key("Times New Roman") == "times"
-    assert font_key("Calibri") == ""
-    assert font_key("Fira Sans") == "fira"
-
-
-def test_picture_of_a_slide_gives_bar_and_background(tmp_path):
-    import numpy as np
-    import pymupdf
-    from kherveslide.theme_import import kit_from_picture
-    h, w = 360, 640
-    img = np.full((h, w, 3), 255, dtype=np.uint8)
-    img[:40] = (0x50, 0x07, 0x78)           # purple title bar
-    img[-14:] = (0xAC, 0x14, 0x5A)          # magenta footer
-    img[100:110, 40:400] = (0x22, 0x22, 0x22)   # a line of dark text
-    pix = pymupdf.Pixmap(pymupdf.csRGB, w, h, img.tobytes(), 0)
-    path = tmp_path / "slide.png"
-    pix.save(str(path))
-    kit = kit_from_picture(path)
-    assert kit.title_style == "bar"
-    assert abs(int(kit.primary[1:3], 16) - 0x50) < 10
-    assert kit.background == "#FFFFFF"
-    assert kit.footer_style in ("bar", "line") and kit.accent
-    assert kit.title_text == "#FFFFFF"
-
-
-def test_beamer_zip_installs_theme_with_its_images(tmp_path):
-    import zipfile
-    from kherveslide.theme_import import install_beamer_theme
-    z = tmp_path / "uni-beamer.zip"
-    with zipfile.ZipFile(z, "w") as zf:
-        zf.writestr("uni-beamer/beamerthemeUni.sty", "% theme")
-        zf.writestr("uni-beamer/beamercolorthemeUni.sty", "% colours")
-        zf.writestr("uni-beamer/logos/crest.png", b"png")
-        zf.writestr("uni-beamer/example.tex", "\\documentclass{beamer}")
-        zf.writestr("__MACOSX/uni-beamer/._beamerthemeUni.sty", "junk")
-    styles = tmp_path / "styles"
-    assert install_beamer_theme(z, styles) == "Uni"
-    assert (styles / "beamerthemeUni.sty").exists()
-    assert (styles / "beamercolorthemeUni.sty").exists()
-    assert (styles / "logos" / "crest.png").exists()
-    assert not (styles / "example.tex").exists()
-
-
-def test_beamer_import_rejects_other_files(tmp_path):
-    from kherveslide.theme_import import install_beamer_theme
-    plain = tmp_path / "notatheme.sty"
-    plain.write_text("%")
-    with pytest.raises(ValueError):
-        install_beamer_theme(plain, tmp_path / "s")
-    with pytest.raises(ValueError):
-        install_beamer_theme(tmp_path / "x.docx", tmp_path / "s")
-
-
 # --- chemistry from the KherveTeX builders ---
 
 def test_mhchem_and_chemfig_packages_follow_the_content():
@@ -2854,22 +2515,6 @@ def test_canvas_loads_pdf_pictures(tmp_path):
     assert pm is not None and pm.width() == 400 and pm.height() == 200
     assert load_picture(str(tmp_path / "missing.pdf")) is None
     assert load_picture("") is None
-
-
-def test_slide_numbers_dont_replace_the_theme_footer_bar():
-    from kherveslide.model import ThemeSpec
-    d = _sample_deck()
-    d.plain_frames = False
-    d.page_number = "of_total"
-    d.theme_spec = ThemeSpec(enabled=True, footer_bar=True,
-                             title_bg="#003E74")
-    tex = serialize_deck(d)
-    # only the bar's footline, which carries the number itself
-    assert tex.count("\\setbeamertemplate{footline}") == 1
-    assert "{ks footer bar}" in tex and "\\inserttotalframenumber" in tex
-    d.foot_left = "My talk"          # explicit slots still win
-    assert tex.count("\\setbeamertemplate{footline}") < serialize_deck(
-        d).count("\\setbeamertemplate{footline}")
 
 
 # --- example presentations ---
@@ -3275,3 +2920,99 @@ def test_slide_comments_round_trip_and_stay_out_of_the_pdf():
     # only as a LaTeX comment line
     assert all(line.lstrip().startswith("%")
                for line in tex.splitlines() if "Check this figure" in line)
+
+
+# --- slide themes: Light (PowerPoint's look) and Dark, nothing else ---
+
+def test_only_light_and_dark_slide_themes():
+    from kherveslide.model import SLIDE_THEMES, slide_theme, theme_colours
+    assert list(SLIDE_THEMES) == ["Light", "Dark"]
+    assert slide_theme("dark") == "Dark"
+    assert slide_theme("Madrid") == slide_theme("") == "Light"
+    assert theme_colours("Light")["bg"] == "#FFFFFF"
+    assert theme_colours("Light")["text"] == "#000000"
+    assert theme_colours(Deck(theme="Dark"))["text"] == "#FFFFFF"
+    assert Deck().theme == "Light"
+
+
+def test_light_and_dark_latex():
+    light = serialize_deck(Deck(slides=[Slide(title="T")]))
+    dark = serialize_deck(Deck(theme="Dark", slides=[Slide(title="T")]))
+    for tex in (light, dark):
+        assert "\\usetheme{default}" in tex
+        assert "\\usecolortheme" not in tex
+        assert "\\setbeamercolor{background canvas}{bg=ksBg}" in tex
+        # PowerPoint's round bullet in the text colour, a big title
+        assert "\\setbeamertemplate{itemize items}[circle]" in tex
+        assert ("\\setbeamercolor{itemize item}"
+                "{use=normal text,fg=normal text.fg}") in tex
+        assert "\\setbeamerfont{frametitle}{size=\\huge}" in tex
+    assert "\\definecolor{ksBg}{HTML}{FFFFFF}" in light
+    assert "\\definecolor{ksText}{HTML}{000000}" in light
+    assert "\\definecolor{ksBg}{HTML}{262626}" in dark
+    assert "\\definecolor{ksText}{HTML}{FFFFFF}" in dark
+
+
+def test_footer_text_follows_the_theme():
+    tex = serialize_deck(Deck(theme="Dark", slides=[Slide()],
+                              foot_center="Confidential"))
+    assert "\\color{ksMuted}Confidential" in tex
+
+
+def test_bullet_probes_are_black_on_white_in_any_theme():
+    from kherveslide.serializer import serialize_backdrop
+    tex = serialize_backdrop(Deck(theme="Dark", slides=[Slide()]))
+    probe = tex[tex.index("bullet probe"):]
+    assert "\\setbeamercolor{normal text}{fg=black,bg=white}" in probe
+    assert "\\setbeamercolor{itemize/enumerate body}{fg=black}" in probe
+
+
+def test_old_presentations_open_as_light_or_dark():
+    old = json.loads(deck_to_json(Deck(slides=[Slide()])))
+    old.pop("font")
+    old["theme"] = "Madrid"
+    old["color_theme"] = "beaver"
+    old["theme_spec"] = {"enabled": True, "canvas_bg": "#1B1B2F",
+                         "font_family": "fira"}
+    d = deck_from_json(json.dumps(old))
+    assert d.theme == "Dark" and d.font == "fira"
+    old["theme_spec"] = {"enabled": True, "canvas_bg": "#FFFFFF"}
+    assert deck_from_json(json.dumps(old)).theme == "Light"
+    old.pop("theme_spec")
+    old["theme"] = "Berlin"
+    d = deck_from_json(json.dumps(old))
+    assert d.theme == "Light" and d.font == ""
+
+
+def test_templates_use_the_light_theme():
+    for name in templates.builtin_names():
+        assert templates.instantiate_builtin(name).theme == "Light"
+
+
+def test_canvas_text_follows_the_theme():
+    # "" and black are the theme's text colour (no \textcolor is written),
+    # so the canvas draws them white on a Dark slide, as the PDF does.
+    from kherveslide import canvas
+    canvas.set_text_color("#FFFFFF")
+    try:
+        assert canvas.text_color("") == "#FFFFFF"
+        assert canvas.text_color("#000000") == "#FFFFFF"
+        assert canvas.text_color("#C00000") == "#C00000"
+    finally:
+        canvas.set_text_color("#000000")
+
+
+def test_theme_switch_in_the_status_bar(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from kherveslide import window
+    monkeypatch.setattr(window, "tectonic_available", lambda: False)
+    w = window.SlideWindow()
+    sw = w.view_bar.theme_switch
+    assert not sw.isChecked() and sw.label() == "Light"
+    sw.click()
+    assert w.deck.theme == "Dark" and sw.label() == "Dark"
+    assert w._ptheme_actions["Dark"].isChecked()
+    w._capture_state()
+    w._undo()
+    assert w.deck.theme == "Light" and not sw.isChecked()

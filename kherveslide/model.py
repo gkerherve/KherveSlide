@@ -292,46 +292,27 @@ class Slide:
     section: str = ""
 
 
-@dataclass
-class ThemeSpec:
-    """A user-built beamer theme layered on top of the base \\usetheme:
-    inner/outer/font sub-themes, bullet style, key colours and the
-    frametitle font size. Empty fields are left to the base theme."""
-    enabled: bool = False
-    inner: str = ""            # default|circles|rectangles|rounded|inmargin
-    outer: str = ""            # default|infolines|miniframes|smoothbars|…|tree
-    fonts: str = ""            # default|serif|professionalfonts|structurebold|…
-    # A real typeface for the whole presentation (PowerPoint's "theme
-    # fonts"): a key into serializer.FONT_FAMILIES ("helvetica", "fira",
-    # "times", …). "" = keep the base theme's font.
-    font_family: str = ""
-    bullets: str = ""          # default|circle|square|ball|triangle|dot
-    structure: str = ""        # hex — drives many derived beamer colours
-    text_fg: str = ""          # normal text
-    canvas_bg: str = ""        # slide background canvas (gradient top)
-    # Background gradient: when both canvas_bg and canvas_bg2 are set, the
-    # slide background shades vertically from canvas_bg (top) to canvas_bg2
-    # (bottom) instead of a flat colour.
-    canvas_bg2: str = ""
-    title_fg: str = ""         # frametitle / title foreground
-    title_bg: str = ""         # frametitle background
-    block_bg: str = ""         # block title background
-    frametitle_size: str = ""  # small|normal|large|Large|huge
-    # Decorative rules (lines).
-    title_rule: bool = False   # a rule under the frame title
-    footline_rule: bool = False  # a coloured bar along the bottom edge
-    rule_color: str = ""       # hex for the rules; "" = use structure colour
-    rule_width: float = 1.5    # rule thickness in pt
-    # A coloured footer bar across the bottom (title-bar colours): author
-    # on the left, presentation title in the middle, slide number right.
-    footer_bar: bool = False
-    # A logo drawn on every (decorated) slide, on top of the title bar:
-    # image path, corner ("tr" | "tl" | "br" | "bl") and height as a
-    # fraction of the slide height.
-    logo: str = ""
-    logo_corner: str = "tr"
-    logo_size: float = 0.12
-    type: str = "ThemeSpec"
+# The slide themes: PowerPoint's own look, light or dark — nothing else.
+# bg = slide background, text = titles / body / bullets, accent = links,
+# block titles, numbering… (the Office theme's Accent 1; a lighter blue on
+# the dark slide so it reads), muted = footers and subtitles.
+SLIDE_THEMES: dict[str, dict[str, str]] = {
+    "Light": {"bg": "#FFFFFF", "text": "#000000", "accent": "#156082",
+              "muted": "#595959"},
+    "Dark": {"bg": "#262626", "text": "#FFFFFF", "accent": "#0F9ED5",
+             "muted": "#BFBFBF"},
+}
+
+
+def slide_theme(name) -> str:
+    """"Light" or "Dark": any other name (an old beamer theme) is Light."""
+    return "Dark" if str(name or "").strip().lower() == "dark" else "Light"
+
+
+def theme_colours(deck_or_name) -> dict[str, str]:
+    """The theme's colours (bg, text, accent, muted) for a deck or a name."""
+    name = getattr(deck_or_name, "theme", deck_or_name)
+    return SLIDE_THEMES[slide_theme(name)]
 
 
 @dataclass
@@ -339,8 +320,10 @@ class Deck:
     slides: list[Slide] = field(default_factory=list)
     title: str = "Presentation"
     author: str = ""
-    theme: str = "default"        # beamer theme name (\usetheme)
-    color_theme: str = ""         # beamer colour theme (\usecolortheme)
+    theme: str = "Light"          # "Light" | "Dark" (SLIDE_THEMES)
+    # The presentation's typeface (serializer.FONT_FAMILIES key, PowerPoint's
+    # "theme fonts"); "" = beamer's Latin Modern.
+    font: str = ""
     aspect: str = "169"           # "169" | "43" | "1610" | "32"
     template: str = "Blank"       # name of the template this deck started from
     # Theme decorations (title bars / footers / nav) are shown by default.
@@ -374,8 +357,6 @@ class Deck:
     foot_right: str = ""
     # "Don't show on title slide": no footer boxes on the first slide.
     hf_skip_title: bool = False
-    # User-built theme overrides (see ThemeSpec). Applied when enabled.
-    theme_spec: ThemeSpec = field(default_factory=ThemeSpec)
     # A single "master" slide whose objects (text, pictures, lines, shapes,
     # tables) are painted behind every real slide's own content — a shared
     # backdrop of logos / rules / watermarks. Only ``master.objects`` is used
@@ -635,8 +616,8 @@ def _build_deck(d: dict) -> Deck:
         slides=[_build_slide(s) for s in d.get("slides", [])],
         title=str(d.get("title", "Presentation")),
         author=str(d.get("author", "")),
-        theme=str(d.get("theme", "default")),
-        color_theme=str(d.get("color_theme", "")),
+        theme=_theme_of(d),
+        font=_font_of(d),
         aspect=str(d.get("aspect", "169")),
         template=str(d.get("template", "Blank")),
         plain_frames=bool(d.get("plain_frames", False)),
@@ -650,36 +631,34 @@ def _build_deck(d: dict) -> Deck:
         foot_center=str(d.get("foot_center", "")),
         foot_right=str(d.get("foot_right", "")),
         hf_skip_title=bool(d.get("hf_skip_title", False)),
-        theme_spec=_build_theme_spec(d.get("theme_spec", {})),
         master=_build_slide(d.get("master", {})),
     )
 
 
-def _build_theme_spec(d: dict) -> ThemeSpec:
-    return ThemeSpec(
-        enabled=bool(d.get("enabled", False)),
-        inner=str(d.get("inner", "")),
-        outer=str(d.get("outer", "")),
-        fonts=str(d.get("fonts", "")),
-        font_family=str(d.get("font_family", "")),
-        bullets=str(d.get("bullets", "")),
-        structure=str(d.get("structure", "")),
-        text_fg=str(d.get("text_fg", "")),
-        canvas_bg=str(d.get("canvas_bg", "")),
-        canvas_bg2=str(d.get("canvas_bg2", "")),
-        title_fg=str(d.get("title_fg", "")),
-        title_bg=str(d.get("title_bg", "")),
-        block_bg=str(d.get("block_bg", "")),
-        frametitle_size=str(d.get("frametitle_size", "")),
-        title_rule=bool(d.get("title_rule", False)),
-        footline_rule=bool(d.get("footline_rule", False)),
-        rule_color=str(d.get("rule_color", "")),
-        rule_width=float(d.get("rule_width", 1.5)),
-        footer_bar=bool(d.get("footer_bar", False)),
-        logo=str(d.get("logo", "")),
-        logo_corner=str(d.get("logo_corner", "tr")),
-        logo_size=float(d.get("logo_size", 0.12)),
-    )
+def _theme_of(d: dict) -> str:
+    """Light or Dark. Presentations from before the two themes kept a
+    beamer theme and a custom theme layer: a dark custom background makes
+    them Dark, anything else Light."""
+    if "theme_spec" not in d:
+        return slide_theme(d.get("theme"))
+    spec = d.get("theme_spec") or {}
+    bg = str(spec.get("canvas_bg", "")).lstrip("#") if spec.get(
+        "enabled") else ""
+    if len(bg) == 6:
+        try:
+            r, g, b = (int(bg[i:i + 2], 16) for i in (0, 2, 4))
+            if 0.2126 * r + 0.7152 * g + 0.0722 * b < 100:
+                return "Dark"
+        except ValueError:
+            pass
+    return slide_theme(d.get("theme"))
+
+
+def _font_of(d: dict) -> str:
+    if "font" in d:
+        return str(d.get("font") or "")
+    spec = d.get("theme_spec") or {}
+    return str(spec.get("font_family", "")) if spec.get("enabled") else ""
 
 
 # ---------------- Z-order helpers ----------------

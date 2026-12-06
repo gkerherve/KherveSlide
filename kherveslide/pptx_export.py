@@ -447,6 +447,14 @@ class _Exporter:
             path = self.dir / path
         return path if path.exists() else None
 
+    def _colour(self, colour: str) -> str:
+        """A box's text colour: "" and black are the theme's text colour
+        (white on Dark slides), as in the PDF."""
+        from .model import theme_colours
+        if not colour or colour.upper() == "#000000":
+            return theme_colours(self.deck)["text"]
+        return colour
+
     def _font(self, family: str = "") -> str:
         from .serializer import deck_body_family, deck_typeface
         if family in ("rm", "tt"):
@@ -553,7 +561,8 @@ class _Exporter:
             shp = slide.shapes.add_textbox(x, y, w, h)
         fill_text_frame(shp.text_frame, text_paragraphs(o.text),
                         size_pt=o.font_pt * self.geo.font,
-                        font=self._font(o.font_family), colour=o.color,
+                        font=self._font(o.font_family),
+                        colour=self._colour(o.color),
                         align=o.align, bold=o.bold, italic=o.italic,
                         accent=self.accent, pt_scale=self.geo.font,
                         glyph=self.glyph)
@@ -655,7 +664,7 @@ class _Exporter:
                 fill_text_frame(
                     cell.text_frame, text_paragraphs(txt), size_pt=size,
                     font=self._font(), colour=(o.header_fg if head
-                                               else o.color),
+                                               else self._colour(o.color)),
                     align=o.align, bold=head, accent=self.accent,
                     pt_scale=self.geo.font, glyph=self.glyph)
                 pad = int(3 * 12700 * self.geo.font)

@@ -1,10 +1,10 @@
 """Pre-cache exactly what kSlide compiles, for fast offline use.
 
-KherveTeX's generic bundle download doesn't cache the beamer themes,
-textpos, tikz or colortbl that kSlide emits, so the first real
-compile still hit the network. This warms the tectonic cache with a
-beamer document per theme / colour theme plus all the packages, so once
-it's run online every later compile is fully offline.
+KherveTeX's generic bundle download doesn't cache the beamer, textpos,
+tikz or colortbl that kSlide emits, so the first real compile still hit
+the network. This warms the tectonic cache with a presentation in each
+slide theme (Light, Dark) plus all the packages, so once it's run online
+every later compile is fully offline.
 """
 from __future__ import annotations
 
@@ -12,8 +12,6 @@ import tempfile
 from pathlib import Path
 
 from .compiler import compile_tex, tectonic_available
-from .serializer import BEAMER_THEMES as _THEMES
-from .serializer import BEAMER_COLOR_THEMES as _COLOUR
 
 # Every package / tikz library the serializer can emit, so warming caches
 # them all (a deck using cropped images, shadows or tables then needs no net).
@@ -31,15 +29,16 @@ def _documents() -> list[tuple[str, str]]:
     docs = [("packages",
              "\\documentclass[aspectratio=169]{beamer}" + _PKGS
              + "\\geometry{papersize={20cm,12cm}}" + _BODY)]
-    for t in _THEMES:
-        docs.append((f"theme {t}",
-                     f"\\documentclass{{beamer}}\\usetheme{{{t}}}" + _PKGS + _BODY))
-    for c in _COLOUR:
-        docs.append((f"colours {c}",
-                     f"\\documentclass{{beamer}}\\usecolortheme{{{c}}}"
-                     + _PKGS + _BODY))
-    # The theme builder's typefaces (serializer.FONT_FAMILIES) are extra
-    # CTAN packages — warm them too so a themed deck compiles offline.
+    # The two slide themes, through the serializer itself.
+    from .model import SLIDE_THEMES, Deck, Slide, SlideText
+    from .serializer import serialize_deck
+    for t in SLIDE_THEMES:
+        docs.append((f"theme {t}", serialize_deck(Deck(theme=t, slides=[
+            Slide(title="T", objects=[SlideText(
+                text="\\begin{itemize}\\item a\\end{itemize}")])],
+            foot_center="x"))))
+    # The presentation typefaces (serializer.FONT_FAMILIES, set by a
+    # PowerPoint import) are extra CTAN packages — warm them too.
     from .serializer import FONT_FAMILIES
     for key, (_label, pkg_lines) in FONT_FAMILIES.items():
         docs.append((f"font {key}",

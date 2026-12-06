@@ -44,14 +44,15 @@ from .canvas import (
     SlideScene, SlideView, TextBoxItem, PictureBoxItem, TableBoxItem,
     VideoBoxItem, make_item, page_size_px, FONT_SCALE, latex_to_html,
     document_to_latex, canvas_font, rewrap_math, _dropped_image, _math_only,
-    set_body_family, set_bullet_glyphs,
+    set_body_family, set_bullet_glyphs, set_text_color,
 )
 from .compiler import compile_tex, tectonic_available
 from .drawing_dialog import DrawingDialog
 from .latex_view import LatexView, EDITOR_SCHEMES
 from .model import (
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
-    SlideVideo, blend_over_white, deck_to_json, deck_from_json,
+    SlideVideo, SLIDE_THEMES, blend_over_white, deck_to_json, deck_from_json,
+    slide_theme, theme_colours,
     object_to_dict, build_object,
     raise_object, lower_object, to_front, to_back,
 )
@@ -68,7 +69,6 @@ from .serializer import (
     serialize_deck, serialize_backdrop, deck_body_family, deck_typeface,
     PROBE_SIZES,
     _ALL_BLOCK_ENVS,
-    BEAMER_THEMES, BEAMER_COLOR_THEMES,
 )
 from .welcome import (
     LAYOUT_SIDE, LAYOUT_TEXT, LAYOUT_VISUAL, LAYOUT_WINDOW, LAYOUTS,
@@ -92,12 +92,6 @@ def _has_metafile(md) -> bool:
 _TEXT_KINDS = {"text", "equation"} | _ALL_BLOCK_ENVS
 
 
-# The full set of beamer presentation themes and colour themes. Canonical
-# in serializer.py so the offline warm-up (offline.py) pre-caches exactly
-# what these dropdowns offer — a theme added there is both selectable AND
-# offline-ready. The leading "" is the UI's "(none)" colour-theme choice.
-_THEMES = BEAMER_THEMES
-_COLOUR_THEMES = ["", *BEAMER_COLOR_THEMES]
 _ASPECTS = ["169", "1610", "43", "32", "54", "141"]
 _ASPECT_LABELS = {
     "169": "16:9", "1610": "16:10", "43": "4:3",
@@ -690,7 +684,6 @@ class SlideWindow(QMainWindow):
         self._worker: _CompileWorker | None = None
         self._compile_pending = False
         self._dl_worker: _DownloadWorker | None = None
-        self._gen_worker = None      # theme-preview batch generator
         # True once the user hand-edits the LaTeX: navigation then stops
         # overwriting the source until they edit a slide or "Regenerate from
         # slides". _deck_tex_at_override is the deck's serialization when
@@ -699,7 +692,6 @@ class SlideWindow(QMainWindow):
         self._deck_tex_at_override = ""
         self._git_worker: _GitNetworkWorker | None = None
         self._pending_commit_msg: str | None = None
-        self._theme_cache: dict = {}   # theme name -> preview QPixmap
         # Layout: "side" (Visual + PDF), "window" (Visual + PDF in its own
         # window) or "visual" (Visual only, no background compiles).
         self._layout_mode = LAYOUT_SIDE
@@ -779,8 +771,9 @@ class SlideWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self._status_state)
         # PowerPoint's bottom bar: slide n of N, theme, Normal / Overview /
         # Master, slideshow, zoom.
-        self.view_bar = ViewBar(self._theme_menu, self._show_menu)
+        self.view_bar = ViewBar(self._show_menu)
         self.view_bar.viewChosen.connect(self.set_view_mode)
+        self.view_bar.themeChosen.connect(self._set_presentation_theme)
         self.view_bar.slideshowRequested.connect(
             lambda: self.start_slideshow("full", True))
         self.view_bar.zoomOutRequested.connect(
@@ -1011,41 +1004,25 @@ class SlideWindow(QMainWindow):
                 lambda _=False, n=name: self._set_editor_scheme(n))
             self._eds_group.addAction(a)
 
-        # One Theme menu for everything that shapes the slide's look: the
-        # presentation theme (whole look) AND the colour theme (colours
-        # only), plus the gallery, the custom builder and decorations.
+        # The slide theme: PowerPoint's look, Light or Dark — no other.
         m_view.addSeparator()
         m_theme = m_view.addMenu("Slide &theme")
         self._theme_menu = m_theme
-        m_ptheme = m_theme.addMenu("Presentation theme (whole look)")
         self._ptheme_group = QActionGroup(self)
         self._ptheme_actions = {}
-        for name in _THEMES:
-            a = m_ptheme.addAction(name)
+        tips = {"Light": "White slides, black text — PowerPoint's own look",
+                "Dark": "Dark slides, white text"}
+        for name in SLIDE_THEMES:
+            a = QAction(icons.slide_theme(name == "Dark"), name, self)
             a.setCheckable(True)
+            a.setToolTip(tips[name])
+            a.setStatusTip(tips[name])
             a.triggered.connect(
                 lambda _=False, n=name: self._set_presentation_theme(n))
             self._ptheme_group.addAction(a)
             self._ptheme_actions[name] = a
-        m_ctheme = m_theme.addMenu("Colour theme (colours only)")
-        self._ctheme_group = QActionGroup(self)
-        self._ctheme_actions = {}
-        for name in _COLOUR_THEMES:
-            a = m_ctheme.addAction(name or "(theme default)")
-            a.setCheckable(True)
-            a.triggered.connect(lambda _=False, n=name: self._set_colour_theme(n))
-            self._ctheme_group.addAction(a)
-            self._ctheme_actions[name] = a
-        self._m_ptheme, self._m_ctheme = m_ptheme, m_ctheme
-        m_ptheme.aboutToShow.connect(self._sync_theme_menus)
-        m_ctheme.aboutToShow.connect(self._sync_theme_menus)
-        m_theme.addSeparator()
-        m_theme.addAction("Preview themes…", self._open_theme_gallery)
-        m_theme.addAction("Generate all theme previews…",
-                          self._generate_all_previews)
-        m_theme.addAction("Theme wizard — make or import a theme…",
-                          self._open_theme_wizard)
-        m_theme.addAction("Advanced theme builder…", self._open_theme_builder)
+            m_theme.addAction(a)
+        m_theme.aboutToShow.connect(self._sync_theme_menus)
         m_theme.addSeparator()
         self.act_deco = QAction("Show theme decorations", self, checkable=True)
         self.act_deco.setToolTip("Show the theme's title bars / footers")
@@ -1633,8 +1610,6 @@ class SlideWindow(QMainWindow):
                        lambda: self._toggle_hidden(self.current))
         headfoot = A(icons.header_footer, "Header && Footer",
                      self._header_footer_dialog)
-        designer = A(icons.theme_palette, "Designer",
-                     self._open_theme_wizard)
 
         # ---- Home (PowerPoint's groups and buttons, in its order) ----
         from .ppt_colors import color_menu
@@ -1740,7 +1715,6 @@ class SlideWindow(QMainWindow):
             [A(icons.find_icon, "Find", self._show_find)],
             [A(icons.duplicate, "Duplicate", self._duplicate_selected)],
             [delete]], text=True)
-        home.add_group("Designer", large=[designer])
 
         # ---- Insert ----
         ins = rb.add_tab("Insert")
@@ -1793,24 +1767,14 @@ class SlideWindow(QMainWindow):
         # ---- Design ----
         des = rb.add_tab("Design")
         des.add_group("Themes", large=[
-            menu_action(icons.theme_palette(), "Themes",
-                        self._m_ptheme, self),
-            A(icons.theme_palette, "Browse Themes",
-              self._open_theme_gallery)])
-        des.add_group("Variants", large=[
-            menu_action(icons.color_swatch("#C43E1C", 24), "Colours",
-                        self._m_ctheme, self)],
-            rows=[[self.act_deco]], text=True)
+            self._ptheme_actions[n] for n in SLIDE_THEMES])
         des.add_group("Customise", large=[
             A(icons.page_size, "Slide Size", self._page_setup),
             A(icons.format_background, "Format Background", self._pick_slide_bg)],
             rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
-                  [A(icons.frame_title, "Frame Title", self._set_frame_title)]],
+                  [A(icons.frame_title, "Frame Title", self._set_frame_title)],
+                  [self.act_deco]],
             text=True)
-        des.add_group("Designer", large=[
-            A(icons.theme_palette, "Design Ideas", self._open_theme_wizard),
-            A(icons.theme_palette, "Theme Builder",
-              self._open_theme_builder)])
 
         # ---- Slide Show ----
         show = rb.add_tab("Slide Show")
@@ -2640,6 +2604,8 @@ class SlideWindow(QMainWindow):
         return self.deck.slides[self.current]
 
     def _reload_all(self):
+        if getattr(self, "_ptheme_actions", None):
+            self._sync_theme_menus()
         self.act_deco.blockSignals(True)
         self.act_deco.setChecked(not self.deck.plain_frames)
         self.act_deco.blockSignals(False)
@@ -2662,10 +2628,12 @@ class SlideWindow(QMainWindow):
         self.scene.set_page(pw, ph, self.deck.gap)
         set_body_family(deck_body_family(self.deck),
                         latex_fonts.load_typeface(deck_typeface(self.deck)))
+        set_text_color(theme_colours(self.deck)["text"])
         self._apply_backdrop()
         self.scene.page_color = (blend_over_white(self.slide.bg,
                                                   self.slide.bg_alpha)
-                                 if self.slide.bg else "#FFFFFF")
+                                 if self.slide.bg
+                                 else theme_colours(self.deck)["bg"])
         # Silence selectionChanged while clearing — otherwise it fires with
         # the just-deleted items still referenced.
         self.scene.blockSignals(True)
@@ -3409,8 +3377,6 @@ class SlideWindow(QMainWindow):
             self._worker.wait(4000)
         if self._dl_worker is not None:
             self._dl_worker.wait(2000)
-        if self._gen_worker is not None:
-            self._gen_worker.wait(4000)
         if self._pdf_window is not None:
             self._pdf_window.close_quietly()
             self._pdf_window = None
@@ -4304,14 +4270,8 @@ class SlideWindow(QMainWindow):
         self._touch_current()
 
     def _theme_primary(self) -> str:
-        """The presentation's main colour (theme title bar / structure)."""
-        spec = self.deck.theme_spec
-        if spec.enabled:
-            return spec.title_bg or spec.structure or "#1F4E79"
-        return {"Madrid": "#3333B3", "AnnArbor": "#003366",
-                "Berkeley": "#3333B3", "Berlin": "#3333B3",
-                "CambridgeUS": "#A3001D", "Copenhagen": "#3333B3",
-                "Warsaw": "#3333B3"}.get(self.deck.theme, "#1F4E79")
+        """The presentation's main colour (the theme's accent)."""
+        return theme_colours(self.deck)["accent"]
 
     def _add_flowchart(self, item=None):
         """The flowchart builder: the chart is compiled to a vector PDF
@@ -5436,12 +5396,16 @@ class SlideWindow(QMainWindow):
             self.deck.author = t; self._sync_top_fields(); self._refresh_latex()
 
     def _set_presentation_theme(self, name):
+        """Light or Dark, for the whole presentation (undoable)."""
         if self._loading or not name:
             return
-        # Picking a built-in theme replaces any custom theme-builder layer.
+        name = slide_theme(name)
+        self._sync_theme_menus()
+        if name == self.deck.theme:
+            return
         self.deck.theme = name
-        if self.deck.theme_spec.enabled:
-            self.deck.theme_spec.enabled = False
+        self._sync_theme_menus()
+        self._reload_all()
         self._recompile_now()
 
     @staticmethod
@@ -5526,91 +5490,13 @@ class SlideWindow(QMainWindow):
             return SlideTable(**geo)
         return None
 
-    def _open_theme_gallery(self):
-        from .theme_gallery import ThemeGallery
-        dlg = ThemeGallery(_THEMES, _COLOUR_THEMES, self.deck.aspect,
-                           self.deck.theme, self.deck.color_theme, self,
-                           cache=self._theme_cache)
-        if dlg.exec() and dlg.chosen:
-            self.deck.theme = dlg.chosen
-            self.deck.color_theme = dlg.chosen_color
-            self.deck.theme_spec.enabled = False   # built-in replaces custom
-            # Previews show decorations, so turn them on to match what was seen.
-            self.deck.plain_frames = False
-            self.act_deco.blockSignals(True)
-            self.act_deco.setChecked(True)
-            self.act_deco.blockSignals(False)
-            self._recompile_now()
-
-    def _generate_all_previews(self):
-        """Pre-render every theme x colour preview to the on-disk cache, in the
-        background, so the gallery is instant from then on (nothing to compile
-        when you open it). Skips combos already cached, so it's resumable."""
-        from .theme_gallery import uncached_combos, GenerateAllWorker
-        if getattr(self, "_gen_worker", None) is not None:
-            QMessageBox.information(self, "Theme previews",
-                                    "Preview generation is already running.")
-            return
-        if not tectonic_available():
-            QMessageBox.warning(self, "Theme previews",
-                                "tectonic is not available.")
-            return
-        combos = uncached_combos(_THEMES, _COLOUR_THEMES, self.deck.aspect)
-        if not combos:
-            QMessageBox.information(
-                self, "Theme previews",
-                "All theme previews are already generated and cached.")
-            return
-        total = len(combos)
-        if QMessageBox.question(
-                self, "Generate all theme previews",
-                f"Render {total} theme x colour previews to disk?\n\n"
-                "This runs in the background and can take several minutes, "
-                "but afterwards the theme gallery opens instantly.") \
-                != QMessageBox.Yes:
-            return
-        workdir = Path(tempfile.gettempdir()) / "kherveslide_genprev"
-        self._gen_worker = GenerateAllWorker(combos, self.deck.aspect, workdir)
-        self._gen_worker.compiled.connect(self._on_preview_generated)
-        self._gen_worker.finished.connect(self._on_gen_finished)
-        self.console.appendPlainText(
-            f"Generating {total} theme x colour previews to disk…")
-        self.left_tabs.setCurrentWidget(self.console)
-        self.statusBar().showMessage(f"Generating theme previews… 0/{total}")
-        self._gen_worker.start()
-
-    def _on_preview_generated(self, done, total, theme, color, pdf):
-        if pdf:
-            from .theme_gallery import (_render_first_page, _save_disk_preview,
-                                        _key, _PREVIEW_W)
-            pm = _render_first_page(pdf, _PREVIEW_W)
-            if pm is not None:
-                _save_disk_preview(pm, theme, color, self.deck.aspect)
-                self._theme_cache[_key(theme, color)] = pm
-        if done % 10 == 0 or done == total:
-            self.statusBar().showMessage(
-                f"Generating theme previews… {done}/{total}")
-
-    def _on_gen_finished(self):
-        worker = getattr(self, "_gen_worker", None)
-        self._gen_worker = None
-        if worker is not None:
-            worker.deleteLater()
-        self.statusBar().showMessage("Theme previews generated ✓", 5000)
-        self.console.appendPlainText("✓ All theme previews cached to disk.")
-
-    def _set_colour_theme(self, name):
-        self.deck.color_theme = name
-        self._recompile_now()
-
     def _sync_theme_menus(self):
-        """Tick the active entries in the Theme menu's submenus."""
-        base = self.deck.theme
-        if base in self._ptheme_actions:
-            self._ptheme_actions[base].setChecked(True)
-        col = self.deck.color_theme
-        if col in self._ctheme_actions:
-            self._ctheme_actions[col].setChecked(True)
+        """Tick the presentation's theme (Light / Dark) in the menu, the
+        Design tab and the status bar's switch."""
+        name = slide_theme(self.deck.theme)
+        self._ptheme_actions[name].setChecked(True)
+        if hasattr(self, "view_bar"):
+            self.view_bar.set_theme(name)
 
     def _page_setup(self):
         dlg = QDialog(self)
@@ -5690,73 +5576,6 @@ class SlideWindow(QMainWindow):
         if item is not None and getattr(item.obj, "locked", True) != locked:
             item.toggle_lock()
 
-    def _open_theme_builder(self):
-        from .theme_builder import ThemeBuilderDialog
-        dlg = ThemeBuilderDialog(
-            self.deck.theme_spec, self.deck.master,
-            base_theme=self.deck.theme, color_theme=self.deck.color_theme,
-            aspect=self.deck.aspect, gap=self.deck.gap,
-            page_w_cm=self.deck.page_w_cm, page_h_cm=self.deck.page_h_cm,
-            parent=self)
-        if dlg.exec() and dlg.result_spec is not None:
-            self.deck.theme_spec = dlg.result_spec
-            if dlg.result_master is not None:
-                self.deck.master = dlg.result_master
-            # The builder can also pick / switch off the base beamer theme.
-            if dlg.result_base_theme is not None:
-                self.deck.theme = dlg.result_base_theme
-            if dlg.result_color_theme is not None:
-                self.deck.color_theme = dlg.result_color_theme
-            self._sync_theme_menus()
-            if dlg.result_spec.enabled:
-                # Custom themes touch decorated elements — show them.
-                self.deck.plain_frames = False
-                self.act_deco.blockSignals(True)
-                self.act_deco.setChecked(True)
-                self.act_deco.blockSignals(False)
-            self._recompile_now()
-
-    def _open_theme_wizard(self):
-        """The easy way to a theme: presets or an imported university
-        template, then colours / logo / title & footer / typeface."""
-        from . import custom_themes
-        from .theme_import import assets_dir
-        from .theme_kit import kit_from_theme
-        from .theme_wizard import ThemeWizard, keep_logo
-        spec = self.deck.theme_spec
-        current = kit_from_theme(spec) if spec.enabled else None
-        dlg = ThemeWizard(current, aspect=self.deck.aspect,
-                          title=self.deck.title, author=self.deck.author,
-                          parent=self)
-        if not dlg.exec():
-            return
-        if dlg.result_kit is not None:
-            kit = keep_logo(dlg.result_kit, assets_dir())
-            t = kit.to_theme(self.deck.master)
-            self.deck.theme = t["base_theme"]
-            self.deck.color_theme = t["color_theme"]
-            self.deck.theme_spec = t["spec"]
-            if dlg.save_to_library:
-                custom_themes.save_theme(
-                    kit.name, t["spec"], self.deck.master, t["base_theme"],
-                    t["color_theme"], kit=kit.to_dict())
-            msg = f"Theme “{kit.name}” applied"
-        elif dlg.result_base_theme:
-            # An imported beamer theme, used as it is.
-            self.deck.theme = dlg.result_base_theme
-            self.deck.color_theme = ""
-            self.deck.theme_spec.enabled = False
-            msg = f"Beamer theme “{dlg.result_base_theme}” applied"
-        else:
-            return
-        self.deck.plain_frames = False
-        self.act_deco.blockSignals(True)
-        self.act_deco.setChecked(True)
-        self.act_deco.blockSignals(False)
-        self._sync_theme_menus()
-        self._recompile_now()
-        self.statusBar().showMessage(msg, 4000)
-
     def _set_frame_title(self):
         text, ok = QInputDialog.getText(
             self, "Frame title",
@@ -5768,7 +5587,7 @@ class SlideWindow(QMainWindow):
             self._touch_current()
 
     def _pick_slide_bg(self):
-        cur = QColor(self.slide.bg or "#FFFFFF")
+        cur = QColor(self.slide.bg or theme_colours(self.deck)["bg"])
         cur.setAlphaF(self.slide.bg_alpha)
         col = QColorDialog.getColor(
             cur, self, "Slide background (drag the opacity slider for a tint)",
@@ -5784,7 +5603,7 @@ class SlideWindow(QMainWindow):
     def _clear_slide_bg(self):
         self.slide.bg = ""
         self.slide.bg_alpha = 1.0
-        self.scene.page_color = "#FFFFFF"
+        self.scene.page_color = theme_colours(self.deck)["bg"]
         self.scene.invalidate()
         self._touch_current()
 
@@ -6032,20 +5851,11 @@ class SlideWindow(QMainWindow):
         background colour and a bar in the theme's main colour."""
         from .canvas import render_thumbnail, thumbnail_dpr
         from .start_page import CARD_W
-        spec = deck.theme_spec
-        if spec.enabled:
-            primary = spec.title_bg or spec.structure or "#1F4E79"
-            canvas = spec.canvas_bg or "#FFFFFF"
-        else:
-            primary = {"Madrid": "#3333B3"}.get(deck.theme, "#1F4E79")
-            canvas = "#FFFFFF"
+        canvas = theme_colours(deck)["bg"]
         dpr = thumbnail_dpr()
         w, h = int(CARD_W * dpr), int(CARD_W * 9 / 16 * dpr)
         bd = QPixmap(w, h)
         bd.fill(QColor(canvas))
-        p = QPainter(bd)
-        p.fillRect(0, int(h * 0.94), w, h - int(h * 0.94), QColor(primary))
-        p.end()
         slide = deck.slides[0] if deck.slides else Slide()
         return render_thumbnail(slide, deck, CARD_W, backdrop=bd)
 
@@ -6417,13 +6227,21 @@ class SlideWindow(QMainWindow):
             self._bd_timer.start()
 
     def _set_bullets(self, glyphs: dict) -> None:
-        """Hand the theme's bullets (from the probe pages) to the canvas."""
+        """Hand the theme's bullets (from the probe pages) to the canvas,
+        in the theme's text colour (the probes are drawn black on white)."""
         from PySide6.QtGui import QImage
+        ink = QColor(theme_colours(self.deck)["text"])
         out = {}
         for level, items in glyphs.items():
             for g in items:
                 img = QImage(g.rgba, g.w_px, g.h_px, g.w_px * 4,
                              QImage.Format_RGBA8888).copy()
+                img = img.convertToFormat(
+                    QImage.Format_ARGB32_Premultiplied)
+                p = QPainter(img)
+                p.setCompositionMode(QPainter.CompositionMode_SourceIn)
+                p.fillRect(img.rect(), ink)
+                p.end()
                 out.setdefault(level, []).append((g, img))
         set_bullet_glyphs(out if self._show_theme else {})
         self._bullet_glyphs = out

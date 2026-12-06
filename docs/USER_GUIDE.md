@@ -43,7 +43,7 @@ toolbar.
   drag it to reorder. Fold the list away with **«** (or `Ctrl+B`) and
   bring it back by clicking the thin *Slides* strip.
 - **Visual** tab — the slide you are editing. It is drawn to look like
-  the PDF: same fonts, the theme's title bar, footer and bullets.
+  the PDF: same fonts, the theme's colours, footer and bullets.
 - **LaTeX** tab — the beamer source of the whole presentation, kept up
   to date as you edit. You can edit it by hand; *Regenerate from slides*
   returns to the slides as the source.
@@ -54,9 +54,9 @@ toolbar.
 - **Frame / Header / Foot** fields — around the slide; see
   *Titles, headers and footers*.
 - **The bar at the bottom**, as in PowerPoint: *Slide 3 of 12*, the
-  **Theme** button (the same menu as View → Slide theme), the three
-  views, the **slideshow** button (from the current slide; its arrow
-  offers the other ways) and the zoom (out, fit, in).
+  three views, the **slideshow** button (from the current slide; its
+  arrow offers the other ways), the zoom (out, fit, in) and, at the
+  right end, the **Light / Dark** switch.
 
 ### Normal, Overview and Master
 
@@ -98,7 +98,7 @@ toolbar.
   size, **bold** / *italic* (`Ctrl+B` / `Ctrl+I` while typing),
   superscript, subscript, alignment, text and fill colours, bullets and
   numbered lists.
-- **Bullets** look like the theme's own bullets (balls, triangles…).
+- **Bullets** are PowerPoint's round “•”, in the theme's text colour.
   Press `Tab` / `Shift+Tab` on a bullet to make it a sub-bullet or back.
 - **Maths in text**: type it between dollar signs, e.g. `$E = mc^2$`.
 - **Box type** (the *Box* list on the toolbar): plain text, a beamer
@@ -237,8 +237,8 @@ edit it again. Its TikZ code is saved beside the presentation
 
 ## Titles, headers and footers
 
-- **Frame title**: the *Frame* field above the slide — it appears in the
-  theme's title bar.
+- **Frame title**: the *Frame* field above the slide — the slide's big
+  title, at its top left.
 - **Header** and **Left / Centre / Right foot**: the fields around the
   slide. **Double-click a field** to pick what goes in it: slide number,
   *n / N*, today's date, the year, the presentation title, the author…
@@ -248,30 +248,22 @@ edit it again. Its TikZ code is saved beside the presentation
 
 ## Themes
 
-Everything about the look is in **View → Slide theme** — also the
-**Theme** button in the bar at the bottom of the window:
+There are two slide themes, for the whole presentation:
 
-- **Presentation theme** — the classic beamer themes (Madrid, Berlin,
-  Warsaw…). **Preview themes…** shows them side by side.
-- **Colour theme** — recolour the current theme.
-- **Theme wizard** — the easy way to your own theme, in five steps:
-  1. **Start** from a style (including university-style colours) or
-     **import your template**: a PowerPoint template (`.potx` / `.pptx`),
-     a beamer theme (`.sty` or an Overleaf `.zip`), or a picture / PDF
-     of one of your slides.
-  2. **Colours** — main colour, accent, text and background.
-  3. **Logo** — your logo, its corner and size (drawn on every slide).
-  4. **Title & footer** — a coloured title bar, a coloured title, or a
-     title with a line; a footer bar (author · title · slide number), a
-     thin line, or nothing.
-  5. **Typeface & bullets**, then a name. Themes are kept in *My themes*
-     for your other presentations.
+- **Light** — PowerPoint's own look: white slides, black text, round
+  “•” bullets, a big title at the top left.
+- **Dark** — the same, on dark slides with white text.
 
-  A live preview, compiled with LaTeX, shows the result as you go.
-- **Advanced theme builder** — every beamer setting, for fine control,
-  and **export as a standard beamer `.sty`** to use in any LaTeX project.
-- **Show theme decorations** — switch the title bars and footers off for
-  plain slides.
+Switch with the **Light / Dark switch** at the right end of the bar at
+the bottom of the window, with **Design → Themes**, or with
+**View → Slide theme**. `Ctrl+Z` switches back. Text with no colour of
+its own (black) follows the theme, so it turns white on Dark slides; a
+colour you picked stays as it is. **Format Background** still colours
+one slide. **Show theme decorations** switches the frame title and the
+footer off for plain slides.
+
+Presentations made with an older kSlide open in Light — or in Dark if
+their custom theme had a dark background.
 
 **Edit → Page setup…** sets the slide shape (16:9, 4:3…), a custom size
 and the margin.
@@ -339,7 +331,7 @@ slides are left out.
 
 Pick the picture quality (150–300 dpi). Hidden slides go along hidden,
 or can be left out. PowerPoint fonts stand in for LaTeX's Latin Modern
-(Calibri, Cambria, Consolas — or your theme's typeface), so a line may
+(Calibri, Cambria, Consolas — or the presentation's typeface), so a line may
 break in a slightly different place.
 
 ## Slideshow
@@ -411,8 +403,7 @@ ends the show.
 
 **AI → Connect to Claude…** lets an AI assistant such as Claude Desktop
 or Claude Code work on the presentation you have open — add slides,
-write and lay out content, build a theme from your university's
-template, check each slide as an image. Tick *Let assistants connect*,
+write and lay out content, switch the Light / Dark theme, check each slide as an image. Tick *Let assistants connect*,
 press **Connect** next to your application, and restart it. Choose how
 much the assistant may do (*Read only*, *Edit* or *Full*). Everything it
 changes can be undone with `Ctrl+Z`.

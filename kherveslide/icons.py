@@ -3674,6 +3674,21 @@ def format_background() -> QIcon:
     return c.done()
 
 
+def slide_theme(dark: bool = False) -> QIcon:
+    """Design > Themes: a slide, white with dark lines (Light) or dark
+    with white lines (Dark) — a title, then three bullet lines."""
+    c = _W()
+    page = QColor("#262626") if dark else QColor("#FFFFFF")
+    ink = QColor("#FFFFFF") if dark else QColor("#262626")
+    c.rect(2.5, 4, 19, 16, color=_ink(), fill=page, r=1)
+    c.line(5.5, 8, 15, 8, ink, 1.8)
+    for y in (12, 14.6, 17.2):
+        c.p.setPen(Qt.NoPen); c.p.setBrush(ink)
+        c.p.drawEllipse(QRectF(5.6, y - 0.7, 1.4, 1.4))
+        c.line(8.5, y, 18 if y < 17 else 15, y, ink, 1)
+    return c.done()
+
+
 def clear_background() -> QIcon:
     c = _W(); c.rect(2.5, 4, 19, 16, fill=_paper(), r=1)
     c.line(8, 8, 16, 16, _red(), 1.8); c.line(16, 8, 8, 16, _red(), 1.8)

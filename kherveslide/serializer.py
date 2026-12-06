@@ -30,7 +30,7 @@ from . import shapes as _shapes
 from .model import (
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
     SlideVideo, blend_over_white, line_path, TABLE_HEADER_BG, TABLE_HEADER_FG,
-    TABLE_RULE, TABLE_CAPTION_FG,
+    TABLE_RULE, TABLE_CAPTION_FG, theme_colours,
 )
 
 
@@ -534,9 +534,6 @@ def _serialize_flow(objs: list) -> list[str]:
     return parts
 
 
-_SIZE_MACRO = {"small": "\\small", "normal": "\\normalsize",
-               "large": "\\large", "Large": "\\Large", "huge": "\\huge"}
-
 # Theme typefaces (PowerPoint's "theme fonts"): key → (display name,
 # preamble lines). All packages are on CTAN so tectonic fetches them on
 # first use. Serif faces also switch beamer to its serif font theme,
@@ -565,213 +562,48 @@ FONT_FAMILIES: dict[str, tuple[str, list[str]]] = {
                 ["\\usepackage{XCharter}", "\\usefonttheme{serif}"]),
 }
 
-# The full set of beamer presentation themes and colour themes kSlide
-# offers. Canonical here (Qt-free) so the UI dropdowns (window.py) AND the
-# offline warm-up (offline.py) read the SAME lists — add a theme in one place
-# and it is both selectable and pre-cached for offline use. The first block is
-# beamer's built-ins; the second is third-party themes tectonic fetches (all
-# verified to compile). COLOR_THEMES has no "" entry — that "(none)" choice is
-# a UI concern window.py prepends itself.
-BEAMER_THEMES: list[str] = [
-    "default", "AnnArbor", "Antibes", "Bergen", "Berkeley", "Berlin",
-    "Boadilla", "CambridgeUS", "Copenhagen", "Darmstadt", "Dresden",
-    "Frankfurt", "Goettingen", "Hannover", "Ilmenau", "JuanLesPins",
-    "Luebeck", "Madrid", "Malmoe", "Marburg", "Montpellier", "PaloAlto",
-    "Pittsburgh", "Rochester", "Singapore", "Szeged", "Warsaw",
-    # Third-party themes (fetched by tectonic; verified to compile).
-    "metropolis", "Auriga", "Trigon", "sintef",
-]
-BEAMER_COLOR_THEMES: list[str] = [
-    "default", "albatross", "beaver", "beetle", "crane", "dolphin",
-    "dove", "fly", "lily", "monarca", "orchid", "rose", "seagull",
-    "seahorse", "spruce", "structure", "whale", "wolverine",
-]
-
-
-def _font_family_lines(spec) -> list[str]:
-    """Preamble lines for the theme's typeface. Kept separate from
-    ``_theme_spec_lines`` because they must land after ``lmodern``."""
-    if spec is None or not getattr(spec, "enabled", False):
-        return []
-    entry = FONT_FAMILIES.get(getattr(spec, "font_family", "") or "")
+def _font_family_lines(font: str) -> list[str]:
+    """Preamble lines for the presentation's typeface. They must land
+    after ``lmodern``."""
+    entry = FONT_FAMILIES.get(font or "")
     return list(entry[1]) if entry else []
 
 
-def _theme_spec_lines(spec) -> list[str]:
-    """The preamble lines for a user-built theme — sub-themes, bullet
-    style, colours (via \\definecolor) and the frametitle font."""
-    if spec is None or not getattr(spec, "enabled", False):
-        return []
-    lines: list[str] = []
-    if spec.inner:
-        lines.append(f"\\useinnertheme{{{spec.inner}}}")
-    if spec.outer:
-        lines.append(f"\\useoutertheme{{{spec.outer}}}")
-    if spec.fonts:
-        lines.append(f"\\usefonttheme{{{spec.fonts}}}")
-    if spec.bullets == "dot":
-        # PowerPoint's plain "•" in the text colour (imported decks).
-        lines += ["\\setbeamertemplate{itemize items}{\\textbullet}",
-                  "\\setbeamercolor{itemize item}"
-                  "{use=normal text,fg=normal text.fg}",
-                  "\\setbeamercolor{itemize subitem}"
-                  "{use=normal text,fg=normal text.fg}"]
-    elif spec.bullets:
-        lines.append(f"\\setbeamertemplate{{itemize items}}[{spec.bullets}]")
-
-    # Colours: one \definecolor per value, then merged \setbeamercolor.
-    counter = [0]
-
-    def cname(hex_color):
-        h = _hex_to_rgb_arg(hex_color)
-        if not h:
-            return None
-        n = f"ksth{counter[0]}"
-        counter[0] += 1
-        lines.append(f"\\definecolor{{{n}}}{{HTML}}{{{h}}}")
-        return n
-
-    def set_color(element, fg=None, bg=None):
-        keys = []
-        if fg:
-            c = cname(fg)
-            if c:
-                keys.append(f"fg={c}")
-        if bg:
-            c = cname(bg)
-            if c:
-                keys.append(f"bg={c}")
-        if keys:
-            lines.append(
-                f"\\setbeamercolor{{{element}}}{{{','.join(keys)}}}")
-
-    set_color("structure", fg=spec.structure)
-    set_color("normal text", fg=spec.text_fg)
-    bg1 = _hex_to_rgb_arg(spec.canvas_bg or "")
-    bg2 = _hex_to_rgb_arg(getattr(spec, "canvas_bg2", "") or "")
-    if bg1 and bg2:
-        # Gradient slide background: beamer's vertical-shading canvas.
-        lines.append(f"\\definecolor{{ksBgTop}}{{HTML}}{{{bg1}}}")
-        lines.append(f"\\definecolor{{ksBgBot}}{{HTML}}{{{bg2}}}")
-        lines.append("\\setbeamertemplate{background canvas}"
-                     "[vertical shading][top=ksBgTop,bottom=ksBgBot]")
-    else:
-        set_color("background canvas", bg=spec.canvas_bg)
-    set_color("frametitle", fg=spec.title_fg, bg=spec.title_bg)
-    set_color("title", fg=spec.title_fg)
-    set_color("block title", bg=spec.block_bg)
-    if spec.frametitle_size in _SIZE_MACRO:
-        lines.append(
-            f"\\setbeamerfont{{frametitle}}{{size={_SIZE_MACRO[spec.frametitle_size]}}}")
-
-    # Decorative rules (lines). They borrow the structure colour unless the
-    # user picked a dedicated rule colour.
-    if getattr(spec, "title_rule", False) or getattr(spec, "footline_rule", False):
-        rc = _hex_to_rgb_arg(getattr(spec, "rule_color", "") or "")
-        if rc:
-            lines.append(f"\\definecolor{{ksRule}}{{HTML}}{{{rc}}}")
-            rule_color = "ksRule"
-        else:
-            rule_color = "structure"
-        w = _fmt(max(0.2, getattr(spec, "rule_width", 1.5)))
-        if spec.title_rule:
-            # Appended after the frame title, spanning the title's width.
-            lines.append(
-                "\\addtobeamertemplate{frametitle}{}{%\n"
-                f"\\vskip2pt{{\\color{{{rule_color}}}\\hrule height {w}pt}}}}")
-        if spec.footline_rule:
-            lines.append(
-                "\\setbeamertemplate{footline}{%\n"
-                f"\\hbox{{\\color{{{rule_color}}}\\rule{{\\paperwidth}}{{{w}pt}}}}"
-                "\\vskip0pt}")
-    if getattr(spec, "footer_bar", False):
-        # A full-width bar in the title-bar colours: author | title | n / N.
-        # Without a title bar, title_fg is the bar colour itself, so pick
-        # whichever of black / white reads on the bar instead.
-        bar = spec.title_bg or spec.structure or "#1F4E79"
-        fg = cname(spec.title_fg if spec.title_bg else _readable_on(bar))
-        bg = cname(bar)
-        lines += [
-            f"\\setbeamercolor{{ks footer bar}}{{fg={fg},bg={bg}}}",
-            "\\setbeamertemplate{footline}{%",
-            "\\leavevmode\\hbox{\\begin{beamercolorbox}[wd=\\paperwidth,"
-            "ht=2.6ex,dp=1.1ex,leftskip=1.5ex,rightskip=1.5ex]{ks footer bar}%",
-            "\\usebeamerfont{author in head/foot}\\insertshortauthor\\hfill"
-            "\\insertshorttitle\\hfill"
-            "\\insertframenumber\\,/\\,\\inserttotalframenumber",
-            "\\end{beamercolorbox}}\\vskip0pt}"]
-    return lines
-
-
-def _readable_on(hex_color: str) -> str:
-    """Black or white text, whichever reads better on *hex_color*."""
-    h = _hex_to_rgb_arg(hex_color)
-    if not h:
-        return "#FFFFFF"
-    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
-    return "#000000" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 \
-        else "#FFFFFF"
-
-
-def _logo_lines(spec) -> list[str]:
-    """The theme logo, drawn from the footline as a page overlay so it
-    sits ON TOP of the title bar (a background-layer logo would be hidden
-    under it). Emitted after every other footline definition, since a
-    later \\setbeamertemplate{footline} would drop the hook. Needs tikz."""
-    if spec is None or not getattr(spec, "enabled", False):
-        return []
-    path = (getattr(spec, "logo", "") or "").replace("\\", "/")
-    if not path:
-        return []
-    corner = getattr(spec, "logo_corner", "tr")
-    if corner not in ("tr", "tl", "br", "bl"):
-        corner = "tr"
-    v = "north" if corner[0] == "t" else "south"
-    h = "east" if corner[1] == "r" else "west"
-    size = _fmt(max(0.03, min(0.4, getattr(spec, "logo_size", 0.12))))
-    dx = "-0.025" if h == "east" else "0.025"
-    # Bottom logos clear a footer bar / line.
-    low = spec.footer_bar or spec.footline_rule
-    dy = "-0.025" if v == "north" else ("0.07" if low else "0.025")
-    return [
-        "\\addtobeamertemplate{footline}{%",
-        "\\begin{tikzpicture}[remember picture,overlay]"
-        f"\\node[anchor={v} {h},inner sep=0pt] at "
-        f"([xshift={dx}\\paperheight,yshift={dy}\\paperheight]"
-        f"current page.{v} {h})"
-        f"{{\\includegraphics[height={size}\\paperheight]{{{path}}}}};"
-        "\\end{tikzpicture}}{}"]
-
-
-def theme_to_sty(spec, name: str, base_theme: str = "",
-                 color_theme: str = "") -> str:
-    """A standalone ``beamertheme<name>.sty`` for the user-built theme —
-    the same mechanism every published beamer theme (Madrid, metropolis,
-    the Overleaf gallery ones) uses. Drop the file next to any .tex and
-    ``\\usetheme{<name>}`` it, inside or outside kSlide."""
-    from dataclasses import replace
-    safe = "".join(c for c in name if c.isalnum()) or "Custom"
-    lines = [
-        f"% beamertheme{safe}.sty - generated by kSlide.",
-        "% Use with:  \\usetheme{" + safe + "}",
-        "\\NeedsTeXFormat{LaTeX2e}",
-        f"\\ProvidesPackage{{beamertheme{safe}}}",
-        "\\mode<presentation>",
+def _theme_lines(deck) -> list[str]:
+    """The slide theme — PowerPoint's own look, light or dark: a plain
+    page in the theme's background, titles, text and bullets ("•") in its
+    text colour, the accent for what beamer calls structure (block titles,
+    links). No title bar, no head or foot line."""
+    c = theme_colours(deck)
+    lines = ["\\usetheme{default}"]
+    for name, key in (("ksBg", "bg"), ("ksText", "text"),
+                      ("ksAccent", "accent"), ("ksMuted", "muted")):
+        lines.append(f"\\definecolor{{{name}}}{{HTML}}"
+                     f"{{{_hex_to_rgb_arg(c[key])}}}")
+    lines += [
+        "\\setbeamercolor{background canvas}{bg=ksBg}",
+        "\\setbeamercolor{normal text}{fg=ksText,bg=ksBg}",
+        "\\setbeamercolor{structure}{fg=ksAccent}",
+        "\\setbeamercolor{frametitle}{fg=ksText}",
+        # PowerPoint's titles are big (44 pt on its 33.9 cm slide).
+        "\\setbeamerfont{frametitle}{size=\\huge}",
+        "\\setbeamercolor{title}{fg=ksText}",
+        "\\setbeamercolor{subtitle}{fg=ksMuted}",
+        "\\setbeamercolor{author}{fg=ksMuted}",
+        "\\setbeamercolor{date}{fg=ksMuted}",
+        "\\setbeamercolor{institute}{fg=ksMuted}",
+        "\\setbeamercolor{page number in head/foot}{fg=ksMuted}",
+        # PowerPoint's bullet: a round "•" in the text colour (beamer's
+        # circle is a maths bullet; Latin Modern Sans' \\textbullet is
+        # square).
+        "\\setbeamertemplate{itemize items}[circle]",
     ]
-    # Layer over the base theme exactly as the app compiles it.
-    if base_theme and base_theme != "default":
-        lines.append(f"\\usetheme{{{base_theme}}}")
-    if color_theme:
-        lines.append(f"\\usecolortheme{{{color_theme}}}")
-    spec_on = replace(spec, enabled=True)
-    logo = _logo_lines(spec_on)
-    if logo:
-        lines.append("\\RequirePackage{tikz}")
-    lines += _theme_spec_lines(spec_on)
-    lines += _font_family_lines(spec_on)
-    lines += logo
-    lines += ["\\mode<all>", ""]
-    return "\n".join(lines)
+    for item in ("itemize item", "itemize subitem", "itemize subsubitem",
+                 "enumerate item", "enumerate subitem",
+                 "enumerate subsubitem"):
+        lines.append(f"\\setbeamercolor{{{item}}}"
+                     "{use=normal text,fg=normal text.fg}")
+    return lines
 
 
 _DASH_TIKZ = {"dashed": ", dashed", "dotted": ", dotted"}
@@ -1199,10 +1031,6 @@ def footer_slots(deck) -> tuple[str, str, str]:
     fc = getattr(deck, "foot_center", "")
     fr = getattr(deck, "foot_right", "")
     num = _page_number_macro(getattr(deck, "page_number", "none"))
-    spec = getattr(deck, "theme_spec", None)
-    if spec is not None and spec.enabled and getattr(spec, "footer_bar",
-                                                     False):
-        num = ""        # the theme's footer bar already shows n / N
     if num:
         fr = f"{fr}\\quad {num}" if fr else num
     return fl, fc, fr
@@ -1221,7 +1049,7 @@ def _footer_block(slots, gap: float) -> str:
             continue
         out.append(f"\\begin{{textblock}}{{{_fmt(w * span)}}}"
                    f"({_fmt(off + x * span)},{_fmt(y)})\n"
-                   f"{align}{{\\tiny\\color{{black!55}}{text}}}\n"
+                   f"{align}{{\\tiny\\color{{ksMuted}}{text}}}\n"
                    f"\\end{{textblock}}")
     return "\n".join(out)
 
@@ -1242,14 +1070,7 @@ def _header_footer_lines(deck) -> list[str]:
             f"{header}\\hfill\\end{{beamercolorbox}}}}",
         ]
     fl, fc, fr = footer_slots(deck)
-    has_text = any(getattr(deck, a, "") for a in
-                   ("foot_left", "foot_center", "foot_right"))
-    spec = getattr(deck, "theme_spec", None)
-    bar = (spec is not None and spec.enabled
-           and getattr(spec, "footer_bar", False))
-    # The theme's footer bar shows n / N itself: kept unless text boxes
-    # take over the foot of the slide.
-    if (fl or fc or fr) and (has_text or not bar):
+    if fl or fc or fr:
         lines.append("\\setbeamertemplate{footline}{}")
     return lines
 
@@ -1272,16 +1093,12 @@ def serialize_deck(deck: Deck) -> str:
         lines.append(
             f"\\geometry{{papersize={{{_fmt(deck.page_w_cm)}cm,"
             f"{_fmt(deck.page_h_cm)}cm}}}}")
-    lines.append(f"\\usetheme{{{deck.theme or 'default'}}}")
-    if deck.color_theme:
-        lines.append(f"\\usecolortheme{{{deck.color_theme}}}")
-    # User-built theme overrides, layered on top of the base theme.
-    lines += _theme_spec_lines(getattr(deck, "theme_spec", None))
+    lines += _theme_lines(deck)
     # lmodern: scalable fonts for the arbitrary \fontsize sizes the boxes use.
     lines.append("\\usepackage{lmodern}")
     # The theme's typeface must load after lmodern (which resets the
     # default families) to actually take effect.
-    lines += _font_family_lines(getattr(deck, "theme_spec", None))
+    lines += _font_family_lines(getattr(deck, "font", ""))
     # Scan the slides AND the master together, so a package (tikz / adjustbox /
     # colortbl / shadows) is pulled in even when only the master needs it.
     _all_objs = [o for s in deck.slides for o in s.objects]
@@ -1310,8 +1127,7 @@ def serialize_deck(deck: Deck) -> str:
     needs_opacity = any(isinstance(o, SlidePicture) and o.opacity < 1.0
                         for o in _all_objs)
     needs_shadow = any(getattr(o, "shadow", False) for o in _all_objs)
-    logo = _logo_lines(getattr(deck, "theme_spec", None))
-    if needs_tikz or needs_opacity or logo:
+    if needs_tikz or needs_opacity:
         # tikz also drives image opacity (a node with opacity= tints it).
         lines.append("\\usepackage{tikz}")
     if needs_tikz:
@@ -1355,7 +1171,6 @@ def serialize_deck(deck: Deck) -> str:
     if not (deck.nav_symbols and not deck.plain_frames):
         lines.append("\\setbeamertemplate{navigation symbols}{}")
     lines += _header_footer_lines(deck)
-    lines += logo           # last: a later footline definition drops it
     if deck.title:
         lines.append(f"\\title{{{deck.title}}}")
     if deck.author:
@@ -1411,6 +1226,12 @@ def _probe_frame(size: int) -> list[str]:
     lead = int(round(size * 1.2))
     lines = ["{%  bullet probe (kSlide canvas) — not a slide",
              "\\setbeamercolor{background canvas}{bg=white}",
+             # Black on white whatever the theme: the canvas tints the
+             # bullet with the theme's text colour.
+             "\\setbeamercolor{normal text}{fg=black,bg=white}",
+             "\\setbeamercolor{itemize/enumerate body}{fg=black}",
+             "\\setbeamercolor{itemize/enumerate subbody}{fg=black}",
+             "\\setbeamercolor{itemize/enumerate subsubbody}{fg=black}",
              "\\setbeamertemplate{background canvas}[default]",
              "\\setbeamertemplate{background}{}",
              "\\setbeamertemplate{navigation symbols}{}",
@@ -1424,7 +1245,8 @@ def _probe_frame(size: int) -> list[str]:
         lines += [
             f"\\begin{{textblock}}{{{_fmt(_PROBE_W)}}}"
             f"({_fmt(_PROBE_X)},{_fmt(y)})",
-            f"{{\\raggedright\\fontsize{{{size}}}{{{lead}}}\\selectfont "
+            f"{{\\raggedright\\color{{black}}"
+            f"\\fontsize{{{size}}}{{{lead}}}\\selectfont "
             f"\\begin{{itemize}}{body}\\end{{itemize}}\\par}}",
             "\\end{textblock}"]
     lines += ["\\end{frame}", "}"]
@@ -1468,24 +1290,15 @@ def serialize_backdrop(deck: Deck, master: bool = True) -> str:
 
 
 def deck_typeface(deck: Deck) -> str:
-    """The theme's FONT_FAMILIES key ("" = beamer's Latin Modern); the
-    canvas draws its text in that face when it can load it."""
-    spec = getattr(deck, "theme_spec", None)
-    if spec is None or not getattr(spec, "enabled", False):
-        return ""
-    return getattr(spec, "font_family", "") or ""
+    """The presentation's FONT_FAMILIES key ("" = beamer's Latin Modern);
+    the canvas draws its text in that face when it can load it."""
+    return getattr(deck, "font", "") or ""
 
 
 def deck_body_family(deck: Deck) -> str:
-    """"rm" when the deck's theme sets the slides in a serif face (beamer's
-    serif font theme, or a serif typeface picked in the theme builder),
-    else "sf" — beamer's sans default. The canvas follows it."""
-    spec = getattr(deck, "theme_spec", None)
-    if spec is None or not getattr(spec, "enabled", False):
-        return "sf"
-    if getattr(spec, "fonts", "") == "serif":
-        return "rm"
-    entry = FONT_FAMILIES.get(getattr(spec, "font_family", "") or "")
+    """"rm" when the presentation's typeface is a serif one, else "sf" —
+    beamer's sans default. The canvas follows it."""
+    entry = FONT_FAMILIES.get(deck_typeface(deck))
     if entry and "\\usefonttheme{serif}" in entry[1]:
         return "rm"
     return "sf"

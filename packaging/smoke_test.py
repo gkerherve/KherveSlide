@@ -64,7 +64,6 @@ def main() -> None:
         _fail(f"expected version {args.version}, the bundle carries {version}")
 
     for rel in ("docs/USER_GUIDE.md", "kherveslide/example_media",
-                "kherveslide/theme_previews", "kherveslide/theme_previews_generated",
                 "kherveslide/tectonic_cache", "kherveslide/ktex/elements.js",
                 "kherveslide/ktex/ribbon.json", "kherveslide/ktex/schema.json"):
         if not (root / rel).exists():

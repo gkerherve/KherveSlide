@@ -127,7 +127,7 @@ TIPS = {
         "sans-serif, serif or monospace (typewriter).",
         [_PICK_BOX,
          "Pick the font in the list — the whole box changes."],
-        "The theme's own typeface is set in View ▸ Slide theme."),
+        "A PowerPoint import keeps its presentation's typeface."),
     "font_size": (
         "Font size",
         "The size of the text in the selected box, in points — as in "
@@ -212,8 +212,8 @@ TIPS = {
          "just click Bullet list for a new box.",
          "Type each point; Enter starts the next bullet.",
          "Tab indents a point one level, Shift+Tab brings it back."],
-        "The bullets are the theme's own (balls, triangles…), as in the "
-        "PDF."),
+        "The bullets are PowerPoint's “•”, in the theme's text colour, "
+        "as in the PDF."),
     "numbered": (
         "Numbered list",
         "Starts a numbered list (1, 2, 3…). While typing in a box, the "
@@ -459,16 +459,14 @@ TIPS = {
          "Click Delete object (or press Delete)."],
         "Undo (Ctrl+Z) brings it back."),
     # ------------------------------------------------- bottom view bar
-    "theme": (
-        "Slide theme",
-        "The look of every slide: the beamer presentation theme, its "
-        "colours, the theme wizard (make one, or import a university / "
-        "PowerPoint template) and the theme decorations.",
-        ["Click Theme.",
-         "Choose a Presentation theme (the whole look) and, if you like, "
-         "a Colour theme (colours only).",
-         "Preview themes… shows them all side by side."],
-        "The same menu is in View ▸ Slide theme."),
+    "theme_switch": (
+        "Light / Dark theme",
+        "The slide theme of the whole presentation: Light — white slides, "
+        "black text, PowerPoint's own look — or Dark — dark slides, white "
+        "text.",
+        ["Click the switch: it flips every slide between Light and Dark."],
+        "Also in Design ▸ Themes and View ▸ Slide theme. Undo (Ctrl+Z) "
+        "switches back."),
     "view_normal": (
         "Normal view",
         "Edit one slide at a time in the Visual editor, with the slides "

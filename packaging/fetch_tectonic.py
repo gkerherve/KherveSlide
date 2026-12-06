@@ -76,7 +76,7 @@ CACHE = ROOT / "build" / "tectonic_cache"
 
 def warm_cache(force: bool = False) -> Path:
     """Fill build/tectonic_cache with every package KherveSlide compiles
-    (core packages, all themes and colour themes, fonts, flowcharts,
+    (core packages, the Light and Dark themes, fonts, flowcharts,
     chemistry, and every example presentation), using the binary that
     will ship. The specs bundle it and the frozen app copies it into the
     user's tectonic cache on first launch, so a new install compiles at

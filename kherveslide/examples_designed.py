@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .examples import (
-    _arrow, _gantt, _items, _kit, _label, _shape, _t, _table, _themed,
+    _arrow, _gantt, _items, _label, _shape, _t, _table, _themed,
 )
 from .model import Deck, Slide, SlideLine, SlidePicture
 
@@ -112,9 +112,7 @@ def _closing(title, line, colour, light="#FFFFFF", sub_colour=""):
 def _deck(title, author, slides, colour, dark=False):
     deck = Deck(title=title, author=author, aspect="169", slides=slides,
                 nav_symbols=False)
-    kit = _kit("Dark" if dark else "Minimal black & white", primary=colour,
-               accent=colour, title_style="plain", footer_style="none")
-    return _themed(deck, kit)
+    return _themed(deck, dark=dark)
 
 
 # ------------------------------------------------------------------ charts

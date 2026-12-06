@@ -20,7 +20,7 @@ from pathlib import Path
 from . import pptx_text
 from .model import (
     Deck, Slide, SlidePicture, SlideShape, SlideTable, SlideLine,
-    SlideVideo, ThemeSpec,
+    SlideVideo,
 )
 
 _EMU_PER_CM = 360000.0
@@ -603,6 +603,6 @@ def import_pptx(path, media_dir) -> Deck:
         page_h_cm=round(sh / _EMU_PER_CM, 3) if sh else 0.0,
         plain_frames=True,
         nav_symbols=False,
-        theme_spec=ThemeSpec(enabled=True, font_family=font, bullets="dot"),
+        font=font,
         template="PowerPoint import",
     )

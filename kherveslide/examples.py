@@ -2,8 +2,8 @@
 
 Templates ▸ Example presentations (and the Welcome page) open one of
 these as a new, untitled presentation. Each is a complete, realistic deck
-that shows off a different side of the app: custom university-style
-themes, equations, chemistry, tables, charts, diagrams built from shapes,
+that shows off a different side of the app, in the Light or Dark theme:
+equations, chemistry, tables, charts, diagrams built from shapes,
 beamer blocks, timelines, KPI cards, process flows…
 
 Everything is free-positioned (``locked=False``) so the canvas and the
@@ -17,7 +17,6 @@ from pathlib import Path
 from .model import (
     Deck, Slide, SlideLine, SlidePicture, SlideShape, SlideTable, SlideText,
 )
-from .theme_kit import ThemeKit, presets
 
 # ----------------------------------------------------------------- helpers
 _PAGE_H_PT = 9.0 * 72.27 / 2.54          # a 16:9 beamer slide is 9 cm high
@@ -90,15 +89,9 @@ def _card(x, y, w, h, value, caption, colour, value_pt=30):
     ]
 
 
-def _kit(name: str, **changes) -> ThemeKit:
-    kit = next(k for k in presets() if k.name == name)
-    return ThemeKit.from_dict({**kit.to_dict(), **changes})
-
-
-def _themed(deck: Deck, kit: ThemeKit) -> Deck:
-    t = kit.to_theme(deck.master)
-    deck.theme, deck.color_theme = t["base_theme"], t["color_theme"]
-    deck.theme_spec = t["spec"]
+def _themed(deck: Deck, dark: bool = False) -> Deck:
+    """The slide theme: PowerPoint's Light, or Dark."""
+    deck.theme = "Dark" if dark else "Light"
     return deck
 
 
@@ -286,7 +279,7 @@ def research_talk(assets: Path) -> Deck:
     deck = Deck(title="Quantum dots for brighter LEDs",
                 author="A. Researcher", aspect="169", slides=s,
                 page_number="of_total")
-    return _themed(deck, _kit("Imperial-style navy", footer_style="bar"))
+    return _themed(deck)
 
 
 # ========================================================== 2. lecture
@@ -355,7 +348,7 @@ def lecture(assets: Path) -> Deck:
            0.08, 15, align="center", italic=True, color="#1F4E79"),
     ]))
     deck = Deck(title="Thermodynamics, lecture 4", author="Dr. Teacher",
-                aspect="169", slides=s, theme="Madrid",
+                aspect="169", slides=s, theme="Light",
                 page_number="of_total")
     return deck
 
@@ -439,7 +432,7 @@ def project_update(assets: Path) -> Deck:
     ]))
     deck = Deck(title="Project SOLAR", author="Project office",
                 aspect="169", slides=s, page_number="number")
-    return _themed(deck, _kit("Forest green", footer_style="line"))
+    return _themed(deck)
 
 
 # ===================================================== 4. maths seminar
@@ -493,8 +486,7 @@ def maths_seminar(assets: Path) -> Deck:
     ]))
     deck = Deck(title="The Gaussian integral", author="Analysis seminar",
                 aspect="169", slides=s)
-    return _themed(deck, _kit("Oxford-style blue", title_style="underline",
-                              footer_style="none", bullets="ball"))
+    return _themed(deck)
 
 
 # ================================================ 5. diagrams & workflows
@@ -567,7 +559,7 @@ def diagrams(assets: Path) -> Deck:
     ]))
     deck = Deck(title="Diagrams with shapes", author="kSlide",
                 aspect="169", slides=s)
-    return _themed(deck, _kit("UCL-style purple", footer_style="line"))
+    return _themed(deck)
 
 
 # ====================================================== 6. lightning talk
@@ -604,7 +596,7 @@ def lightning_talk(assets: Path) -> Deck:
     ]))
     deck = Deck(title="Five minutes on growth", author="@startup",
                 aspect="169", slides=s)
-    return _themed(deck, _kit("Dark", accent=gold, footer_style="none"))
+    return _themed(deck, dark=True)
 
 
 # ---------------------------------------------------------- science charts
@@ -836,7 +828,7 @@ def project_kickoff(assets: Path) -> Deck:
     ]))
     deck = Deck(title="Project NOVA — kick-off", author="Project office",
                 aspect="169", slides=s, page_number="of_total")
-    return _themed(deck, _kit("UCL-style purple", footer_style="line"))
+    return _themed(deck)
 
 
 # ================================================= 8. materials science
@@ -915,7 +907,7 @@ def materials_talk(assets: Path) -> Deck:
     deck = Deck(title="Oxygen vacancies in TiO2 thin films",
                 author="A. Researcher", aspect="169", slides=s,
                 page_number="of_total")
-    return _themed(deck, _kit("Imperial-style navy", footer_style="bar"))
+    return _themed(deck)
 
 
 # ============================================== app screenshots (bundled)
@@ -1083,7 +1075,7 @@ def kherve_suite(assets: Path) -> Deck:
     ]))
     deck = Deck(title="The Kherve tools", author="G. Kerherve",
                 aspect="169", slides=s, page_number="number")
-    return _themed(deck, _kit("Clean blue", footer_style="line"))
+    return _themed(deck)
 
 
 # ================================================= 10. KherveFitting tutorial
@@ -1158,7 +1150,7 @@ def fitting_tutorial(assets: Path) -> Deck:
     deck = Deck(title="Fitting XPS with KherveFitting",
                 author="Surface Analysis Lab", aspect="169", slides=s,
                 page_number="of_total")
-    return _themed(deck, _kit("Crimson", footer_style="line"))
+    return _themed(deck)
 
 
 # ============================================ 11. KherveMol & KherveCAD
@@ -1209,14 +1201,14 @@ def mol_and_cad(assets: Path) -> Deck:
     ]))
     deck = Deck(title="From molecule to model", author="Lab meeting",
                 aspect="169", slides=s, page_number="number")
-    return _themed(deck, _kit("Cambridge-style teal", footer_style="line"))
+    return _themed(deck)
 
 
 #: (name, description, factory(assets) -> Deck), in menu order.
 EXAMPLES = [
-    ("Research talk", "University-style theme with a logo bar, equations, "
+    ("Research talk", "Equations, "
      "chemistry, a chart, a table, a diagram and KPI cards", research_talk),
-    ("Lecture", "Madrid theme: objectives, definition / theorem blocks, a "
+    ("Lecture", "Objectives, definition / theorem blocks, a "
      "worked example, a table of formulas and a quiz", lecture),
     ("Project update", "Timeline, KPI cards, progress chart, risk table and "
      "a process flow", project_update),
@@ -1224,7 +1216,7 @@ EXAMPLES = [
      "step by step, and a geometric picture", maths_seminar),
     ("Diagrams & workflows", "Flowchart, Venn diagram, process arrows and a "
      "comparison table — all built from shapes", diagrams),
-    ("Lightning talk (dark)", "Dark theme, big statements, a chart with "
+    ("Lightning talk (dark)", "The Dark theme: big statements, a chart with "
      "headline numbers", lightning_talk),
     ("Project kick-off", "Gantt chart, RACI table, budget donut, "
      "governance tree and decisions", project_kickoff),

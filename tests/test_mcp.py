@@ -26,15 +26,6 @@ def qapp():
     yield QApplication.instance() or QApplication([])
 
 
-@pytest.fixture(autouse=True)
-def private_assets(tmp_path, monkeypatch):
-    """Logos copied by apply_theme_kit go to a temp folder, not the
-    user's real theme assets."""
-    from kherveslide import theme_import
-    monkeypatch.setattr(theme_import, "assets_dir",
-                        lambda: tmp_path / "assets")
-
-
 @pytest.fixture
 def window(qapp, monkeypatch):
     from kherveslide.window import SlideWindow
@@ -75,7 +66,7 @@ def test_initialize_reports_version_and_instructions():
     assert res["protocolVersion"] == "2025-03-26"
     assert res["serverInfo"]["name"] == "kherveslide"
     assert "kSlide" in res["instructions"]
-    assert "import_theme" in res["instructions"]
+    assert "set_theme" in res["instructions"]
 
 
 def test_rendered_slide_is_returned_as_an_image_block():
@@ -106,8 +97,8 @@ def test_access_levels():
     assert tool_allowed("list_slides", "read")
     assert not tool_allowed("add_text", "read")
     assert tool_allowed("add_text", "edit")
-    assert not tool_allowed("import_theme", "edit")
-    assert tool_allowed("import_theme", "full")
+    assert not tool_allowed("export_pdf", "edit")
+    assert tool_allowed("export_pdf", "full")
 
 
 def test_host_entry_runs_this_package():
@@ -177,35 +168,18 @@ def test_presentation_settings(window):
     assert "error" in _run(window, "set_presentation", aspect="99")
 
 
-def test_theme_kit_and_beamer_theme(window):
-    r = _run(window, "apply_theme_kit", preset="UCL-style purple",
-             footer_style="bar")
-    assert r["ok"] and window.deck.theme_spec.enabled
+def test_light_and_dark_themes(window):
     th = _run(window, "get_theme")
-    assert th["kit"]["primary"] == "#500778"
-    assert th["kit"]["footer_style"] == "bar"
-    assert "{ks footer bar}" in window.latex_view.source()
-    assert "error" in _run(window, "apply_theme_kit", preset="Nope")
-    assert "error" in _run(window, "apply_theme_kit",
-                           logo="/no/such/logo.png")
-    _run(window, "set_beamer_theme", theme="Madrid", color_theme="beaver")
-    assert not window.deck.theme_spec.enabled
-    assert "\\usetheme{Madrid}" in window.latex_view.source()
-    assert "presets" in _run(window, "list_themes")
-
-
-def test_export_theme_sty_copies_the_logo(window, tmp_path):
-    import pymupdf
-    logo = tmp_path / "crest.png"
-    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 8, 8), 0)
-    pix.save(str(logo))
-    _run(window, "apply_theme_kit", primary="#002147", logo=str(logo))
-    out = tmp_path / "export"
-    r = _run(window, "export_theme_sty", folder=str(out), name="Oxf ord")
-    sty = (out / "beamerthemeOxford.sty").read_text()
-    assert r["use_with"] == "\\usetheme{Oxford}"
-    assert "{crest.png}" in sty                 # relative to the .sty
-    assert (out / "crest.png").exists()
+    assert th["theme"] == "Light" and th["colours"]["bg"] == "#FFFFFF"
+    assert set(_run(window, "list_themes")["themes"]) == {"Light", "Dark"}
+    assert _run(window, "set_theme", theme="Dark")["theme"] == "Dark"
+    assert window.deck.theme == "Dark"
+    assert "{ksBg}{HTML}{262626}" in window.latex_view.source()
+    assert window.view_bar.theme_switch.isChecked()
+    assert "error" in _run(window, "set_theme", theme="Madrid")
+    names = {t["name"] for t in TOOLS}
+    assert not names & {"set_beamer_theme", "apply_theme_kit",
+                        "import_theme", "export_theme_sty"}
 
 
 def test_unsaved_work_is_not_discarded(window, tmp_path):
@@ -307,7 +281,7 @@ def test_edit_access_refuses_client_chosen_paths(live, qapp):
     window, bridge, ep = live
     bridge.set_access("edit")
     for name, args in (("save_presentation", {"path": "/tmp/x.kslide"}),
-                       ("apply_theme_kit", {"logo": "/tmp/logo.png"})):
+                       ("export_pdf", {"path": "/tmp/x.pdf"})):
         res = _call(qapp, ep, "call_tool", {"name": name, "input": args})
         assert "Full" in res["error"], name
 

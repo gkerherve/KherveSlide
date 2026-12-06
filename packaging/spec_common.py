@@ -94,7 +94,7 @@ def analysis_inputs():
     sys.path.insert(0, str(ROOT / "packaging"))
     from fetch_tectonic import warm_cache
     datas.append((str(warm_cache()), "kherveslide/tectonic_cache"))
-    # example_media, theme_previews, theme_previews_generated, ...
+    # example_media, ktex, ...
     datas += collect_data_files("kherveslide")
     datas += collect_data_files("pptx")            # python-pptx's default.pptx
     datas += collect_data_files("spellchecker")    # en.json.gz dictionaries

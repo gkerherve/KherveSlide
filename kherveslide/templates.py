@@ -15,13 +15,14 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from .model import Deck, Slide, SlideText, SlidePicture, _build_slide
+from .model import (Deck, Slide, SlideText, SlidePicture, _build_slide,
+                    slide_theme)
 
 
 # ---------------- Built-in templates ----------------
 
 def _title(text, *, x=0.1, y=0.32, w=0.8, h=0.18, pt=40, align="center",
-           bold=True, color="#1A1A1A"):
+           bold=True, color=""):
     return SlideText(x=x, y=y, w=w, h=h, text=text, font_pt=pt,
                      align=align, bold=bold, color=color)
 
@@ -31,14 +32,14 @@ def _body(text, *, x=0.08, y=0.28, w=0.84, h=0.5, pt=22, align="left"):
 
 
 def _blank() -> Deck:
-    return Deck(slides=[Slide()], theme="default", aspect="169",
+    return Deck(slides=[Slide()], theme="Light", aspect="169",
                 template="Blank")
 
 
 def _title_slide() -> Deck:
     return Deck(
         title="Presentation title", author="Author",
-        theme="Madrid", aspect="169", template="Title slide",
+        theme="Light", aspect="169", template="Title slide",
         slides=[Slide(objects=[
             _title("Presentation Title", y=0.36, pt=44),
             SlideText(x=0.1, y=0.56, w=0.8, h=0.1, text="Subtitle",
@@ -50,7 +51,7 @@ def _title_slide() -> Deck:
 
 def _title_content() -> Deck:
     return Deck(
-        theme="Madrid", aspect="169", template="Title + content",
+        theme="Light", aspect="169", template="Title + content",
         slides=[
             Slide(objects=[_title("Presentation Title", y=0.36, pt=44),
                            SlideText(x=0.1, y=0.56, w=0.8, h=0.1,
@@ -68,7 +69,7 @@ def _title_content() -> Deck:
 
 def _two_columns() -> Deck:
     return Deck(
-        theme="default", aspect="169", template="Two columns",
+        theme="Light", aspect="169", template="Two columns",
         slides=[Slide(objects=[
             _title("Two columns", x=0.06, y=0.06, w=0.88, h=0.12, pt=32,
                    align="left"),
@@ -79,7 +80,7 @@ def _two_columns() -> Deck:
 
 def _picture_text() -> Deck:
     return Deck(
-        theme="default", aspect="169", template="Picture + text",
+        theme="Light", aspect="169", template="Picture + text",
         slides=[Slide(objects=[
             _title("Picture and text", x=0.06, y=0.06, w=0.88, h=0.12,
                    pt=32, align="left"),
@@ -91,7 +92,7 @@ def _picture_text() -> Deck:
 
 def _section_divider() -> Deck:
     return Deck(
-        theme="Madrid", aspect="169", template="Section divider",
+        theme="Light", aspect="169", template="Section divider",
         slides=[Slide(bg="#1F3A5F", objects=[
             _title("Section", y=0.42, pt=48, color="#FFFFFF"),
         ])])
@@ -339,7 +340,6 @@ class TemplateStore:
             raise ValueError(f"{name!r} is a built-in template name")
         self._data[name] = {
             "theme": deck.theme,
-            "color_theme": deck.color_theme,
             "aspect": deck.aspect,
             "slides": [asdict(s) for s in deck.slides],
         }
@@ -371,8 +371,7 @@ class TemplateStore:
         if d is None:
             return instantiate_builtin("Blank")
         return Deck(
-            theme=d.get("theme", "default"),
-            color_theme=d.get("color_theme", ""),
+            theme=slide_theme(d.get("theme")),
             aspect=d.get("aspect", "169"),
             template=name,
             slides=[_build_slide(s) for s in d.get("slides", [])] or [Slide()],

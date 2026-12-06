@@ -83,7 +83,7 @@ def test_bullets_subscripts_and_colours(tmp_path):
     assert box.text.startswith("\\begin{itemize}\n\\item N")
     assert "\\textsubscript{2}" in box.text
     assert "\\textcolor[HTML]{FF0000}{ r}" in box.text
-    assert deck.theme_spec.enabled and deck.theme_spec.bullets == "dot"
+    assert deck.theme == "Light"
     assert deck.nav_symbols is False
 
 
@@ -154,12 +154,10 @@ def test_freeform_points_become_curve(tmp_path):
 
 
 def test_dot_bullets_and_carlito_in_preamble():
-    from kherveslide.model import ThemeSpec
-    deck = Deck(slides=[Slide()],
-                theme_spec=ThemeSpec(enabled=True, font_family="carlito",
-                                     bullets="dot"))
+    deck = Deck(slides=[Slide()], font="carlito")
     tex = serializer.serialize_deck(deck)
-    assert "{carlito}" in tex and "\\textbullet" in tex
+    assert "{carlito}" in tex
+    assert "\\setbeamertemplate{itemize items}[circle]" in tex
     assert serializer.deck_typeface(deck) == "carlito"
 
 

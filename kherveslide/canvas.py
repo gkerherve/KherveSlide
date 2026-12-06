@@ -427,6 +427,25 @@ def set_body_family(family: str, typeface: str = "") -> None:
     _body_typeface = typeface or ""
 
 
+# The slide theme's text colour (Light: black, Dark: white): what a text
+# box or table with no colour of its own is drawn in, as in the PDF.
+_text_color = "#000000"
+
+
+def set_text_color(hex_color: str) -> None:
+    global _text_color
+    _text_color = hex_color or "#000000"
+
+
+def text_color(colour: str = "") -> str:
+    """What a box's text colour draws as: "" and black mean the theme's
+    text colour — the serializer writes no \\textcolor for them, so the
+    PDF shows them white on a Dark slide."""
+    if not colour or colour.upper() == "#000000":
+        return _text_color
+    return colour
+
+
 def _sans_families() -> list[str]:
     return ([_body_typeface] if _body_typeface else []) + CANVAS_FONT_FAMILIES
 
@@ -528,7 +547,7 @@ def style_box_document(doc: QTextDocument, obj, text: str,
     opt = QTextOption(align)
     opt.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
     doc.setDefaultTextOption(opt)
-    colour = obj.color or "#000000"
+    colour = text_color(obj.color)
     doc.setHtml(f'<div style="color:{colour}">'
                 f'{latex_to_html(text, pretty=not editing)}</div>')
     font_px = obj.font_pt * font_scale
@@ -1520,7 +1539,7 @@ class TableBoxItem(BoxItem):
             font.setBold(is_head)
             painter.setFont(font)
             painter.setPen(QPen(header_fg if is_head
-                                else QColor(obj.color or "#000000")))
+                                else QColor(text_color(obj.color))))
             for c in range(ncols):
                 text = rows[r][c] if c < len(rows[r]) else ""
                 cell = QRectF(self._rect.x() + c * cw, self._rect.y() + r * ch,
@@ -2314,7 +2333,8 @@ def render_thumbnail(slide: Slide, deck, width_px: int = 160,
     pw, ph, fs = page_size_px(deck.aspect, deck.page_w_cm, deck.page_h_cm)
     scene = SlideScene(deck.aspect)
     scene.set_page(pw, ph, deck.gap)
-    scene.page_color = slide.bg or "#FFFFFF"
+    from .model import theme_colours
+    scene.page_color = slide.bg or theme_colours(deck)["bg"]
     scene.backdrop = backdrop
     scene.thumbnail = True
     for obj in slide.objects:

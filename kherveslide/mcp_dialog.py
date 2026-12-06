@@ -83,9 +83,9 @@ class McpServerDialog(QDialog):
             "key, it uses the login you already have. Works with "
             "<b>Claude Desktop</b> and <b>Claude Code</b>, and with "
             "Cursor, Cline, VS Code and LM Studio.<br><br>"
-            "It can build slides and themes — even recreate your "
-            "university's template — and every change it makes is "
-            "undoable with Ctrl+Z.")
+            "It can build slides, fill them in and switch the Light / "
+            "Dark theme — and every change it makes is undoable with "
+            "Ctrl+Z.")
         blurb.setWordWrap(True)
         lay.addWidget(blurb)
 
@@ -167,8 +167,8 @@ class McpServerDialog(QDialog):
         hint = QLabel(
             "<b>Then say &quot;kSlide&quot; in the chat.</b> Claude "
             "only reaches for this presentation when you point it here "
-            "&mdash; <i>&quot;in kSlide, make an Imperial-style theme "
-            "with my logo and add a results slide&quot;</i>. After that "
+            "&mdash; <i>&quot;in kSlide, switch to the Dark theme "
+            "and add a results slide&quot;</i>. After that "
             "it carries "
             "on in the open presentation.<br><br>"
             "Restart the application after connecting &mdash; it reads "

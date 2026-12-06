@@ -105,20 +105,15 @@ anything. Slides are 0-based; objects on a slide are 0-based in \
 stacking order (0 = bottom). Indices shift after inserts and deletes, \
 so re-read rather than reusing stale numbers.
 - Geometry is x, y, w, h as FRACTIONS of the slide (0..1), (x, y) the \
-top-left corner. Leave ~0.05 margins; the frame title bar takes about \
-the top 0.15 when the theme has one.
+top-left corner. Leave ~0.05 margins; a slide title takes about the \
+top 0.15.
 - Text is LaTeX: $maths$, \\textbf{}, and bullets as \\begin{itemize} \
 / \\item on separate lines. Equations: add_equation takes the maths \
 alone. A slide's title goes in set_slide(title=…), not a text box.
 - Check your work: render_slide shows the compiled slide as an image.
-- Themes: to recreate a university or company template (Imperial, \
-UCL, Oxford…), prefer import_theme on the template file the user has \
-(.potx/.pptx, a beamer .sty/.zip, or a picture/PDF of a slide). Without \
-a file, use apply_theme_kit: main colour, accent, title_style \
-(bar | plain | underline), footer_style (bar | line | none), a logo \
-image the user supplies, its corner and size, typeface and bullets — \
-then render_slide and adjust. Do not invent institutional logos. \
-export_theme_sty writes the theme as a standard beamer .sty.
+- Themes: there are two, Light (PowerPoint's own look: white slides, \
+black text) and Dark (dark slides, white text); set_theme switches the \
+whole presentation. Leave text colours empty so they follow the theme.
 - Every tool call is one step on the undo stack, so the user can \
 Ctrl+Z it — but their unsaved work is real. open_presentation and \
 new_presentation refuse to discard it unless you pass \

@@ -137,7 +137,17 @@ ribbon mode: View > Views switches Visual / Code (the live beamer source)
 / Console; Compile PDF, Auto-compile and ? are small icons at the right
 of the tab row. Colours are PowerPoint's only (`ppt_colors.py`: Office
 theme grid + standard colours for text / fill / tables; `themes.py`
-holds just "PowerPoint" and "PowerPoint Dark"). Header & Footer
+holds just "PowerPoint" and "PowerPoint Dark" — the app's own look).
+The SLIDE themes are only two, at the user's request: **Light**
+(PowerPoint's look: white, black text, round "•" bullets in the text
+colour, a \huge frame title, no bars) and **Dark** (#262626, white
+text) — `model.SLIDE_THEMES`, written by `serializer._theme_lines`. No
+beamer themes, colour themes, theme gallery / wizard / builder / import
+— don't bring them back. Text coloured "" or #000000 follows the
+theme's text colour (canvas `text_color`). Switch: Design > Themes, View
+> Slide theme, and a Light / Dark switch at the right end of the status
+bar (`view_bar.ThemeSwitch`). Old .kslide files map to Light (Dark when
+their custom theme had a dark background). Header & Footer
 (`header_footer.py`) places date / footer / slide number where
 PowerPoint does (`serializer.PPT_FOOTER_SLOTS`), on every slide.
 
@@ -163,11 +173,12 @@ As kTeX, the status bar's left end is a "Recent files" combo.
 
 The canvas is drawn to look like the PDF: text uses beamer's Latin
 Modern faces from tectonic's cache (`latex_fonts.py`), and the theme's
-own furniture (title bar, head/foot lines, numbers, background, master)
+own furniture (frame title, footers, numbers, background, master)
 is a compiled backdrop — `serializer.serialize_backdrop` is the deck
 with the objects removed, page *i* under slide *i*, followed by
 "bullet probe" pages (a real itemize per size and level) from which
-`bullets.py` cuts the theme's actual bullets for the canvas. Canvas text
+`bullets.py` cuts the theme's actual bullets for the canvas (probes are
+black on white whatever the theme; the window tints them). Canvas text
 follows TeX's spacing (first baseline = tallest glyph, fixed
 baselineskip, beamer's topsep/itemsep), and px-per-pt uses beamer's real
 paper height per aspect ratio (16:9 is 9 cm, not 9.6).

@@ -32,28 +32,6 @@ def _obj(props: dict, required: list[str] | None = None) -> dict:
             "required": required or [], "additionalProperties": False}
 
 
-_KIT_PROPS = {
-    "name": _STR,
-    "primary": {"type": "string", "description": "#RRGGBB main colour: "
-                "title bar, footer bar, bullets"},
-    "accent": {"type": "string", "description": "#RRGGBB for lines; "
-               "\"\" = same as primary"},
-    "text": _STR, "background": _STR,
-    "title_text": {"type": "string", "description": "#RRGGBB text on the "
-                   "title / footer bar"},
-    "title_style": {"type": "string", "enum": ["bar", "plain", "underline"]},
-    "footer_style": {"type": "string", "enum": ["bar", "line", "none"]},
-    "logo": {"type": "string", "description": "image path (png/jpg/pdf); "
-             "\"\" removes the logo"},
-    "logo_corner": {"type": "string", "enum": ["tr", "tl", "br", "bl"]},
-    "logo_size": {"type": "number", "description": "logo height as a "
-                  "fraction of the slide height (0.05-0.3)"},
-    "font": {"type": "string", "description": "typeface key from "
-             "list_themes, \"\" = Latin Modern"},
-    "bullets": {"type": "string",
-                "enum": ["", "ball", "circle", "square", "triangle"]},
-}
-
 TOOLS: list[dict] = [
     # ── reading ──────────────────────────────────────────────────
     {"name": "get_presentation_info",
@@ -177,42 +155,20 @@ TOOLS: list[dict] = [
                            "foot_center": _STR, "foot_right": _STR})},
     # ── themes ───────────────────────────────────────────────────
     {"name": "list_themes",
-     "description": "Built-in beamer themes and colour themes, the "
-                    "wizard presets, the user's saved themes, typefaces "
-                    "and the theme-kit options.",
+     "description": "The slide themes (Light — PowerPoint's own look — "
+                    "and Dark), the templates, the example presentations, "
+                    "the typefaces and the slide layouts.",
      "input_schema": _obj({})},
     {"name": "get_theme",
-     "description": "The current theme: beamer theme / colour theme, or "
-                    "the custom theme as a theme kit (colours, title and "
-                    "footer style, logo, typeface, bullets).",
+     "description": "The presentation's slide theme (Light or Dark) and "
+                    "its colours.",
      "input_schema": _obj({})},
-    {"name": "set_beamer_theme",
-     "description": "Use a built-in (or installed) beamer theme and "
-                    "optional colour theme; switches a custom theme off.",
-     "input_schema": _obj({"theme": _STR, "color_theme": _STR},
+    {"name": "set_theme",
+     "description": "Switch the whole presentation to the Light or Dark "
+                    "theme.",
+     "input_schema": _obj({"theme": {"type": "string",
+                                     "enum": ["Light", "Dark"]}},
                           ["theme"])},
-    {"name": "apply_theme_kit",
-     "description": "Build and apply a custom theme the easy way — the "
-                    "same model as the Theme wizard. Fields not given keep "
-                    "their current value (or come from `preset`). Use it "
-                    "to recreate a university template: its main colour, "
-                    "accent, title bar or not, footer, logo corner.",
-     "input_schema": _obj({**_KIT_PROPS, "preset": _STR,
-                           "save_to_library": _BOOL})},
-    {"name": "apply_saved_theme",
-     "description": "Apply one of the user's saved themes (My themes).",
-     "input_schema": _obj({"name": _STR}, ["name"])},
-    {"name": "import_theme",
-     "description": "Import a template file and apply it: a PowerPoint "
-                    "template (.potx / .pptx — colours, fonts, logo), a "
-                    "beamer theme (.sty or Overleaf .zip — used as is) or "
-                    "a picture / PDF of a slide (colours picked off it).",
-     "input_schema": _obj({"path": _STR, "apply": _BOOL}, ["path"])},
-    {"name": "export_theme_sty",
-     "description": "Write the current custom theme as a standard beamer "
-                    "theme beamertheme<Name>.sty (plus its logo) into a "
-                    "folder, usable from any LaTeX project.",
-     "input_schema": _obj({"folder": _STR, "name": _STR}, ["folder"])},
     # ── build & files ────────────────────────────────────────────
     {"name": "compile",
      "description": "Compile to PDF now; returns success and any LaTeX "
@@ -246,13 +202,11 @@ READ_ONLY_TOOLS = frozenset({
 })
 # Tools that don't change the presentation (no undo snapshot needed).
 NO_UNDO_BLOCK_TOOLS = READ_ONLY_TOOLS | {
-    "compile", "save_presentation", "export_pdf", "export_theme_sty",
-    "undo",
+    "compile", "save_presentation", "export_pdf", "undo",
 }
 # Tools that read or write a path the client chooses.
 PATH_TOOLS = frozenset({
-    "open_presentation", "export_pdf", "add_picture", "import_theme",
-    "export_theme_sty",
+    "open_presentation", "export_pdf", "add_picture",
 })
 
 _KINDS = {"SlideText": "text", "SlidePicture": "picture",
@@ -358,14 +312,12 @@ class ToolExecutor:
     # ----------------------------------------------------------- reading
     def _t_get_presentation_info(self):
         d = self.deck
-        spec = d.theme_spec
         return {
             "title": d.title, "author": d.author,
             "file": str(self._w.path) if self._w.path else None,
             "aspect": d.aspect, "slides": len(d.slides),
             "current_slide": self._w.current,
-            "beamer_theme": d.theme, "color_theme": d.color_theme,
-            "custom_theme": bool(spec.enabled),
+            "theme": d.theme,
             "decorations": not d.plain_frames,
             "page_number": d.page_number, "nav_symbols": d.nav_symbols,
             "header": d.header, "foot_left": d.foot_left,
@@ -620,142 +572,33 @@ class ToolExecutor:
 
     # ------------------------------------------------------------ themes
     def _t_list_themes(self):
-        from . import custom_themes, templates
+        from . import templates
         from .examples import EXAMPLES
-        from .serializer import (BEAMER_COLOR_THEMES, BEAMER_THEMES,
-                                 FONT_FAMILIES)
-        from .theme_kit import (BULLET_STYLES, FOOTER_STYLES, LOGO_CORNERS,
-                                TITLE_STYLES, presets)
+        from .model import SLIDE_THEMES
+        from .serializer import FONT_FAMILIES
         return {
-            "beamer_themes": list(BEAMER_THEMES)
-            + custom_themes.installed_sty_themes(),
-            "color_themes": list(BEAMER_COLOR_THEMES),
-            "presets": [k.to_dict() for k in presets()],
-            "my_themes": sorted(custom_themes.load_themes()),
+            "themes": {n: dict(c) for n, c in SLIDE_THEMES.items()},
             "templates": self._w.store.all_names(),
             "examples": {n: d for n, d, _f in EXAMPLES},
             "typefaces": {"": "Latin Modern Sans (default)",
                           **{k: v[0] for k, v in FONT_FAMILIES.items()}},
-            "title_styles": TITLE_STYLES, "footer_styles": FOOTER_STYLES,
-            "logo_corners": LOGO_CORNERS, "bullets": BULLET_STYLES,
             "layouts": templates.slide_layout_names(),
         }
 
     def _t_get_theme(self):
-        from .theme_kit import kit_from_theme
+        from .model import theme_colours
         d = self.deck
-        out = {"beamer_theme": d.theme, "color_theme": d.color_theme,
-               "custom_theme": bool(d.theme_spec.enabled),
-               "decorations": not d.plain_frames}
-        if d.theme_spec.enabled:
-            out["kit"] = kit_from_theme(d.theme_spec).to_dict()
-        return out
+        return {"theme": d.theme, "colours": dict(theme_colours(d)),
+                "decorations": not d.plain_frames}
 
-    def _apply_kit(self, kit, save: bool) -> dict:
-        from . import custom_themes
-        from .theme_import import assets_dir
-        from .theme_wizard import keep_logo
-        kit = keep_logo(kit, assets_dir())
-        t = kit.to_theme(self.deck.master)
-        d = self.deck
-        d.theme, d.color_theme = t["base_theme"], t["color_theme"]
-        d.theme_spec = t["spec"]
-        d.plain_frames = False
-        if save:
-            custom_themes.save_theme(kit.name, t["spec"], d.master,
-                                     t["base_theme"], t["color_theme"],
-                                     kit=kit.to_dict())
-        self._show()
+    def _t_set_theme(self, theme: str):
+        from .model import slide_theme
+        if theme.strip().lower() not in ("light", "dark"):
+            raise ToolError("The themes are Light and Dark.")
+        self.deck.theme = slide_theme(theme)
         self._w._sync_theme_menus()
-        return {"ok": True, "kit": kit.to_dict()}
-
-    def _t_set_beamer_theme(self, theme: str, color_theme: str = ""):
-        d = self.deck
-        d.theme, d.color_theme = theme, color_theme
-        d.theme_spec.enabled = False
-        d.plain_frames = False
         self._show()
-        self._w._sync_theme_menus()
-        return {"ok": True}
-
-    def _t_apply_theme_kit(self, preset: str = "",
-                           save_to_library: bool = False, **fields_in):
-        from .theme_kit import ThemeKit, kit_from_theme, presets
-        if preset:
-            match = [k for k in presets() if k.name.lower() == preset.lower()]
-            if not match:
-                raise ToolError(f"No preset {preset!r}; see list_themes.")
-            base = match[0]
-        elif self.deck.theme_spec.enabled:
-            base = kit_from_theme(self.deck.theme_spec)
-        else:
-            base = ThemeKit()
-        kit = ThemeKit.from_dict({**base.to_dict(), **fields_in})
-        if kit.logo and not Path(kit.logo).expanduser().exists():
-            raise ToolError(f"Logo file not found: {kit.logo}")
-        if kit.logo:
-            kit.logo = str(Path(kit.logo).expanduser())
-        return self._apply_kit(kit, save_to_library)
-
-    def _t_apply_saved_theme(self, name: str):
-        from . import custom_themes
-        from .theme_kit import ThemeKit
-        saved = custom_themes.load_themes().get(name)
-        if saved is None:
-            raise ToolError(f"No saved theme {name!r}.")
-        if saved.get("kit"):
-            return self._apply_kit(ThemeKit.from_dict(saved["kit"]), False)
-        d = self.deck
-        d.theme, d.color_theme = saved["base_theme"], saved["color_theme"]
-        d.theme_spec, d.master = saved["spec"], saved["master"]
-        self._show()
-        self._w._sync_theme_menus()
-        return {"ok": True}
-
-    def _t_import_theme(self, path: str, apply: bool = True):
-        from . import theme_import
-        p = Path(path).expanduser()
-        if not p.exists():
-            raise ToolError(f"No such file: {p}")
-        ext = p.suffix.lower()
-        if ext in (".sty", ".zip"):
-            name = theme_import.install_beamer_theme(p)
-            if apply:
-                self._t_set_beamer_theme(name)
-            return {"ok": True, "beamer_theme": name, "applied": apply}
-        if ext in (".potx", ".pptx", ".potm", ".pptm"):
-            kit = theme_import.kit_from_pptx(p, theme_import.assets_dir())
-        elif ext in (".png", ".jpg", ".jpeg", ".pdf"):
-            kit = theme_import.kit_from_picture(p)
-        else:
-            raise ToolError("Use a .potx/.pptx, .sty/.zip, or an image / "
-                            "PDF of a slide.")
-        if apply:
-            return {**self._apply_kit(kit, False), "applied": True}
-        return {"ok": True, "kit": kit.to_dict(), "applied": False}
-
-    def _t_export_theme_sty(self, folder: str, name: str = ""):
-        from dataclasses import replace
-        from .serializer import theme_to_sty
-        d = self.deck
-        if not d.theme_spec.enabled:
-            raise ToolError("The presentation has no custom theme to "
-                            "export (it uses the built-in "
-                            f"'{d.theme}').")
-        out = Path(folder).expanduser()
-        out.mkdir(parents=True, exist_ok=True)
-        spec = d.theme_spec
-        if spec.logo and Path(spec.logo).exists():
-            logo = Path(spec.logo)
-            shutil.copy2(logo, out / logo.name)
-            spec = replace(spec, logo=logo.name)   # relative to the .sty
-        safe = "".join(c for c in (name or "Custom") if c.isalnum()) \
-            or "Custom"
-        sty = out / f"beamertheme{safe}.sty"
-        sty.write_text(theme_to_sty(spec, safe, d.theme, d.color_theme),
-                       encoding="utf-8")
-        return {"ok": True, "file": str(sty),
-                "use_with": f"\\usetheme{{{safe}}}"}
+        return {"ok": True, "theme": self.deck.theme}
 
     # ------------------------------------------------------ build & files
     def _t_compile(self):
