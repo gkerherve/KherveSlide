@@ -64,6 +64,9 @@ QWidget#RibbonPage QToolButton::menu-indicator {{
     bottom: 1px;
 }}
 QWidget#RibbonPage QToolButton::menu-button {{ width: 11px; }}
+QWidget#RibbonPage QToolButton[ribbonLargeMenu="true"]::menu-indicator {{
+    image: none; width: 0;
+}}
 QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"] {{
     padding-right: 12px;
 }}
@@ -133,6 +136,13 @@ def _button(action: QAction, large: bool, text: bool) -> QToolButton:
         b.setMinimumWidth(50)
         b.setFixedHeight(_BODY_H)
         label = _shown(big_label(_short(action)))
+        if menu is not None and action.property("ribbon_instant"):
+            # PowerPoint draws a drop-down's arrow after the label's last
+            # line; Qt's own indicator sat under the button, on top of a
+            # two-line label.
+            first, _nl, last = label.partition("\n")
+            label = f"{first}\n{last.strip()} \u25BE".replace("\n ", "\n")
+            b.setProperty("ribbonLargeMenu", True)
     else:
         b.setIconSize(_SMALL)
         b.setFixedHeight(_ROW_H)
