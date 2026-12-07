@@ -1238,8 +1238,9 @@ EXAMPLES = [
 # PowerPoint-style designed decks (their own module; it reuses the helpers
 # above, so it is imported once they exist).
 from .examples_designed import DESIGNED  # noqa: E402
+from .examples_more import MORE  # noqa: E402
 
-EXAMPLES = DESIGNED + EXAMPLES
+EXAMPLES = DESIGNED + MORE + EXAMPLES
 
 
 def example_names() -> list[str]:
