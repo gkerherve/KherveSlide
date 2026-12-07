@@ -1,6 +1,7 @@
 """PowerPoint's title bar: the coloured band across the top of the window
 with AutoSave, Home, Save, Undo and Redo at the left, the presentation's
-name in the middle, and Comments, Share and Search at the right.
+name in the middle, and Comments, the mode (Editing ▾) and Share at the
+right, as kTeX.
 
 It only arranges the window's own actions and menus (it holds no state);
 the window keeps the AutoSave switch and the name up to date.
@@ -59,8 +60,9 @@ class _Switch(QAbstractButton):
 
 
 class TitleBar(QWidget):
-    """The band. `actions` maps "home", "save", "undo", "redo", "comments"
-    and "search" (and, optionally, "export_pdf" and "sync") to QActions;
+    """The band. `actions` maps "home", "save", "undo", "redo" and
+    "comments" (and, optionally, "export_pdf", "sync" and "search") to
+    QActions; `self.mode` is the Editing ▾ pill (corner.ModeButton);
     `share_menu` and `more_menu` are QMenus; `overleaf_menu`, when given,
     is the ▾ beside the Overleaf AutoSync switch, as in kTeX."""
 
@@ -88,11 +90,15 @@ class TitleBar(QWidget):
             QWidget#PowerPointTitleBar QToolButton::menu-indicator {{
                 image: none; }}
             QWidget#PowerPointTitleBar QToolButton#TitleShare {{
-                background: {SHARE_BG};
-                color: #242424; border-radius: 13px;
-                padding: 3px 12px 3px 8px; font-weight: 600; }}
+                background: #ffffff; border: 1px solid #ffffff;
+                color: #242424; border-radius: 14px;
+                padding: 4px 14px 4px 10px; font-weight: 600; }}
             QWidget#PowerPointTitleBar QToolButton#TitleShare:hover {{
-                background: #ffffff; }}
+                background: {SHARE_BG}; }}
+            QWidget#PowerPointTitleBar QToolButton#TitleMode {{
+                border: 1.5px solid rgba(255, 255, 255, 200);
+                border-radius: 14px; padding: 3px 13px 3px 9px;
+                font-weight: 600; }}
             QLabel#TitleName {{ font-weight: 600; font-size: 13px; }}
             QFrame#TitleSep {{ background: rgba(255, 255, 255, 110); }}
         """)
@@ -166,6 +172,12 @@ class TitleBar(QWidget):
         self.name.setAttribute(Qt.WA_TransparentForMouseEvents)
 
         h.addWidget(self._icon_button(actions["comments"]))
+        h.addSpacing(6)
+        # Word's / kTeX's mode menu: Editing, Reviewing, Viewing.
+        from .corner import ModeButton
+        self.mode = ModeButton()
+        h.addWidget(self.mode)
+        h.addSpacing(6)
         share = QToolButton()
         share.setObjectName("TitleShare")
         share.setIcon(icons.share_icon())
@@ -178,7 +190,9 @@ class TitleBar(QWidget):
                          "the Git remote")
         self.share = share
         h.addWidget(share)
-        h.addWidget(self._icon_button(actions["search"]))
+        # Search lives in the strip under the bar (Search tools), as kTeX.
+        if "search" in actions:
+            h.addWidget(self._icon_button(actions["search"]))
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
     @staticmethod

@@ -3979,3 +3979,92 @@ def arrange_icon() -> QIcon:
     c.rect(2.5, 2.5, 11, 11, fill=_tint(), r=1)
     c.rect(10.5, 10.5, 11, 11, fill=_blue(), color=_blue(), r=1)
     return c.done()
+
+
+# ---------------------------------------------------------------------
+# kTeX's top-right corner: the coffee mug, Settings, and Word's mode menu
+# (Editing / Reviewing / Viewing) — drawn from kTeX's icons.tsx.
+
+def coffee_icon() -> QIcon:
+    """Buy me a coffee: a yellow takeaway cup with a lid and steam."""
+    c = _W()
+    c.poly([(6, 9), (18, 9), (16.5, 21), (7.5, 21)], fill=QColor("#ffdd00"),
+           lw=1.4)
+    c.rect(5, 6.5, 14, 2.5, fill=_paper(), r=1, lw=1.3)
+    c.pen(_ink(), 1.0).brush(None)
+    for x in (9.5, 13.5):
+        path = QPainterPath(QPointF(x, 5))
+        path.cubicTo(QPointF(x - 1, 3.8), QPointF(x + 1, 3), QPointF(x, 1.5))
+        c.p.drawPath(path)
+    c.line(7.8, 13, 16.2, 13, _ink(), 1.0)
+    c.line(7.5, 16.5, 16.5, 16.5, _ink(), 1.0)
+    return c.done()
+
+
+def settings_icon() -> QIcon:
+    """Settings: kTeX's blue gear (eight teeth, a ring, a hub)."""
+    import math
+    c = _W()
+    c.p.setPen(Qt.NoPen)
+    c.p.setBrush(_blue())
+    for i in range(8):
+        a = i * math.pi / 4
+        co, si = math.cos(a), math.sin(a)
+        c.p.drawPolygon(QPolygonF([
+            QPointF(12 + 6.2 * co - 1.4 * si, 12 + 6.2 * si + 1.4 * co),
+            QPointF(12 + 9 * co - 1.2 * si, 12 + 9 * si + 1.2 * co),
+            QPointF(12 + 9 * co + 1.2 * si, 12 + 9 * si - 1.2 * co),
+            QPointF(12 + 6.2 * co + 1.4 * si, 12 + 6.2 * si - 1.4 * co)]))
+    c.pen(_blue(), 1.6).brush(_paper())
+    c.p.drawEllipse(QPointF(12, 12), 6.6, 6.6)
+    c.pen(_blue(), 1.4).brush(_paper())
+    c.p.drawEllipse(QPointF(12, 12), 2.4, 2.4)
+    return c.done()
+
+
+def _mode_pen(c: "_W", color) -> None:
+    c.pen(color, 1.6).brush(None)
+
+
+def mode_editing(color=None) -> QIcon:
+    """Editing: a pencil."""
+    c = _W()
+    col = QColor(color) if color else _ink()
+    c.poly([(5, 19), (6, 15), (15.5, 5.5), (18.5, 8.5), (9, 18)],
+           color=col, lw=1.6)
+    c.line(13.5, 7.5, 16.5, 10.5, col, 1.6)
+    return c.done()
+
+
+def mode_reviewing(color=None) -> QIcon:
+    """Reviewing: a pencil over a red mark."""
+    c = _W()
+    col = QColor(color) if color else _ink()
+    c.poly([(4, 17), (5, 13.5), (13, 5.5), (15.5, 8), (7.5, 16)],
+           color=col, lw=1.5)
+    red = QColor("#c43e1c")
+    c.line(12, 19.5, 20, 19.5, red, 1.8)
+    c.line(16, 15.5, 16, 19.5, red, 1.8)
+    return c.done()
+
+
+def mode_viewing(color=None) -> QIcon:
+    """Viewing: an eye."""
+    c = _W()
+    col = QColor(color) if color else _ink()
+    _mode_pen(c, col)
+    path = QPainterPath(QPointF(2.5, 12))
+    path.cubicTo(QPointF(6, 6), QPointF(18, 6), QPointF(21.5, 12))
+    path.cubicTo(QPointF(18, 18), QPointF(6, 18), QPointF(2.5, 12))
+    c.p.drawPath(path)
+    c.p.drawEllipse(QPointF(12, 12), 3.2, 3.2)
+    return c.done()
+
+
+def search_glass() -> QIcon:
+    """Search tools: kTeX's grey magnifier, inside the box."""
+    c = _W()
+    c.pen(QColor("#666666"), 1.8).brush(None)
+    c.p.drawEllipse(QPointF(10, 10), 5.6, 5.6)
+    c.line(14.2, 14.2, 19.5, 19.5, QColor("#666666"), 2.0)
+    return c.done()

@@ -25,7 +25,8 @@ from PySide6.QtCore import (
     QThread, QTimer, Qt, Signal,
 )
 from PySide6.QtGui import (
-    QAction, QActionGroup, QColor, QCursor, QFont, QIcon, QPainter, QPixmap,
+    QAction, QActionGroup, QColor, QCursor, QFont, QIcon, QKeySequence,
+    QPainter, QPixmap,
     QTextCharFormat, QTextCursor,
     QTextListFormat, QTransform,
 )
@@ -34,7 +35,8 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit,
-    QPushButton, QSizePolicy, QSpinBox, QSplitter, QTabWidget, QTextEdit,
+    QPushButton, QSizePolicy, QSpinBox, QSplitter, QTabWidget, QTextBrowser,
+    QTextEdit,
     QToolBar, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -1572,9 +1574,30 @@ class SlideWindow(QMainWindow):
         # Save / Undo / Redo are in PowerPoint's title bar above; the right
         # of the tab row holds KherveTeX's small icons: Visual, Code,
         # Console (the compiler), Compile PDF, Auto-compile and ?.
+        # kTeX's ? ▾ (user guide, shortcuts, welcome page, updates, about)
+        # and the Settings gear end the row.
+        hm = QMenu(self)
+        hm.addAction(icons.help_icon(), "User guide",
+                     self.toggle_user_guide).setShortcut("F1")
+        hm.addAction(icons.keyboard_icon(), "Keyboard shortcuts",
+                     self._show_shortcuts)
+        hm.addAction(icons.welcome_icon(), "Welcome page…",
+                     self.show_welcome)
+        hm.addSeparator()
+        if getattr(self, "updater", None) is not None:
+            hm.addAction(icons.update_icon(), "Check for updates",
+                         self.updater.check_now)
+        hm.addAction(icons.about_icon(), "About kSlide", self._about)
+        help_menu = menu_action(icons.help_icon(), "Help", hm, self)
+        help_menu.setToolTip("Help: user guide, shortcuts, welcome page, "
+                             "updates, about")
+        gear = A(icons.settings_icon, "Settings", self._show_settings)
+        gear.setToolTip("Settings: your name (on comments) and how kSlide "
+                        "starts")
         rb.set_corner([self.act_page_visual, self.act_page_code,
                        self.act_page_console, None, self.act_force,
-                       self.act_auto, None, help_], Qt.TopRightCorner)
+                       self.act_auto, None, help_menu, gear],
+                      Qt.TopRightCorner)
 
         def box(w):
             h = QWidget()
@@ -1961,11 +1984,10 @@ class SlideWindow(QMainWindow):
                                     self.overleaf.sync),
                        "undo": t_undo, "redo": t_redo,
                        "comments": tact(icons.title_comments, "Comments",
-                                        self.act_show_comments.toggle),
-                       "search": tact(icons.title_search, "Search (Ctrl+F)",
-                                      self._show_find)},
+                                        self.act_show_comments.toggle)},
                       share, more, dark=self._dark,
                       overleaf_menu=ov_menu)
+        tb.mode.modeChanged.connect(self._set_edit_mode)
         tb.set_autosave(self._autosave_on)
         tb.autosaveToggled.connect(self._set_autosave)
         tb.overleafToggled.connect(
@@ -1979,6 +2001,11 @@ class SlideWindow(QMainWindow):
         hv.setContentsMargins(0, 0, 0, 0)
         hv.setSpacing(0)
         hv.addWidget(tb)
+        # kTeX's strip: Send feedback, the coffee mug, Search tools.
+        from .corner import TopStrip
+        from . import version_string
+        self._top_strip = TopStrip(rb, version_string(), dark=self._dark)
+        hv.addWidget(self._top_strip)
         hv.addWidget(rb)
         bar = QToolBar("Ribbon", self)
         bar.setMovable(False)
@@ -6476,6 +6503,79 @@ class SlideWindow(QMainWindow):
         dlg.show()
         dlg.raise_()
         dlg.activateWindow()
+
+    # ---------------- kTeX's corner: modes, settings, shortcuts --------
+    def _set_edit_mode(self, mode: str) -> None:
+        """Word's / kTeX's mode menu. Editing: as usual. Reviewing: the
+        slides are locked, comments stay open. Viewing: read only. A view
+        setting, not a change to the presentation (nothing to undo)."""
+        self._edit_mode = mode
+        locked = mode != "editing"
+        self.view.setInteractive(not locked)
+        if hasattr(self, "latex_view"):
+            try:
+                self.latex_view.setReadOnly(locked)
+            except AttributeError:
+                pass
+        rb = getattr(self, "_ribbon", None)
+        if rb is not None:
+            keep = {"View", "Slide Show", "Help", "File"}
+            if mode == "reviewing":
+                keep.add("Review")
+            for i in range(rb.count()):
+                w = rb.widget(i)
+                if w is not None:
+                    w.setEnabled(not locked or rb.tabText(i) in keep)
+        if mode == "reviewing" and hasattr(self, "act_show_comments"):
+            self.act_show_comments.setChecked(True)
+        if locked:
+            self.scene.clearSelection()
+        self.statusBar().showMessage(
+            {"editing": "Editing: edit the presentation directly",
+             "reviewing": "Reviewing: the slides stay as they are; you can "
+                          "comment",
+             "viewing": "Viewing: nothing can be changed"}[mode], 5000)
+
+    def _show_settings(self) -> None:
+        from .corner import SettingsDialog
+        dlg = SettingsDialog(self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        vals = dlg.values()
+        st = QSettings("kherveDOC", "KherveSlide")
+        st.setValue("comment_author", vals["comment_author"])
+        st.setValue("show_welcome", vals["show_welcome"])
+        if vals["layout_mode"] != self._layout_mode:
+            self.apply_layout_mode(vals["layout_mode"])
+        st.setValue("layout_mode", vals["layout_mode"])
+        if vals["autosave"] != self._autosave_on:
+            self._set_autosave(vals["autosave"])
+
+    def _show_shortcuts(self) -> None:
+        """Help ▸ Keyboard shortcuts: every command that has one."""
+        rows, seen = [], set()
+        for a in self.findChildren(QAction):
+            key = a.shortcut().toString(QKeySequence.NativeText)
+            name = a.text().replace("&&", "\0").replace("&", "") \
+                .replace("\0", "&").split("\t")[0].strip(" .…")
+            if key and name and (name, key) not in seen:
+                seen.add((name, key))
+                rows.append((name, key))
+        rows.sort(key=lambda r: r[0].casefold())
+        html = "<table cellspacing=4>" + "".join(
+            f"<tr><td>{n}</td><td>&nbsp;&nbsp;<b>{k}</b></td></tr>"
+            for n, k in rows) + "</table>"
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Keyboard shortcuts")
+        v = QVBoxLayout(dlg)
+        view = QTextBrowser()
+        view.setHtml(html)
+        v.addWidget(view)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        bb.rejected.connect(dlg.reject)
+        v.addWidget(bb)
+        dlg.resize(460, 560)
+        dlg.exec()
 
     def _about(self) -> None:
         """The app, its author and khervetools.com (about.py)."""

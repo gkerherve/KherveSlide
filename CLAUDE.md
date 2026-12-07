@@ -193,9 +193,16 @@ it on the next title change; on Windows 11 the native caption is
 painted the same orange through DWM; re-applied on every show / state
 change):
 AutoSave, Home, Save, Undo, Redo and a "···" menu at the left, the
-presentation's name in the middle, Comments, Share and Search at the
-right. The ribbon's right corner is icons only (Visual, Code, Console,
-compile, auto-compile, help) — no "Compile PDF" label, as in KherveTeX.
+presentation's name in the middle, Comments, the mode pill (Editing ▾:
+Editing / Reviewing — slides locked, comments open / Viewing — read
+only) and Share ▾ at the right, as kTeX. Under the bar, kTeX's strip
+(`corner.TopStrip`): Send feedback, the coffee mug (Buy me a coffee, QR
+code) and Search tools (every ribbon button with its Tab ▸ Group; Enter
+opens the tab and runs it). The ribbon's right corner is icons only
+(Visual, Code, Console | compile, auto-compile | ? ▾ help menu, Settings
+gear) — no "Compile PDF" label, as in KherveTeX. The PDF frame's desk is
+#777777 (kTeX's PDF panel), the slide area's #D1D4D8, each page with a
+shadow (`desk.py`).
 The slide thumbnails at the left are the compiled beamer PDF's pages
 (falling back to drawn thumbnails while it is out of date). Double-click
 the footer / header area on the slide to edit it in place (the number

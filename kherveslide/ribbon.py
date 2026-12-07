@@ -71,6 +71,12 @@ QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"]::menu-indicator {{
     subcontrol-origin: padding; subcontrol-position: right center;
     right: 2px; bottom: 0;
 }}
+QWidget#RibbonCorner QToolButton[cornerMenu="true"] {{
+    font-size: 9px; color: palette(placeholder-text); padding-right: 2px;
+}}
+QWidget#RibbonCorner QToolButton[cornerMenu="true"]::menu-indicator {{
+    image: none; width: 0;
+}}
 QWidget#RibbonPage QComboBox {{ font-size: 12px; min-height: 18px;
     max-height: 20px; padding: 0 2px 0 4px; }}
 QLabel#RibbonCaption {{ font-size: 10px; color: palette(placeholder-text); }}
@@ -314,7 +320,15 @@ class Ribbon(QTabWidget):
                 h.addWidget(line)
                 h.addSpacing(4)
             else:
-                h.addWidget(_button(a, False, a in labelled))
+                b = _button(a, False, a in labelled)
+                if a.property("ribbon_menu") is not None:
+                    # kTeX's "? ▾": a small caret beside the icon, not
+                    # Qt's arrow drawn over it.
+                    b.setProperty("cornerMenu", True)
+                    b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+                    b.setText("▾")
+                    a.changed.connect(lambda b=b: b.setText("▾"))
+                h.addWidget(b)
         self.setCornerWidget(w, corner)
 
 

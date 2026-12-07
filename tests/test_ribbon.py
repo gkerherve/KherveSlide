@@ -180,9 +180,10 @@ def test_title_bar_and_icon_only_corner(monkeypatch):
     corner = w._ribbon.cornerWidget(Qt.TopRightCorner)
     assert corner is not None and corner.objectName() == "RibbonCorner"
     buttons = corner.findChildren(QToolButton)
-    # Visual / Code / Console, compile, auto, help: icons, no labels.
+    # Visual / Code / Console, compile, auto, settings: icons, no labels;
+    # kTeX's "? ▾" shows only its small caret beside the icon.
     assert buttons and all(b.toolButtonStyle() == Qt.ToolButtonIconOnly
-                           for b in buttons)
+                           or b.text() == "▾" for b in buttons)
     acts = [b.defaultAction() for b in buttons]
     for a in (w.act_page_visual, w.act_page_code, w.act_page_console,
               w.act_force):
