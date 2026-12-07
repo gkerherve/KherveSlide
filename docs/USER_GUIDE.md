@@ -245,6 +245,10 @@ The **Draw** tab holds:
   **Bring Forward**, **Send Backward** and the Arrange menu (front, back,
   align, distribute).
 
+**Groups**: select several objects (Shift+click or drag a box round
+them) and press **Group**. A selected group shows one frame round all
+its objects; click any member to select the whole group and move it.
+
 **Shapes hold text**, as in PowerPoint: double-click a shape (or Draw ▸
 **Edit Shape Text**) and type. The text is centred in the shape and
 moves with it.
@@ -264,16 +268,50 @@ Other tools:
 ## Pictures, video and drawings
 
 - **Picture**: Insert ▸ Picture, or drag an image file onto the slide.
-- **Edit picture** (double-click a picture, or Picture Format ▸ Adjust):
-  crop by dragging the frame, rotate, and PowerPoint's effects —
-  corrections, colour, artistic effects, transparency and fade, soft
-  edges, glow, reflection — with a live result. A transparent picture
-  is shown on white. **Reset all effects** starts again.
+- **The Picture Format tab** appears when a picture is selected, as
+  kTeX's Picture tab:
+  - **Adjust**: **Corrections** (brightness, contrast, sharpen / soften),
+    **Color** (saturation, temperature, grayscale, sepia, washout, black
+    and white, duotone), **Artistic Effects**, **Transparency** (even, or
+    fading from one side), **Change Picture** (another file, same place
+    and look) and **Reset Picture** (back to the picture as inserted).
+  - **Picture Styles**: **Picture Border** (weight, colour, dashes),
+    **Picture Effects** (shadow, glow, soft edges, reflection) and
+    **Picture Shape** (rectangle, rounded rectangle, oval).
+  - **Arrange**: Bring Forward, Send Backward, Arrange, and **Rotate**
+    (90° right or left, **Flip Vertical**, **Flip Horizontal**).
+  - **Size**: **Crop** / Remove Crop, **Size** (a share of the slide
+    width, fill the slide, lock the aspect ratio, or exact values in
+    Size…) and **Edit Picture**.
+- **Edit Picture** (double-click a picture): crop by dragging the frame,
+  turn by any angle, and every effect with sliders and a live result. A
+  transparent picture is shown on white. **Reset all effects** starts
+  again. Your original file is never changed: effects are baked into a
+  copy.
 - **Video**: Insert ▸ Video — shown with a poster image; in the PDF it
   is a click-to-play link.
 - **Drawing**: Insert ▸ Drawing opens the drawing editor (shapes,
   arrows, dimensions, electrical, optics, maths and labware symbols). It
   is placed as a sharp vector picture; double-click to edit it again.
+
+## Boxes
+
+**Insert ▸ Boxes ▸ Box** adds kTeX's coloured boxes with a title bar:
+**Note** (blue), **Tip** (green), **Information** (teal), **Important**
+(purple), **Warning** (orange), **Danger** (red), **Key points**
+(slate), or **Custom name and colour…**. Type into a box like any text
+box.
+
+Selecting a box shows the **Box** tab (beside Shape Format):
+
+- **Type**: switch to another kind; the text stays.
+- **Style**: **Name & Colour…**, **Title…** (the words in the title
+  bar), **Colour…** (frame, title bar and tint).
+- **Arrange**: Bring Forward, Send Backward.
+- **Box**: **Remove box** keeps the text as an ordinary text box;
+  **Delete box** deletes both.
+
+In the PDF a box is a `tcolorbox`.
 
 ## Equations and chemistry
 
@@ -446,6 +484,12 @@ Present the compiled PDF from the **Slide Show** tab:
 | **Play from Current Slide** | Full screen from the slide you are on. | `Shift+F5` |
 | **Presenter View** | The slides on the other screen; on yours, the current and next slide, a timer and the clock. | `Alt+F5` |
 | **In a Window** | A resizable window with a player bar — handy in a video call. `F` toggles full screen. | |
+
+**Speaker notes**: type what you want to say in the **Notes** pane
+under the slide ("Click to add notes"). Drag the line above it to make
+it taller; View ▸ **Notes** or the **Notes** button in the status bar
+shows or hides it. The Presenter View shows the current slide's notes;
+the audience never sees them. In the LaTeX they are beamer's `\note`.
 
 **Monitor** chooses the screen the slides go on; a mode shows the
 current slide on one screen and the next on the other.

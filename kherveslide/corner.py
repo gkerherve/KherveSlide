@@ -127,7 +127,7 @@ def show_coffee(parent=None) -> None:
 
 
 # ------------------------------------------------------------ Search tools
-def ribbon_tools(ribbon) -> list[dict]:
+def ribbon_tools(ribbon, contextual_too: bool = False) -> list[dict]:
     """Every button of the ribbon's tabs, as kTeX's tool search lists them:
     {label, where ("Tab ▸ Group"), icon, tab, button, action}. Items of a
     button's drop-down come too ("Tab ▸ Group ▸ Button")."""
@@ -136,7 +136,7 @@ def ribbon_tools(ribbon) -> list[dict]:
     contextual = {id(t) for _k, t in getattr(ribbon, "_contextual", [])}
     for i in range(first, ribbon.count()):
         page = ribbon.widget(i)
-        if page is None or id(page) in contextual:
+        if page is None or (id(page) in contextual and not contextual_too):
             continue
         tab = ribbon.tabText(i).replace("&", "")
         for cap in page.findChildren(QLabel, "RibbonCaption"):

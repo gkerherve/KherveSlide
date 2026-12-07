@@ -3074,3 +3074,140 @@ TIPS["Notes|View ▸ Show"] = {
             "button in the status bar does the same.",
     "latex": "Each slide's notes become beamer's \\note{…} after the "
              "slide; they are not printed on the slides."}
+
+# The Picture Format tab (as kTeX's Picture tab) and the Box tab.
+_PF = "Picture Format ▸ "
+_BAKED = ("The picture is redrawn into a copy with the effect and that copy "
+          "is placed with \\includegraphics; your original file is never "
+          "changed.")
+for _k, _title, _what, _latex in (
+    ("Corrections|" + _PF + "Adjust", "Corrections",
+     "Makes the selected picture brighter or darker, raises or lowers its "
+     "contrast, and sharpens or softens it, in steps of 20 %. Picture "
+     "Corrections Options… opens the Edit Picture window with sliders for "
+     "finer control; Reset Corrections takes them all back.", _BAKED),
+    ("Color|" + _PF + "Adjust", "Color",
+     "Changes the picture's colours: saturation from grey (0 %) to vivid "
+     "(200 %), a cooler or warmer temperature, or a recolour — grayscale, "
+     "sepia, washout (pale, for a picture behind text), black and white, "
+     "or duotone in a colour you pick. No Recolor goes back to the "
+     "picture's own colours.", _BAKED),
+    ("Artistic Effects|" + _PF + "Adjust", "Artistic Effects",
+     "Turns the picture into a blur, pencil sketch, line drawing, mosaic, "
+     "poster, emboss, glowing edges or watercolour. Choose None to remove "
+     "the effect; its strength is set in Edit Picture.", _BAKED),
+    ("Transparency|" + _PF + "Adjust", "Transparency",
+     "Lets the slide show through the picture: evenly, from 0 % (solid) to "
+     "95 % (nearly invisible), or fading out from one side or towards the "
+     "edges — handy for a picture behind a title.",
+     "Even transparency is a TikZ node with opacity= round the picture; a "
+     "fade is baked into a copy of the picture."),
+    ("Change Picture|" + _PF + "Adjust", "Change Picture",
+     "Shows another picture file in this box. The box keeps its place, "
+     "size, crop, border and effects, so you can swap a photo without "
+     "redoing the layout.",
+     "Only the file name in \\includegraphics changes."),
+    ("Reset Picture|" + _PF + "Adjust", "Reset Picture",
+     "Takes back everything done to the picture — crop, turn, flip, "
+     "transparency, border, shadow and every correction and effect — and "
+     "shows it as it was inserted. Its place and size stay. Ctrl+Z undoes "
+     "the reset.", "Back to a plain \\includegraphics of the file."),
+    ("Picture Border|" + _PF + "Picture Styles", "Picture Border",
+     "Draws a line round the picture: no outline, a thin, medium, thick or "
+     "very thick line, in black, grey, white, blue, green, red or orange, "
+     "solid, dashed or dotted. Picking a weight with no colour yet gives a "
+     "black line.",
+     "A TikZ node with draw= and line width= round the picture."),
+    ("Picture Effects|" + _PF + "Picture Styles", "Picture Effects",
+     "Adds a drop shadow, a coloured glow (gold, blue or green, small or "
+     "large), soft edges that fade the border, or a reflection under the "
+     "picture. Picture Effects Options… opens Edit Picture for exact "
+     "sizes.",
+     "The shadow is TikZ's drop shadow; glow, soft edges and reflection "
+     "are baked into a copy of the picture."),
+    ("Picture Shape|" + _PF + "Picture Styles", "Picture Shape",
+     "Shows the picture in a rectangle, a rounded rectangle or an oval — "
+     "an oval suits a portrait. The parts outside the shape become "
+     "transparent.", _BAKED),
+    ("Bring Forward|" + _PF + "Arrange", "Bring Forward",
+     "Moves the picture one step up the stack, in front of the object "
+     "just above it. Objects later in the slide are drawn on top.",
+     "The picture's textblock moves later in the frame."),
+    ("Send Backward|" + _PF + "Arrange", "Send Backward",
+     "Moves the picture one step down the stack, behind the object just "
+     "below it — for example behind a text box.",
+     "The picture's textblock moves earlier in the frame."),
+    ("Arrange|" + _PF + "Arrange", "Arrange",
+     "Bring to Front, Send to Back, align the picture to the slide or to "
+     "other selected objects, and distribute several objects evenly.",
+     "Only the order and coordinates of the textblocks change."),
+    ("Rotate|" + _PF + "Arrange", "Rotate",
+     "Turns the picture 90° right or left, or flips it vertically or "
+     "horizontally (a mirror image). More Rotation Options… opens Edit "
+     "Picture to turn it by any angle.",
+     "\\rotatebox[origin=c]{…} for the turn, \\reflectbox for a "
+     "horizontal flip and \\scalebox{1}[-1] for a vertical one."),
+    ("Crop|" + _PF + "Size", "Crop",
+     "Cuts off the edges of the picture: click to open Edit Picture and "
+     "drag the crop handles on each side, then OK. The arrow also offers "
+     "Remove Crop, which shows the whole picture again.",
+     "\\adjincludegraphics[trim=… ,clip] with each side a share of the "
+     "picture's width or height."),
+    ("Crop…|" + _PF + "Size ▸ Crop", "Crop…",
+     "Opens Edit Picture to cut the edges off with the mouse.",
+     "trim=… ,clip on the picture."),
+    ("Remove Crop|" + _PF + "Size ▸ Crop", "Remove Crop",
+     "Shows the whole picture again, with nothing cut off. The box keeps "
+     "its place.", "The trim= options go away."),
+    ("Size|" + _PF + "Size", "Size",
+     "Sets the picture's width to a quarter, a third, half, three quarters "
+     "or all of the slide width (keeping its shape, centred where it was), "
+     "makes it fill the whole slide, or locks / unlocks its aspect ratio. "
+     "Size… types an exact width, height, angle and flip.",
+     "width= and height= as shares of \\paperwidth and \\paperheight, "
+     "with keepaspectratio when the aspect is locked."),
+    ("Edit Picture|" + _PF + "Size", "Edit Picture",
+     "Opens the Edit Picture window: crop with the mouse, turn, set every "
+     "correction, colour, effect and transparency with sliders, replace or "
+     "paste the image, make its background transparent, or draw on it.",
+     _BAKED),
+):
+    TIPS[_k] = {"title": _title, "what": _what, "latex": _latex}
+
+for _name, _col in (("Note", "blue"), ("Tip", "green"),
+                    ("Information", "teal"), ("Important", "purple"),
+                    ("Warning", "orange"), ("Danger", "red"),
+                    ("Key points", "slate"), ("Box", "grey-blue")):
+    TIPS[f"{_name}|Box ▸ Type"] = {
+        "title": _name,
+        "what": f"Makes the selected box a {_name} box: {_col}, titled "
+                f"\"{_name}\". Its text stays; a title or colour of your own "
+                "is replaced by the type's.",
+        "latex": _BOX_LATEX}
+for _k, _title, _what in (
+    ("Name & Colour|Box ▸ Style", "Name & Colour",
+     "Changes the box's name (the words in its title bar) and its colour "
+     "in one window. The colour paints the frame and title bar, and a 7 % "
+     "tint of it fills the box."),
+    ("Title|Box ▸ Style", "Title",
+     "Types the words shown in the box's title bar, such as \"Remember\" "
+     "instead of \"Note\". Leave it empty to show the type's name."),
+    ("Colour|Box ▸ Style", "Colour",
+     "Picks any colour for this box: frame, title bar and the light tint "
+     "inside all follow it."),
+    ("Bring Forward|Box ▸ Arrange", "Bring Forward",
+     "Moves the box one step up the stack, in front of the object just "
+     "above it."),
+    ("Send Backward|Box ▸ Arrange", "Send Backward",
+     "Moves the box one step down the stack, behind the object just below "
+     "it."),
+    ("Remove box|Box ▸ Box", "Remove box",
+     "Takes the coloured box away and keeps its text as an ordinary text "
+     "box, in the same place."),
+    ("Delete box|Box ▸ Box", "Delete box",
+     "Deletes the box and its text. Ctrl+Z brings it back."),
+):
+    TIPS[_k] = {"title": _title, "what": _what, "latex": _BOX_LATEX
+                if "box" not in _k.split("|")[0].lower() else
+                ("The tcolorbox goes; the text stays." if _k.startswith(
+                    "Remove") else "The box's lines leave the frame.")}

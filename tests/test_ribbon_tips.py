@@ -12,6 +12,11 @@ def test_every_ribbon_button_has_long_help():
     missing = [ribbon_tips.key_of(t) for t in tools
                if ribbon_tips.key_of(t) not in ribbon_tips.TIPS]
     assert not missing, missing[:10]
+    ctx = [ribbon_tips.key_of(t) for t in ribbon_tools(rb, True)
+           if t["where"].startswith(("Picture Format", "Box "))]
+    assert len(ctx) > 25
+    missing = [k for k in ctx if k not in ribbon_tips.TIPS]
+    assert not missing, missing[:10]
     paste = next(t for t in tools if t["label"] == "Paste")
     tip = paste["button"].defaultAction().toolTip()
     assert "<b" in tip and "Paste" in tip and len(tip) > 150

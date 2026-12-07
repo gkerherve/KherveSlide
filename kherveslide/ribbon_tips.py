@@ -38,7 +38,7 @@ def apply(ribbon) -> int:
     how many got one."""
     from .corner import ribbon_tools
     n = 0
-    for t in ribbon_tools(ribbon):
+    for t in ribbon_tools(ribbon, contextual_too=True):
         tip = TIPS.get(key_of(t))
         if not tip:
             continue
