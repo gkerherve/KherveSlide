@@ -3291,3 +3291,9 @@ TIPS["Custom Slide Size…|Design ▸ Customise ▸ Slide Size"] = {
             "round the slide's content.",
     "latex": "A custom size sets beamer's paper size with geometry "
              "(papersize={w,h})."}
+TIPS["Hide Background Graphics|Design ▸ Customise"] = {
+    "title": "Hide Background Graphics",
+    "what": "Leaves the slide master's objects (logos, bars, bands, lines) "
+            "off this slide only — for a title or section slide with its own "
+            "design. Untick to bring them back. Ctrl+Z undoes it.",
+    "latex": "The master's textpos blocks are not written into this frame."}

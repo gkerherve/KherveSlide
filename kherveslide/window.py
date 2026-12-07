@@ -1853,7 +1853,8 @@ class SlideWindow(QMainWindow):
             A(icons.format_background, "Format Background", self._pick_slide_bg)],
             rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
                   [A(icons.frame_title, "Frame Title", self._set_frame_title)],
-                  [self.act_deco], [self.act_nav]],
+                  [self.act_deco], [self.act_nav],
+                  [self._hide_master_action()]],
             text=True)
 
         # ---- Slide Show ----
@@ -2836,6 +2837,7 @@ class SlideWindow(QMainWindow):
     def _reload_scene(self):
         self._cancel_edit()
         self._load_notes()
+        self._sync_hide_master()
         self._loading = True
         self._items = []
         pw, ph, self._font_scale = page_size_px(
@@ -6543,6 +6545,30 @@ class SlideWindow(QMainWindow):
                    "54": "Square-ish (5:4)", "141": "A4 paper (1.41:1)"}
     _SIZE_SHAPES = {"169": (16, 9), "43": (4, 3), "1610": (16, 10),
                     "32": (3, 2), "54": (5, 4), "141": (1.414, 1)}
+
+    def _hide_master_action(self):
+        """Design ▸ Hide Background Graphics: this slide leaves the slide
+        master's objects off (PowerPoint's own check box)."""
+        a = QAction(icons.view_master(), "Hide Background Graphics", self)
+        a.setCheckable(True)
+        a.setToolTip("Leave the slide master's logos, bars and lines off "
+                     "this slide")
+        a.toggled.connect(self._set_hide_master)
+        self.act_hide_master = a
+        return a
+
+    def _sync_hide_master(self):
+        a = getattr(self, "act_hide_master", None)
+        if a is not None and not self._master_mode:
+            a.blockSignals(True)
+            a.setChecked(bool(getattr(self.slide, "hide_master", False)))
+            a.blockSignals(False)
+
+    def _set_hide_master(self, on: bool):
+        if self._master_mode or bool(self.slide.hide_master) == on:
+            return
+        self.slide.hide_master = on
+        self._touch_current()
 
     def _slide_size_action(self):
         from .ribbon import menu_action

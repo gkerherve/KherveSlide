@@ -1331,7 +1331,9 @@ def serialize_deck(deck: Deck) -> str:
         lines.append(_serialize_slide(slide, deck.plain_frames, g, counter,
                                       getattr(deck, "page_number", "none"),
                                       deck.nav_symbols, i,
-                                      master=getattr(deck, "master", None),
+                                      master=(None if getattr(
+                                          slide, "hide_master", False)
+                                          else getattr(deck, "master", None)),
                                       footer=foot))
     lines += ["", "\\end{document}"]
     return "\n".join(lines) + "\n"

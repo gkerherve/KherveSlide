@@ -361,6 +361,9 @@ class Slide:
     # PowerPoint's speaker notes (the Notes pane under the slide): shown in
     # the presenter view, written as beamer's \note (not printed).
     notes: str = ""
+    # PowerPoint's "Hide Background Graphics": the master's objects are
+    # left off this slide (a title or section slide with its own design).
+    hide_master: bool = False
 
 
 # The slide themes: PowerPoint's own look, light or dark — nothing else.
@@ -755,6 +758,7 @@ def _build_slide(d: dict) -> Slide:
         layout=str(d.get("layout", "")),
         section=str(d.get("section", "")),
         notes=str(d.get("notes", "")),
+        hide_master=bool(d.get("hide_master", False)),
         comments=[SlideComment(text=str(c.get("text", "")),
                                author=str(c.get("author", "")),
                                date=str(c.get("date", "")))

@@ -1248,10 +1248,74 @@ def example_names() -> list[str]:
     return [name for name, _d, _f in EXAMPLES]
 
 
+def _obj_key(o) -> str:
+    import dataclasses
+    import json
+    d = dataclasses.asdict(o)
+    d.pop("id", None)
+    return json.dumps(d, sort_keys=True)
+
+
+def _big(o) -> bool:
+    return getattr(o, "w", 0) * getattr(o, "h", 0) > 0.5
+
+
+def with_master(deck: Deck) -> Deck:
+    """Give an example presentation a real slide master, as a PowerPoint
+    template has: the bars, bands and rules repeated on most slides move to
+    ``deck.master`` (drawn once, behind every slide); a slide without them
+    (the title, a section break) gets Hide Background Graphics. A
+    presentation with no repeated furniture gets a thin accent bar in its
+    main colour as its master."""
+    from collections import Counter
+    n = len(deck.slides)
+    count = Counter()
+    for s in deck.slides:
+        count.update({_obj_key(o) for o in s.objects})
+    common = {k for k, v in count.items() if v >= max(3, n // 2)}
+    if common:
+        master, seen = [], set()
+        for s in deck.slides:
+            for o in s.objects:
+                k = _obj_key(o)
+                if k in common and k not in seen:
+                    seen.add(k)
+                    master.append(o)
+        for s in deck.slides:
+            keys = [_obj_key(o) for o in s.objects]
+            has_all = common <= set(keys)
+            # The master paints under everything: lift only when no big
+            # shape of the slide's own lies beneath the repeated objects.
+            last = max((i for i, k in enumerate(keys) if k in common),
+                       default=-1)
+            covered = any(_big(o) and keys[i] not in common
+                          for i, o in enumerate(s.objects) if i < last)
+            if has_all and not covered:
+                s.objects = [o for o in s.objects
+                             if _obj_key(o) not in common]
+            else:
+                s.hide_master = True
+        if all(s.hide_master for s in deck.slides):
+            for s in deck.slides:
+                s.hide_master = False
+            return deck
+        deck.master.objects = master
+        return deck
+    fills = Counter(o.fill for s in deck.slides for o in s.objects
+                    if isinstance(o, SlideShape) and o.fill
+                    and o.fill.upper() not in ("#FFFFFF", "#000000"))
+    colour = fills.most_common(1)[0][0] if fills else "#2F5597"
+    deck.master.objects = [SlideShape(shape="rect", x=0.0, y=0.0, w=1.0,
+                                      h=0.012, fill=colour, border_color="")]
+    if deck.slides:
+        deck.slides[0].hide_master = True
+    return deck
+
+
 def build_example(name: str, assets: Path) -> Deck:
     for n, _desc, factory in EXAMPLES:
         if n == name:
-            return factory(Path(assets))
+            return with_master(factory(Path(assets)))
     raise KeyError(name)
 
 
