@@ -335,10 +335,16 @@ def test_page_number_round_trip():
     assert deck_from_json(deck_to_json(deck)) == deck
 
 
-def test_nav_symbols_shown_by_default():
+def test_nav_symbols_off_by_default_and_on_when_asked():
+    # PowerPoint has no navigation icons: off unless the user turns them on.
+    assert Deck().nav_symbols is False
+    assert "\\insertslidenavigationsymbol" not in serialize_deck(
+        _sample_deck())
     # _sample_deck uses plain frames, where beamer drops the native symbols
     # with the footline — so we overlay them per frame and clear beamer's own.
-    tex = serialize_deck(_sample_deck())
+    deck = _sample_deck()
+    deck.nav_symbols = True
+    tex = serialize_deck(deck)
     assert "\\insertslidenavigationsymbol" in tex
     assert "\\setbeamertemplate{navigation symbols}{}" in tex
 

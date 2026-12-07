@@ -432,11 +432,10 @@ class Deck:
     # Object coordinates are 0..1 within the page minus this gap, so every
     # box keeps the same breathing room from the slide edge.
     gap: float = 0.0
-    # beamer's prev/next navigation symbols, shown on the PDF itself. On by
-    # default — that's the native way to page through the slides. (They make
-    # xdvipdfmx emit a harmless out-of-page annotation warning, filtered from
-    # the console.) Turn off from Presentation ▸ Navigation symbols.
-    nav_symbols: bool = True
+    # beamer's prev/next navigation symbols (the small grey icons at the
+    # bottom-right of each page). Off by default, as PowerPoint has none;
+    # Design > Navigation Symbols turns them on.
+    nav_symbols: bool = False
     # Slide/page number shown at the bottom-right of every slide:
     # "none" | "number" (just the slide number) | "of_total" (n / N).
     page_number: str = "none"
@@ -722,7 +721,7 @@ def _build_deck(d: dict) -> Deck:
         page_w_cm=float(d.get("page_w_cm", 0.0)),
         page_h_cm=float(d.get("page_h_cm", 0.0)),
         gap=float(d.get("gap", 0.0)),
-        nav_symbols=bool(d.get("nav_symbols", True)),
+        nav_symbols=bool(d.get("nav_symbols", False)),
         page_number=str(d.get("page_number", "none")),
         header=str(d.get("header", "")),
         foot_left=str(d.get("foot_left", "")),

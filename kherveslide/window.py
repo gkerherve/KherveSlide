@@ -1047,7 +1047,11 @@ class SlideWindow(QMainWindow):
         m_pres = m_edit.addMenu("&Presentation")
         m_pres.addAction("Title…", self._set_deck_title)
         m_pres.addAction("Author…", self._set_deck_author)
-        self.act_nav = m_pres.addAction("Navigation symbols (prev / next)")
+        self.act_nav = m_pres.addAction("Navigation Symbols")
+        self.act_nav.setToolTip(
+            "Show beamer's small grey navigation icons (previous / next "
+            "slide, section, search) at the bottom-right of every page of "
+            "the PDF. PowerPoint has none, so they are off by default.")
         self.act_nav.setCheckable(True)
         self.act_nav.setChecked(self.deck.nav_symbols)
         self.act_nav.toggled.connect(self._set_nav_symbols)
@@ -1828,7 +1832,7 @@ class SlideWindow(QMainWindow):
             A(icons.format_background, "Format Background", self._pick_slide_bg)],
             rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
                   [A(icons.frame_title, "Frame Title", self._set_frame_title)],
-                  [self.act_deco]],
+                  [self.act_deco], [self.act_nav]],
             text=True)
 
         # ---- Slide Show ----
