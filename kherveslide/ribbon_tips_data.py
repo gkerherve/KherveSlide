@@ -3037,3 +3037,30 @@ TIPS: dict = {'Navigation Symbols|Design ▸ Customise': {'latex': 'On: beamer\'
                           'title': 'Zoom Out',
                           'what': 'Shrinks the slide view by a quarter. Fit '
                                   'to Window brings it back to full size.'}}
+
+# kTeX's Box (Insert ▸ Boxes ▸ Box).
+_BOX_LATEX = ("A titled tcolorbox: \\begin{tcolorbox}[title={…}, "
+              "colframe=…, colback=…!7!white] … \\end{tcolorbox}.")
+TIPS["Box|Insert ▸ Boxes"] = {
+    "title": "Box",
+    "what": "Adds a coloured box with a title bar, as kTeX's Box: click for "
+            "a Note box, or open the arrow for Tip, Information, Important, "
+            "Warning, Danger, Key points or a box with your own name and "
+            "colour. Type into it like any text box. Selecting it shows the "
+            "Box tab, where you change its type, title and colour, or "
+            "remove the box and keep its text.",
+    "latex": _BOX_LATEX}
+for _name, _what in (
+        ("Note", "a blue Note box"), ("Tip", "a green Tip box"),
+        ("Information", "a teal Information box"),
+        ("Important", "a purple Important box"),
+        ("Warning", "an orange Warning box"),
+        ("Danger", "a red Danger box"),
+        ("Key points", "a slate Key points box, for a summary"),
+        ("Custom name and colour…",
+         "a box with the name and colour you choose")):
+    TIPS[f"{_name}|Insert ▸ Boxes ▸ Box"] = {
+        "title": _name.rstrip("…"),
+        "what": f"Adds {_what} to the slide, ready to type in. Change its "
+                "title or colour later from the Box tab.",
+        "latex": _BOX_LATEX}

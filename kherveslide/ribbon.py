@@ -293,10 +293,13 @@ class Ribbon(QTabWidget):
         self._contextual.append((kind, tab))
         return tab
 
-    def show_context(self, kind: str | None) -> None:
+    def show_context(self, kind) -> None:
+        """Show the contextual tabs of *kind* (one name or several)."""
+        kinds = set(kind) if isinstance(kind, (tuple, list, set)) \
+            else {kind}
         for k, tab in getattr(self, "_contextual", []):
             idx = self.indexOf(tab)
-            visible = k == kind
+            visible = k in kinds
             if self.isTabVisible(idx) != visible:
                 if not visible and self.currentIndex() == idx:
                     self.setCurrentIndex(self.first_tab())

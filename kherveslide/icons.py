@@ -4298,3 +4298,21 @@ def pic_size() -> QIcon:
     for x, y in ((3, 3), (3, 21), (21, 3)):
         c.dot(x, y, 1.3, _blue())
     return c.done()
+
+
+def callout_box(color: str = "#1F6FB5") -> QIcon:
+    """kTeX's Box: a rounded frame with a coloured title bar."""
+    c = _W(); col = QColor(color)
+    c.rect(2.5, 4, 19, 16, color=col, fill=_paper(), r=2, lw=1.4)
+    c.fillrect(3.2, 4.7, 17.6, 4.3, col)
+    for y in (12.5, 16):
+        c.line(6, y, 18, y, QColor("#999999"), 1)
+    return c.done()
+
+
+def box_remove() -> QIcon:
+    c = _W(); col = QColor("#1F6FB5")
+    c.rect(2.5, 4, 19, 16, color=col, r=2, lw=1.2)
+    for y in (10, 13.5, 17):
+        c.line(6, y, 18, y, _ink(), 1.3)
+    return c.done()

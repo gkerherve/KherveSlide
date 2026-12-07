@@ -1298,6 +1298,10 @@ class TextBoxItem(BoxItem):
         """Draw the block's coloured title bar + tinted body; return the
         y where the body text should start."""
         obj = self.obj
+        from .model import callout_kind, callout_color, callout_title
+        if callout_kind(obj):
+            return self._paint_callout(painter, QColor(callout_color(obj)),
+                                       callout_title(obj))
         c = self._BLOCK_COLORS.get(obj.block, self._BLOCK_COLORS["block"])
         # Theorem-like environments always show a label (e.g. "Theorem"),
         # with the optional title in parentheses.
@@ -1320,6 +1324,33 @@ class TextBoxItem(BoxItem):
                          int(Qt.AlignVCenter | Qt.AlignLeft), title)
         painter.restore()
         return hdr.bottom()
+
+    def _paint_callout(self, painter, c: QColor, title: str) -> float:
+        """kTeX's Box: a rounded frame in its colour, a coloured title bar
+        and a 7 % tint inside (the tcolorbox the serializer writes)."""
+        bh = self._block_header_h()
+        r = self._rect
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        tint = QColor(c); tint.setAlpha(255)
+        body = QColor(int(255 - 0.07 * (255 - c.red())),
+                      int(255 - 0.07 * (255 - c.green())),
+                      int(255 - 0.07 * (255 - c.blue())))
+        path = QPainterPath(); path.addRoundedRect(r, 3, 3)
+        painter.fillPath(path, body)
+        painter.save()
+        painter.setClipPath(path)
+        painter.fillRect(QRectF(r.x(), r.y(), r.width(), bh), c)
+        painter.restore()
+        painter.setPen(QPen(c, 1.2)); painter.setBrush(Qt.NoBrush)
+        painter.drawPath(path)
+        painter.setPen(QColor("#ffffff"))
+        f = canvas_font(max(8, int(bh * 0.6)))
+        f.setBold(True); painter.setFont(f)
+        painter.drawText(QRectF(r.x() + 6, r.y(), r.width() - 12, bh),
+                         int(Qt.AlignVCenter | Qt.AlignLeft), title)
+        painter.restore()
+        return r.y() + bh
 
     def _underline_misspelled(self, doc):
         from . import spellcheck

@@ -197,15 +197,15 @@ class KtexRibbon:
                           text=bool(g.get("text", True)))
         return tab
 
-    def insert_groups(self, tab, own_illustrations=()):
+    def insert_groups(self, tab, own_illustrations=(), own_boxes=()):
         """kTeX's element groups on kSlide's Insert tab: its Tables &
         Boxes elements, Illustrations (kSlide's Shapes and Flowchart
         first) and Elements."""
         large, rows = self.group(self._spec("Insert", "Tables & Boxes"),
                                  _INSERT_OWN)
         if large or rows:
-            tab.add_group("Boxes", large=large + [r[0] for r in rows
-                                                  if len(r) == 1],
+            tab.add_group("Boxes", large=list(own_boxes) + large
+                          + [r[0] for r in rows if len(r) == 1],
                           rows=[r for r in rows if len(r) > 1], text=True)
         large, rows = self.group(self._spec("Insert", "Illustrations"),
                                  _INSERT_OWN)

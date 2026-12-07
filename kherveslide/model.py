@@ -72,6 +72,9 @@ class SlideText:
     # Optional beamer block wrapper: "" | block | alertblock | exampleblock.
     block: str = ""
     block_title: str = ""
+    # A kTeX Box ("box:note", "box:tip"…, see CALLOUT_KINDS): its own colour
+    # (#RRGGBB, "" = the kind's colour).
+    block_color: str = ""
     # Grouping tag: objects sharing a non-zero id select / move together.
     group: int = 0
     type: str = "SlideText"
@@ -128,6 +131,42 @@ class SlidePicture:
     locked: bool = False        # see SlideText.locked
     group: int = 0
     type: str = "SlidePicture"
+
+
+# kTeX's coloured Boxes (Insert ▸ Box), with kTeX's names and colours. A
+# text box is one when its ``block`` is "box:<kind>".
+CALLOUT_KINDS: dict[str, tuple[str, str]] = {
+    "note": ("Note", "#1F6FB5"),
+    "tip": ("Tip", "#2E7D32"),
+    "info": ("Information", "#00838F"),
+    "important": ("Important", "#6A1B9A"),
+    "warning": ("Warning", "#E65100"),
+    "danger": ("Danger", "#C62828"),
+    "summary": ("Key points", "#37474F"),
+    "custom": ("Box", "#455A64"),
+}
+
+
+def callout_kind(obj) -> str:
+    """The Box kind of a text box ("" when it is not a Box)."""
+    b = getattr(obj, "block", "") or ""
+    k = b[4:] if b.startswith("box:") else ""
+    return k if k in CALLOUT_KINDS else ""
+
+
+def callout_color(obj) -> str:
+    """The Box's colour, #RRGGBB."""
+    c = getattr(obj, "block_color", "") or ""
+    if len(c.lstrip("#")) == 6:
+        return "#" + c.lstrip("#").upper()
+    return CALLOUT_KINDS.get(callout_kind(obj), CALLOUT_KINDS["custom"])[1]
+
+
+def callout_title(obj) -> str:
+    """The Box's title: its own, else the kind's name."""
+    k = callout_kind(obj)
+    return getattr(obj, "block_title", "") or CALLOUT_KINDS.get(
+        k, CALLOUT_KINDS["custom"])[0]
 
 
 def _default_rows() -> list[list[str]]:
@@ -540,6 +579,7 @@ def _build_object(d: dict) -> SlideObject:
             locked=bool(d.get("locked", True)),
             block=str(d.get("block", "")),
             block_title=str(d.get("block_title", "")),
+            block_color=str(d.get("block_color", "")),
             group=int(d.get("group", 0)),
         )
     if t == "SlidePicture":

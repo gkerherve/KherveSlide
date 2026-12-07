@@ -31,7 +31,8 @@ from . import shapes as _shapes
 from .model import (
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
     SlideVideo, blend_over_white, line_path, TABLE_HEADER_BG, TABLE_HEADER_FG,
-    TABLE_RULE, TABLE_CAPTION_FG, theme_colours,
+    TABLE_RULE, TABLE_CAPTION_FG, theme_colours, callout_kind, callout_color,
+    callout_title,
 )
 
 
@@ -161,7 +162,16 @@ def _text_inner(obj: SlideText) -> str:
         content = _text_layout(obj, content)
     block = getattr(obj, "block", "")
     title = getattr(obj, "block_title", "") or ""
-    if block in _BLOCK_ENVS:
+    if callout_kind(obj):
+        # kTeX's Box: a titled tcolorbox in the box's colour.
+        c = callout_color(obj).lstrip("#")
+        t = callout_title(obj)
+        content = (f"\\definecolor{{ksBox}}{{HTML}}{{{c}}}"
+                   "\\begin{tcolorbox}[enhanced,colback=ksBox!7!white,"
+                   "colframe=ksBox,coltitle=white,fonttitle=\\bfseries,"
+                   f"title={{{t}}},arc=2pt,boxrule=0.8pt,left=6pt,right=6pt]"
+                   f"{content}\\end{{tcolorbox}}")
+    elif block in _BLOCK_ENVS:
         content = f"\\begin{{{block}}}{{{title}}}{content}\\end{{{block}}}"
     elif block in _THEOREM_ENVS:
         arg = f"[{title}]" if title else ""
@@ -1207,6 +1217,8 @@ def serialize_deck(deck: Deck) -> str:
     if any(isinstance(o, SlideVideo) and not o.poster for o in _all_objs):
         # the ▶ glyph on the video placeholder
         lines.append("\\usepackage{amssymb}")
+    if any(callout_kind(o) for o in _all_objs):
+        lines.append("\\usepackage[skins]{tcolorbox}")     # kTeX's Boxes
     needs_tikz = any(isinstance(o, (SlideLine, SlideShape)) or _has_frame(o)
                      for o in _all_objs)
     needs_opacity = any(isinstance(o, SlidePicture) and o.opacity < 1.0

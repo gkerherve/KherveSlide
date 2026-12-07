@@ -3087,3 +3087,25 @@ def test_picture_flip_round_trips_and_reaches_latex():
     assert "\\reflectbox{" in tex and "\\scalebox{1}[-1]{" in tex
     assert "reflectbox" not in serialize(
         Deck(slides=[Slide(objects=[SlidePicture(path="a.png")])]))
+
+
+def test_ktex_box_round_trips_and_writes_a_tcolorbox():
+    from kherveslide.model import (Deck, Slide, SlideText, deck_to_json,
+                                   deck_from_json, callout_kind,
+                                   callout_color, callout_title)
+    from kherveslide.serializer import serialize_deck
+    box = SlideText(text="Mind the gap", block="box:warning")
+    assert callout_kind(box) == "warning"
+    assert callout_color(box) == "#E65100"
+    assert callout_title(box) == "Warning"
+    own = SlideText(text="x", block="box:custom", block_title="Recipe",
+                    block_color="#123abc")
+    d = Deck(slides=[Slide(objects=[box, own])])
+    back = deck_from_json(deck_to_json(d)).slides[0].objects[1]
+    assert back.block_color == "#123abc" and callout_title(back) == "Recipe"
+    tex = serialize_deck(d)
+    assert "\\usepackage[skins]{tcolorbox}" in tex
+    assert "title={Warning}" in tex and "{HTML}{E65100}" in tex
+    assert "title={Recipe}" in tex and "{HTML}{123ABC}" in tex
+    assert "tcolorbox" not in serialize_deck(
+        Deck(slides=[Slide(objects=[SlideText(text="plain")])]))

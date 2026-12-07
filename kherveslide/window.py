@@ -54,6 +54,7 @@ from .compiler import compile_tex, tectonic_available
 from .drawing_dialog import DrawingDialog
 from .latex_view import LatexView, EDITOR_SCHEMES
 from .model import (
+    CALLOUT_KINDS, callout_kind, callout_color, callout_title,
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
     SlideVideo, SLIDE_THEMES, blend_over_white, deck_to_json, deck_from_json,
     slide_theme, theme_colours,
@@ -1771,7 +1772,8 @@ class SlideWindow(QMainWindow):
             self._ktex = None
         if self._ktex is not None:
             self._ktex.insert_groups(ins, own_illustrations=[
-                shapes_btn, self.act_flowchart])
+                shapes_btn, self.act_flowchart],
+                own_boxes=[self._box_insert_action()])
         else:
             ins.add_group("Illustrations", large=[shapes_btn,
                                                   self.act_flowchart])
@@ -1925,6 +1927,7 @@ class SlideWindow(QMainWindow):
             arrange_btn])
         pf = rb.add_contextual_tab("Picture Format", "picture")
         self._build_picture_tab(pf, A, arrange_btn)
+        self._build_box_tab(rb, A)
         # The selected kTeX element's own tab (Timeline, Chart Design…).
         self._element_tab = None
         if self._ktex is not None:
@@ -2253,13 +2256,18 @@ class SlideWindow(QMainWindow):
                 kind = "picture"
             elif isinstance(obj, SlideTable):
                 kind = "table"
+            elif isinstance(obj, SlideText) and callout_kind(obj):
+                kind = "callout"
             elif isinstance(obj, (SlideShape, SlideLine, SlideText)):
                 kind = "shape"
         was = getattr(self, "_context_kind", None)
-        self._ribbon.show_context(kind)
+        self._ribbon.show_context(("shape", "callout") if kind == "callout"
+                                  else kind)
         self._context_kind = kind
         if kind == "element" and was != "element":
             self._ribbon.setCurrentWidget(self._element_tab.tab)
+        if kind == "callout" and was != "callout":
+            self._ribbon.setCurrentWidget(self._box_tab)
 
     def _apply_tooltips(self) -> None:
         """Every toolbar icon gets a detailed tooltip — what it does, how
@@ -3684,6 +3692,151 @@ class SlideWindow(QMainWindow):
         item.prepareGeometryChange()  # glow/reflection change the bounds
         item.update()
         self._touch_current()
+
+    # ── kTeX's Box (Insert ▸ Box) and its Box tab ─────────────────────
+    def _box_insert_action(self):
+        m = QMenu(self)
+        for k, (name, col) in CALLOUT_KINDS.items():
+            text = ("Custom name and colour…" if k == "custom" else name)
+            m.addAction(icons.callout_box(col), text,
+                        lambda k=k: self._insert_box(k))
+        a = self._rb_act(icons.callout_box, "Box",
+                         lambda: self._insert_box("note"))
+        a.setProperty("ribbon_menu", m)
+        a.setToolTip("A coloured box with a title: Note, Tip, Information, "
+                     "Important, Warning, Danger, Key points or your own")
+        return a
+
+    def _insert_box(self, kind):
+        name, _col = CALLOUT_KINDS[kind]
+        title, colour = "", ""
+        if kind == "custom":
+            got = self._box_name_colour_dialog(name, CALLOUT_KINDS[kind][1])
+            if got is None:
+                return
+            title, colour = got
+        obj = SlideText(text="Type here", block=f"box:{kind}",
+                        block_title=title, block_color=colour,
+                        w=0.45, h=0.25)
+        self._place_stacked(obj)
+        self.slide.objects.append(obj)
+        self._reload_scene()
+        self._select_last()
+        self._touch_current()
+
+    def _box_name_colour_dialog(self, title, colour):
+        from PySide6.QtWidgets import (QDialog, QDialogButtonBox,
+                                       QFormLayout, QLineEdit, QPushButton,
+                                       QColorDialog)
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Box name and colour")
+        form = QFormLayout(dlg)
+        name = QLineEdit(title)
+        state = {"c": colour}
+        btn = QPushButton()
+
+        def paint():
+            btn.setText(state["c"])
+            btn.setStyleSheet(f"background:{state['c']}; color:white;")
+
+        def pick():
+            c = QColorDialog.getColor(QColor(state["c"]), dlg, "Box colour")
+            if c.isValid():
+                state["c"] = c.name().upper()
+                paint()
+        btn.clicked.connect(pick)
+        paint()
+        form.addRow("Name", name)
+        form.addRow("Colour", btn)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject)
+        form.addRow(bb)
+        if not dlg.exec():
+            return None
+        return name.text().strip(), state["c"]
+
+    def _sel_box(self):
+        item = self._selected_item()
+        if item is None or not callout_kind(item.obj):
+            return None
+        return item
+
+    def _box_set(self, **fields):
+        item = self._sel_box()
+        if item is None:
+            return
+        for k, v in fields.items():
+            setattr(item.obj, k, v)
+        item.update()
+        self._touch_current()
+
+    def _box_title(self):
+        item = self._sel_box()
+        if item is None:
+            return
+        from PySide6.QtWidgets import QInputDialog
+        text, ok = QInputDialog.getText(self, "Box title",
+                                        "The text in the box's title bar:",
+                                        text=callout_title(item.obj))
+        if ok:
+            self._box_set(block_title=text.strip())
+
+    def _box_style(self):
+        item = self._sel_box()
+        if item is None:
+            return
+        got = self._box_name_colour_dialog(callout_title(item.obj),
+                                           callout_color(item.obj))
+        if got is not None:
+            self._box_set(block_title=got[0], block_color=got[1])
+
+    def _box_colour(self):
+        item = self._sel_box()
+        if item is None:
+            return
+        from PySide6.QtWidgets import QColorDialog
+        c = QColorDialog.getColor(QColor(callout_color(item.obj)), self,
+                                  "Box colour")
+        if c.isValid():
+            self._box_set(block_color=c.name().upper())
+
+    def _box_kind(self, kind):
+        # A new kind takes the kind's own name and colour.
+        self._box_set(block=f"box:{kind}", block_title="", block_color="")
+
+    def _box_remove(self):
+        """Remove the box, keep its text."""
+        self._box_set(block="", block_title="", block_color="")
+
+    def _build_box_tab(self, rb, A):
+        bt = rb.add_contextual_tab("Box", "callout")
+        self._box_tab = bt
+        kinds = []
+        for k, (name, col) in CALLOUT_KINDS.items():
+            a = QAction(icons.callout_box(col), name, self)
+            a.setToolTip(f"Make this a {name} box")
+            a.triggered.connect(lambda _=False, k=k: self._box_kind(k))
+            kinds.append(a)
+        bt.add_group("Type", rows=[kinds[0:3], kinds[3:6], kinds[6:]],
+                     text=True)
+        style = A(icons.callout_box, "Name && Colour…", self._box_style)
+        style.setToolTip("Change the box's name and colour")
+        title = A(icons.picture_edit, "Title…", self._box_title)
+        title.setToolTip("The text in the box's title bar")
+        colour = A(icons.shape_fill, "Colour…", self._box_colour)
+        colour.setToolTip("Any colour for this box (frame, title bar and "
+                          "tint)")
+        bt.add_group("Style", large=[style], rows=[[title], [colour]],
+                     text=True)
+        bt.add_group("Arrange", large=[
+            A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
+            A(icons.to_back, "Send Backward", lambda: self._zorder("lower"))])
+        remove = A(icons.box_remove, "Remove box", self._box_remove)
+        remove.setToolTip("Remove the box, keep its text")
+        delete = A(icons.delete_box, "Delete box", self._delete_selected)
+        delete.setToolTip("Delete the box and its text (Ctrl+Z brings it "
+                          "back)")
+        bt.add_group("Box", rows=[[remove], [delete]], text=True)
 
     # ── Picture Format: kTeX's Picture tab, on a slide ────────────────
     def _build_picture_tab(self, pf, A, arrange_btn):
