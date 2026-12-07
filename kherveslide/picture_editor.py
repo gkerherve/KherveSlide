@@ -146,6 +146,9 @@ class _CropCanvas(QWidget):
         p.fillRect(self.rect(), QColor("#2b2b2b"))
         ir = self._img_rect()
         if self._pm is not None and not self._pm.isNull():
+            # White under the picture, as on the slide: a transparent
+            # chart must not show the dark surround through it.
+            p.fillRect(ir, QColor("#FFFFFF"))
             p.drawPixmap(ir, self._pm, QRectF(self._pm.rect()))
         else:
             p.setPen(QPen(QColor(180, 180, 180)))
