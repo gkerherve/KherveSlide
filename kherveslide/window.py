@@ -2034,6 +2034,8 @@ class SlideWindow(QMainWindow):
         # Search tools (the round button at the bar's right end) reads the
         # ribbon's buttons.
         tb.set_ribbon(rb)
+        from . import ribbon_tips
+        ribbon_tips.apply(rb)        # kTeX's long hover help
         bar = QToolBar("Ribbon", self)
         bar.setMovable(False)
         bar.setStyleSheet("QToolBar { border: none; padding: 0;"
