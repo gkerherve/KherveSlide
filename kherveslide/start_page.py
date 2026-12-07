@@ -47,6 +47,7 @@ class _CardList(QListWidget):
     """A single row of picture cards (thumbnail above its name)."""
 
     picked = Signal(str)
+    activated = Signal(str)      # double-click (or Enter): open it now
 
     def __init__(self, parent=None, wrap: bool = False):
         super().__init__(parent)
@@ -72,6 +73,8 @@ class _CardList(QListWidget):
             "QListWidget::item:selected { background: rgba(222,106,20,70);"
             " color: #222222; }")
         self.itemClicked.connect(lambda it: self.picked.emit(
+            it.data(Qt.UserRole)))
+        self.itemActivated.connect(lambda it: self.activated.emit(
             it.data(Qt.UserRole)))
 
     def add_card(self, key: str, label: str, pixmap: QPixmap | None,
@@ -408,6 +411,9 @@ class StartPage(QWidget):
 
         self.themes = _CardList(wrap=True)
         self.themes.picked.connect(self._theme_clicked)
+        # As PowerPoint: a double-click opens the card at once.
+        self.themes.activated.connect(
+            lambda key: (self._theme_clicked(key), self._create()))
         self.templates = _CardList(wrap=True)
         self.templates.picked.connect(self.templateChosen)
         self.examples = _CardList(wrap=True)

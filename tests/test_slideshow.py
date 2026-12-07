@@ -536,3 +536,19 @@ def test_full_screen_manual_show_ignores_s(qapp):
     show = slideshow.Slideshow(slideshow.PdfPages(_pdf(2)))
     show.toggle_auto()                           # no defaults → no-op
     assert show.auto is None
+
+
+def test_double_click_on_a_start_card_opens_it(qapp):
+    from kherveslide.start_page import StartPage, EXAMPLE
+    sp = StartPage()
+    sp.reset_themes()
+    sp.add_theme(EXAMPLE + "Lecture", "Lecture", None)
+    got = []
+    sp.exampleChosen.connect(got.append)
+    lst = sp.themes
+    item = next(lst.item(i) for i in range(lst.count())
+                if lst.item(i).data(0x0100) == EXAMPLE + "Lecture")
+    lst.itemClicked.emit(item)            # one click only picks it
+    assert got == []
+    lst.itemActivated.emit(item)          # a double-click opens it
+    assert got == ["Lecture"]
