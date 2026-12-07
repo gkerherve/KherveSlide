@@ -399,6 +399,24 @@ SCENE_H = 720.0                 # slide height in scene units (px)
 # another aspect get theirs from page_size_px.
 FONT_SCALE = SCENE_H / (9.0 * 72.27 / 2.54)
 HANDLE = 9.0                    # half-size of a resize handle, in px
+SEL_FRAME = "#8C8C8C"           # PowerPoint's grey selection frame
+
+
+def paint_handle(painter, c, radius: float = 5.0) -> None:
+    """PowerPoint's resize handle: a small white disc, grey rim, a touch
+    of shadow. (The hit area stays HANDLE wide.)"""
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing, True)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(0, 0, 0, 40))
+    painter.drawEllipse(QPointF(c.x(), c.y() + 0.8), radius + 0.6,
+                        radius + 0.6)
+    pen = QPen(QColor("#7A7A7A"), 1)
+    pen.setCosmetic(True)
+    painter.setPen(pen)
+    painter.setBrush(QColor(255, 255, 255))
+    painter.drawEllipse(c, radius, radius)
+    painter.restore()
 MIN_PX = 24.0                   # smallest box dimension
 
 # WYSIWYG body font: beamer's own Latin Modern Sans (loaded from tectonic's
@@ -762,9 +780,9 @@ class BoxItem(QGraphicsObject):
 
     def _lock_rect(self) -> QRectF:
         """The clickable lock toggle, on the box's right side near the top."""
-        s = 26.0
+        s = 18.0
         r = self._rect
-        return QRectF(r.right() - s - 4, r.top() + 4, s, s)
+        return QRectF(r.right() - s - 5, r.top() + 5, s, s)
 
     # -- geometry --------------------------------------------------
     def boundingRect(self) -> QRectF:
@@ -985,23 +1003,26 @@ class BoxItem(QGraphicsObject):
     def _paint_selection(self, painter):
         if not self.isSelected():
             # An unselected box shows no chrome at all — the slide reads like
-            # the PDF. Hovering reveals a faint outline + lock badge so empty
+            # the PDF. Hovering reveals a faint hairline + lock badge so empty
             # boxes are still discoverable and the lock stays clickable.
             if getattr(self, "_hover", False):
-                painter.setPen(QPen(QColor(150, 150, 150), 0, Qt.DashLine))
+                pen = QPen(QColor(0, 0, 0, 55), 1)
+                pen.setCosmetic(True)
+                painter.setPen(pen)
                 painter.setBrush(Qt.NoBrush)
                 painter.drawRect(self._rect)
                 self._paint_lock(painter)
             return
-        painter.setPen(QPen(QColor(40, 120, 220), 0, Qt.SolidLine))
+        # PowerPoint's selection: a thin grey frame, round white handles.
+        pen = QPen(QColor(SEL_FRAME), 1)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
         painter.setBrush(Qt.NoBrush)
         painter.drawRect(self._rect)
         # Resize handles are shown even when locked (resize is allowed; only
         # moving is blocked), so a locked picture's size can be set.
-        painter.setBrush(QBrush(QColor(255, 255, 255)))
-        painter.setPen(QPen(QColor(40, 120, 220), 0))
         for rect in self._handle_rects().values():
-            painter.drawRect(rect)
+            paint_handle(painter, rect.center())
         self._paint_lock(painter)
 
     def _paint_decoration(self, painter, border_only=False):
@@ -1048,36 +1069,33 @@ class BoxItem(QGraphicsObject):
         painter.restore()
 
     def _paint_lock(self, painter):
-        """A bold padlock badge so the lock state reads at a glance —
-        amber & closed when locked, green & open when freely positioned.
-        Click it to toggle."""
+        """A small, quiet padlock badge: a white disc with a grey line
+        padlock — closed and orange when locked to LaTeX, open when placed
+        freely. Click it to toggle."""
         r = self._lock_rect()
         locked = self._is_locked()
-        accent = QColor(217, 119, 6) if locked else QColor(34, 160, 86)
+        ink = QColor(196, 62, 28) if locked else QColor(110, 110, 110)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing, True)
-        # Filled, high-contrast disc with a white padlock drawn on top.
-        painter.setBrush(QBrush(QColor(0, 0, 0, 40)))      # soft shadow
         painter.setPen(Qt.NoPen)
-        painter.drawEllipse(r.translated(0, 1))
-        painter.setBrush(QBrush(accent))
-        painter.setPen(QPen(QColor(255, 255, 255), 1.5))
+        painter.setBrush(QColor(0, 0, 0, 30))
+        painter.drawEllipse(r.translated(0, 0.8))
+        painter.setBrush(QColor(255, 255, 255))
+        rim = QPen(QColor(0, 0, 0, 70), 1)
+        rim.setCosmetic(True)
+        painter.setPen(rim)
         painter.drawEllipse(r)
-        white = QColor(255, 255, 255)
-        # Body of the padlock.
-        bw, bh = r.width() * 0.46, r.height() * 0.30
+        bw, bh = r.width() * 0.44, r.height() * 0.30
         body = QRectF(r.center().x() - bw / 2,
-                      r.center().y() - bh / 2 + r.height() * 0.08, bw, bh)
-        painter.setBrush(QBrush(white))
+                      r.center().y() - bh / 2 + r.height() * 0.10, bw, bh)
         painter.setPen(Qt.NoPen)
-        painter.drawRoundedRect(body, 1.5, 1.5)
-        # Shackle: a closed loop when locked, lifted to the side when open.
+        painter.setBrush(ink)
+        painter.drawRoundedRect(body, 1.2, 1.2)
         painter.setBrush(Qt.NoBrush)
-        painter.setPen(QPen(white, 2.0))
-        sw = bw * 0.74
+        painter.setPen(QPen(ink, 1.4, Qt.SolidLine, Qt.RoundCap))
+        sw = bw * 0.70
         sx = r.center().x() - sw / 2
-        sy = body.top() - sw * 0.62
-        arc = QRectF(sx, sy, sw, sw)
+        arc = QRectF(sx, body.top() - sw * 0.62, sw, sw)
         if locked:
             painter.drawArc(arc, 0, 180 * 16)
             painter.drawLine(QPointF(arc.left(), arc.center().y()),
@@ -1085,9 +1103,11 @@ class BoxItem(QGraphicsObject):
             painter.drawLine(QPointF(arc.right(), arc.center().y()),
                              QPointF(arc.right(), body.top()))
         else:
-            painter.drawArc(arc.translated(sw * 0.5, 0), 20 * 16, 180 * 16)
-            painter.drawLine(QPointF(arc.left(), arc.center().y()),
-                             QPointF(arc.left(), body.top()))
+            painter.drawArc(arc.translated(sw * 0.55, -1), 0, 180 * 16)
+            painter.drawLine(QPointF(arc.right() + sw * 0.55,
+                                     arc.center().y() - 1),
+                             QPointF(arc.right() + sw * 0.55,
+                                     arc.center().y() + 1.5))
         painter.restore()
 
 
@@ -1791,14 +1811,8 @@ class LineBoxItem(BoxItem):
             if getattr(self, "_hover", False):
                 self._paint_lock(painter)
             return
-        painter.save()
-        painter.setBrush(QBrush(QColor(255, 255, 255)))
-        painter.setPen(QPen(QColor(40, 120, 220), 0))
-        p1, p2 = self._endpoints_local()
-        for p in (p1, p2):
-            painter.drawRect(QRectF(p.x() - HANDLE, p.y() - HANDLE,
-                                    2 * HANDLE, 2 * HANDLE))
-        painter.restore()
+        for p in self._endpoints_local():
+            paint_handle(painter, p)
         self._paint_lock(painter)
 
 

@@ -2377,7 +2377,7 @@ class SlideWindow(QMainWindow):
         self._nav_stack = QStackedWidget()
         self._nav_stack.addWidget(self.nav)
         self.pdf_nav = PdfPreview()
-        self.pdf_nav.set_page_spacing(8)
+        self.pdf_nav.set_page_spacing(6)
         # The pages fill the frame's width: drag the splitter to see the
         # PDF bigger.
         self.pdf_nav.set_fit_to_width(True)
@@ -6218,6 +6218,7 @@ class SlideWindow(QMainWindow):
 
     def _fill_start_cards(self) -> None:
         from .examples import EXAMPLES, build_example
+        from .start_page import EXAMPLE
         sp = self._start_page
         sp.templates.clear()
         sp.reset_themes()
@@ -6239,6 +6240,7 @@ class SlideWindow(QMainWindow):
                 except Exception:
                     pm = None
                 sp.examples.add_card(name, name, pm, desc)
+                sp.add_theme(EXAMPLE + name, name, pm, desc)
         finally:
             QApplication.restoreOverrideCursor()
         self._start_cards_ready = True

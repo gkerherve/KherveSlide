@@ -31,6 +31,7 @@ from .welcome import LAYOUT_TEXT, LAYOUTS, normalise_layout
 CARD_W = 168          # card thumbnail width (logical px)
 RAIL = "#C43E1C"      # PowerPoint's colour, as the title bar
 BLANK = "__blank__"   # the Blank Presentation card's key
+EXAMPLE = "example:"  # theme cards made from example presentations
 
 def _heading(text: str, size: float = 1.5) -> QLabel:
     lab = QLabel(text)
@@ -405,7 +406,7 @@ class StartPage(QWidget):
         bl.addWidget(self._bottom_bar())
         outer.addWidget(body, 1)
 
-        self.themes = _CardList()
+        self.themes = _CardList(wrap=True)
         self.themes.picked.connect(self._theme_clicked)
         self.templates = _CardList(wrap=True)
         self.templates.picked.connect(self.templateChosen)
@@ -592,6 +593,8 @@ class StartPage(QWidget):
         key = self._picked
         if key == BLANK or not key:
             self.newRequested.emit()
+        elif key.startswith(EXAMPLE):
+            self.exampleChosen.emit(key[len(EXAMPLE):])
         else:
             self.templateChosen.emit(key)
 
