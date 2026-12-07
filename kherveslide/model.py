@@ -306,7 +306,11 @@ class Slide:
 # muted) and one quiet decoration ("deco", drawn by the serializer behind
 # every slide): "" none, "left" / "right" an accent band down one side,
 # "top" / "bottom" a thin bar, "corner" a triangle in the bottom-right
-# corner, "frame" a thin accent border, "split" a dark band at the left.
+# corner, "frame" a thin accent border, "split" a dark band at the left,
+# "band" a wide bottom band, "double" thin top and bottom bars, "circle"
+# a soft disc off the top-right, "diagonal" a slanted strip at the
+# bottom-left, "dots" three accent dots at the top-right, "bracket" an
+# L-shaped corner at the top-left.
 SLIDE_THEMES: dict[str, dict[str, str]] = {
     "Light": {"bg": "#FFFFFF", "text": "#000000", "accent": "#156082",
               "muted": "#595959", "deco": ""},
@@ -334,6 +338,54 @@ SLIDE_THEMES: dict[str, dict[str, str]] = {
              "muted": "#7A5966", "deco": "left"},
     "Studio": {"bg": "#FFFFFF", "text": "#222222", "accent": "#C43E1C",
                "muted": "#666666", "deco": "split"},
+    "Harbour": {"bg": "#FFFFFF", "text": "#1B2A3A", "accent": "#0078D4",
+             "muted": "#5A6B7D", "deco": "band"},
+    "Ember": {"bg": "#2A1A14", "text": "#FBEFE6", "accent": "#FF7A3D",
+             "muted": "#D4B8A8", "deco": "circle"},
+    "Lagoon": {"bg": "#E6F4F8", "text": "#0F3340", "accent": "#0097A7",
+             "muted": "#4A6E78", "deco": "diagonal"},
+    "Meadow": {"bg": "#FFFFFF", "text": "#22361C", "accent": "#6BAA3A",
+             "muted": "#5F7356", "deco": "double"},
+    "Plum": {"bg": "#2B1631", "text": "#F5EAF7", "accent": "#D86BD8",
+             "muted": "#C3AEC8", "deco": "left"},
+    "Citrus": {"bg": "#FFFDF2", "text": "#33301A", "accent": "#E6B800",
+             "muted": "#77704A", "deco": "circle"},
+    "Graphite": {"bg": "#2E3238", "text": "#ECEFF3", "accent": "#59B4FF",
+             "muted": "#AAB2BD", "deco": "bracket"},
+    "Coral": {"bg": "#FFF6F3", "text": "#3D2420", "accent": "#FF6F59",
+             "muted": "#7D5C56", "deco": "dots"},
+    "Arctic": {"bg": "#F4F8FC", "text": "#14263A", "accent": "#5DA9E9",
+             "muted": "#5B6F84", "deco": "top"},
+    "Terracotta": {"bg": "#F7EDE6", "text": "#3E2A20", "accent": "#C1592E",
+             "muted": "#7E6253", "deco": "band"},
+    "Emerald": {"bg": "#0F2A24", "text": "#E8F5F0", "accent": "#2ECC8F",
+             "muted": "#A6C9BD", "deco": "diagonal"},
+    "Lavender": {"bg": "#F6F3FD", "text": "#2E2645", "accent": "#7E57C2",
+             "muted": "#6A6185", "deco": "circle"},
+    "Copper": {"bg": "#1E1A17", "text": "#F3E9DF", "accent": "#D08C4F",
+             "muted": "#BCAA98", "deco": "double"},
+    "Sky": {"bg": "#FFFFFF", "text": "#17324D", "accent": "#2D9CDB",
+             "muted": "#5D7286", "deco": "dots"},
+    "Crimson": {"bg": "#FFFFFF", "text": "#2A1414", "accent": "#B71C1C",
+             "muted": "#6E5353", "deco": "split"},
+    "Olive": {"bg": "#F4F4EA", "text": "#2D2F1C", "accent": "#7C8A2E",
+             "muted": "#666A4E", "deco": "bracket"},
+    "Neon": {"bg": "#0B0B12", "text": "#F0F0FF", "accent": "#00E5FF",
+             "muted": "#9EA3C0", "deco": "frame"},
+    "Peach": {"bg": "#FFF4EC", "text": "#3E2C22", "accent": "#F4A261",
+             "muted": "#7E6858", "deco": "band"},
+    "Navy": {"bg": "#13294B", "text": "#FFFFFF", "accent": "#F2C14E",
+             "muted": "#B8C4D6", "deco": "left"},
+    "Steel": {"bg": "#EEF1F4", "text": "#22303C", "accent": "#4F6D8A",
+             "muted": "#5F6F7E", "deco": "top"},
+    "Sunset": {"bg": "#2D1B3D", "text": "#FFF1E6", "accent": "#FF8C42",
+             "muted": "#D9BFD1", "deco": "circle"},
+    "Paper": {"bg": "#FBF8F1", "text": "#2B2B2B", "accent": "#8C6D46",
+             "muted": "#6B655A", "deco": "frame"},
+    "Aqua": {"bg": "#FFFFFF", "text": "#0E3B43", "accent": "#00A6A6",
+             "muted": "#55777C", "deco": "diagonal"},
+    "Monochrome": {"bg": "#FFFFFF", "text": "#111111", "accent": "#111111",
+             "muted": "#666666", "deco": "double"},
 }
 
 

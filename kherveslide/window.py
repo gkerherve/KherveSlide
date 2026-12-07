@@ -1814,8 +1814,15 @@ class SlideWindow(QMainWindow):
 
         # ---- Design ----
         des = rb.add_tab("Design")
+        # As PowerPoint's gallery: the first themes as buttons, every
+        # theme in More Themes ▾.
+        more_themes = QMenu(self)
+        for n in SLIDE_THEMES:
+            more_themes.addAction(self._ptheme_actions[n])
         des.add_group("Themes", large=[
-            self._ptheme_actions[n] for n in SLIDE_THEMES])
+            self._ptheme_actions[n] for n in list(SLIDE_THEMES)[:8]] + [
+            menu_action(icons.slide_theme(False), "More Themes",
+                        more_themes, self)])
         des.add_group("Customise", large=[
             A(icons.page_size, "Slide Size", self._page_setup),
             A(icons.format_background, "Format Background", self._pick_slide_bg)],

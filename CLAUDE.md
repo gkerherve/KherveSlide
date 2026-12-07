@@ -142,7 +142,8 @@ The SLIDE themes: **Light** (PowerPoint's look: white, black text,
 round "•" bullets in the text colour, a \huge frame title, no bars),
 **Dark** (#262626, white text), then accented PowerPoint-style ones the
 user asked for (Slate, Ocean, Sunrise, Forest, Berry, Charcoal, Mint,
-Sand, Midnight, Rose, Studio) — `model.SLIDE_THEMES`: colours plus one
+Sand, Midnight, Rose, Studio and two dozen more, 37 in all; Design >
+Themes shows the first eight, More Themes ▾ all of them) — `model.SLIDE_THEMES`: colours plus one
 quiet "deco" (side band, top / bottom bar, corner, frame) that
 `serializer._theme_lines` draws as `\ksThemeDeco` behind every slide. No
 beamer themes, colour themes, theme gallery / wizard / builder / import

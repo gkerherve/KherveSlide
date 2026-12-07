@@ -3818,6 +3818,31 @@ def theme_card(t: dict) -> QIcon:
         p.setBrush(Qt.NoBrush)
         p.setPen(acc)
         p.drawRect(QRectF(4, 5.5, 16, 13))
+    elif deco == "band":
+        p.drawRect(QRectF(3, 17, 18, 2.5))
+    elif deco == "double":
+        p.drawRect(QRectF(3, 4.5, 18, 0.8))
+        p.drawRect(QRectF(3, 18.7, 18, 0.8))
+    elif deco == "circle":
+        p.save()
+        p.setClipRect(QRectF(3, 4.5, 18, 15))
+        light = QColor(acc)
+        light.setAlpha(80)
+        p.setBrush(light)
+        p.drawEllipse(QPointF(21, 4.5), 6, 6)
+        p.setBrush(acc)
+        p.drawEllipse(QPointF(21, 4.5), 3, 3)
+        p.restore()
+    elif deco == "diagonal":
+        from PySide6.QtGui import QPolygonF
+        p.drawPolygon(QPolygonF([QPointF(3, 19.5), QPointF(9, 19.5),
+                                 QPointF(3, 16)]))
+    elif deco == "dots":
+        for i in range(3):
+            p.drawEllipse(QPointF(19 - i * 1.6, 6.5), 0.6, 0.6)
+    elif deco == "bracket":
+        p.drawRect(QRectF(4, 5.5, 5, 0.8))
+        p.drawRect(QRectF(4, 5.5, 0.8, 5))
     x0 = 7.5 if deco in ("left", "split") else 5.5
     c.line(x0, 8.5, 15, 8.5, ink, 1.8)
     for y in (12, 14.4):

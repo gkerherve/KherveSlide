@@ -633,6 +633,25 @@ _THEME_DECO = {
               "(\\paperwidth-1.6cm,0) -- (\\paperwidth,1.6) -- cycle;",
     "frame": "\\draw[ksAccent,line width=0.6pt] (0.2,0.2) rectangle "
              "(\\paperwidth-0.2cm,\\paperheight-0.2cm);",
+    "band": "\\fill[ksAccent] (0,0) rectangle (\\paperwidth,0.45);",
+    "double": "\\fill[ksAccent] (0,\\paperheight-0.08cm) rectangle "
+              "(\\paperwidth,\\paperheight);"
+              "\\fill[ksAccent] (0,0) rectangle (\\paperwidth,0.08);",
+    "circle": "\\begin{scope}\\clip (0,0) rectangle "
+              "(\\paperwidth,\\paperheight);"
+              "\\fill[ksAccent!30] (\\paperwidth,\\paperheight) "
+              "circle (2.2);\\fill[ksAccent] (\\paperwidth,"
+              "\\paperheight) circle (1.1);\\end{scope}",
+    "diagonal": "\\fill[ksAccent] (0,0) -- (2.6,0) -- (0,1.3) -- cycle;"
+                "\\fill[ksAccent!40] (2.6,0) -- (3.2,0) -- (0,1.6) -- "
+                "(0,1.3) -- cycle;",
+    "dots": "\\foreach \\i in {0,1,2} \\fill[ksAccent] "
+            "(\\paperwidth-0.5cm-\\i*0.35cm,\\paperheight-0.45cm) "
+            "circle (0.09);",
+    "bracket": "\\fill[ksAccent] (0.08,\\paperheight-0.08cm) rectangle "
+               "(1.4,\\paperheight-0.16cm);\\fill[ksAccent] "
+               "(0.08,\\paperheight-0.08cm) rectangle "
+               "(0.16,\\paperheight-1.4cm);",
     "split": "\\fill[ksAccent] (0,0) rectangle (0.28,\\paperheight);"
              "\\fill[ksAccent!35] (0.28,0) rectangle (0.34,\\paperheight);",
 }
