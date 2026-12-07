@@ -1239,8 +1239,9 @@ EXAMPLES = [
 # above, so it is imported once they exist).
 from .examples_designed import DESIGNED  # noqa: E402
 from .examples_more import MORE  # noqa: E402
+from .examples_science import SCIENCE  # noqa: E402
 
-EXAMPLES = DESIGNED + MORE + EXAMPLES
+EXAMPLES = DESIGNED + MORE + SCIENCE + EXAMPLES
 
 
 def example_names() -> list[str]:
@@ -1264,7 +1265,15 @@ CATEGORIES = [
     ("Teaching & training", ["Lecture", "Training workshop",
                              "School lesson: the water cycle",
                              "New starter onboarding"]),
-    ("Science & research", ["Research talk", "Thesis defence",
+    ("Science & research", ["Climate science briefing",
+                            "Cell biology lecture",
+                            "Quantum physics seminar (dark)",
+                            "Drug discovery pipeline",
+                            "Astronomy: the life of stars",
+                            "Chemistry: reaction kinetics",
+                            "Ecology field study",
+                            "Neuroscience research talk",
+                            "Research talk", "Thesis defence",
                             "Maths seminar", "Materials science talk",
                             "Lab group meeting"]),
     ("Talks & events", ["Lightning talk (dark)",

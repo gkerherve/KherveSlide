@@ -2553,8 +2553,10 @@ def test_every_example_builds_and_serializes(tmp_path):
         for s in deck.slides:
             for o in s.objects:
                 if isinstance(o, SlidePicture):
+                    # (kTeX elements go to its figures/ folder)
                     assert Path(o.path).exists() and \
-                        Path(o.path).parent in (tmp_path, _EXAMPLE_MEDIA)
+                        Path(o.path).parent in (tmp_path, _EXAMPLE_MEDIA,
+                                                tmp_path / "figures")
         assert deck_from_json(deck_to_json(deck)) == deck
     with pytest.raises(KeyError):
         build_example("Nope", tmp_path)
