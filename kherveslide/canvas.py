@@ -1893,8 +1893,32 @@ class ShapeBoxItem(BoxItem):
         else:
             painter.setPen(Qt.NoPen)
         painter.drawPath(_shapes.qt_path(effective_shape(obj), r))
+        if obj.text.strip() and not getattr(self, "_editing", False):
+            self._paint_shape_text(painter, r)
         painter.restore()
         self._paint_selection(painter)
+
+    def _paint_shape_text(self, painter, r):
+        """The shape's text, centred in it (as the PDF's TikZ node)."""
+        from PySide6.QtGui import QTextDocument, QTextOption
+        from .model import shape_text_color
+        obj = self.obj
+        doc = QTextDocument()
+        f = canvas_font(max(4, int(obj.font_size * self._font_scale)))
+        doc.setDefaultFont(f)
+        opt = QTextOption(Qt.AlignHCenter)
+        opt.setWrapMode(QTextOption.WordWrap)
+        doc.setDefaultTextOption(opt)
+        doc.setDocumentMargin(0)
+        col = shape_text_color(obj)
+        doc.setDefaultStyleSheet(f"body {{ color: {col}; }}")
+        doc.setHtml(f"<body style='color:{col}'>"
+                    + latex_to_html(obj.text) + "</body>")
+        doc.setTextWidth(r.width() * 0.86)
+        h = doc.size().height()
+        painter.translate(r.center().x() - r.width() * 0.43,
+                          r.center().y() - h / 2)
+        doc.drawContents(painter)
 
 
 def make_item(obj, page_w, page_h, gap=0.0, font_scale=FONT_SCALE) -> BoxItem:

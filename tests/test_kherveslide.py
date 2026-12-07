@@ -3045,3 +3045,20 @@ def test_theme_decoration_in_latex():
     assert "\\setbeamertemplate{background}{\\ksThemeDeco}" in tex
     assert "\\fill[ksAccent]" in tex and "\\usepackage{tikz}" in tex
     assert "{ksAccent}{HTML}{2F5597}" in tex
+
+
+def test_text_inside_a_shape():
+    from kherveslide.model import SlideShape, shape_text_color
+    sh = SlideShape(shape="ellipse", fill="#156082", text="Hello\nthere",
+                    font_size=20)
+    back = deck_from_json(deck_to_json(Deck(slides=[Slide(objects=[sh])])))
+    got = back.slides[0].objects[0]
+    assert (got.text, got.font_size) == ("Hello\nthere", 20)
+    assert shape_text_color(sh) == "#FFFFFF"             # dark fill
+    assert shape_text_color(SlideShape(fill="#FFFF00")) == "#000000"
+    tex = serialize_deck(Deck(slides=[Slide(objects=[sh])]))
+    assert "\\node[align=center" in tex and "Hello\\\\ there" in tex
+    assert "\\fontsize{20}{24}\\selectfont" in tex
+    # no text, no node
+    assert "\\node[align" not in serialize_deck(
+        Deck(slides=[Slide(objects=[SlideShape()])]))

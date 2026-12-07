@@ -4123,3 +4123,39 @@ def user_info_icon() -> QIcon:
     c.line(14, 12, 18.5, 12, _ink(), 1.2)
     c.line(14, 15, 18.5, 15, _ink(), 1.2)
     return c.done()
+
+
+
+# ----- Draw tab: Group / Ungroup / Shape Text -----
+
+def group_objects() -> QIcon:
+    """Group: two shapes inside one dashed selection frame."""
+    c = _W()
+    c.rect(4, 6, 9, 7, color=_ink(), fill=_blue(), r=1)
+    c.rect(10, 11, 9, 7, color=_ink(), fill=_paper(), r=1)
+    c.p.setBrush(Qt.NoBrush)
+    pen = QPen(_ink(), 1.0, Qt.DashLine)
+    c.p.setPen(pen)
+    c.p.drawRect(QRectF(2, 4, 19, 16))
+    return c.done()
+
+
+def ungroup_objects() -> QIcon:
+    """Ungroup: the same two shapes, apart, each with its own frame."""
+    c = _W()
+    c.rect(2.5, 4, 8, 7, color=_ink(), fill=_blue(), r=1)
+    c.rect(13, 13, 8, 7, color=_ink(), fill=_paper(), r=1)
+    c.line(11.5, 11.5, 13, 13, _ink(), 1)
+    return c.done()
+
+
+def shape_text() -> QIcon:
+    """Edit Shape Text: a shape with an A inside it."""
+    c = _W()
+    c.p.setPen(QPen(_ink(), 1.5))
+    c.p.setBrush(_paper())
+    c.p.drawEllipse(QRectF(2.5, 4, 19, 16))
+    c.line(9, 16, 12, 8, _blue(), 1.6)
+    c.line(12, 8, 15, 16, _blue(), 1.6)
+    c.line(10.2, 13, 13.8, 13, _blue(), 1.4)
+    return c.done()

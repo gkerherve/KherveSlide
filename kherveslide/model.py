@@ -232,6 +232,11 @@ class SlideShape:
     rotation: float = 0.0       # degrees, clockwise, about the centre
     locked: bool = False        # freely draggable by default
     group: int = 0
+    # PowerPoint: every shape holds text, centred in it (LaTeX, as a text
+    # box's). text_color "" = black on a light fill, white on a dark one.
+    text: str = ""
+    font_size: float = 18.0     # pt
+    text_color: str = ""
     type: str = "SlideShape"
 
 
@@ -578,6 +583,9 @@ def _build_object(d: dict) -> SlideObject:
             rotation=float(d.get("rotation", 0.0)),
             locked=bool(d.get("locked", False)),
             group=int(d.get("group", 0)),
+            text=str(d.get("text", "")),
+            font_size=float(d.get("font_size", 18.0)),
+            text_color=str(d.get("text_color", "")),
         )
     if t == "SlideVideo":
         return SlideVideo(
@@ -734,3 +742,16 @@ def to_back(slide: Slide, index: int) -> int:
         slide.objects.insert(0, obj)
         return 0
     return index
+
+
+def shape_text_color(shape) -> str:
+    """The colour of a shape's text: its own, else black on a light (or
+    no) fill and white on a dark one, as PowerPoint."""
+    if getattr(shape, "text_color", ""):
+        return shape.text_color
+    fill = (getattr(shape, "fill", "") or "").lstrip("#")
+    if len(fill) == 6:
+        r, g, b = (int(fill[i:i + 2], 16) for i in (0, 2, 4))
+        if 0.2126 * r + 0.7152 * g + 0.0722 * b < 140:
+            return "#FFFFFF"
+    return "#000000"

@@ -1795,7 +1795,22 @@ class SlideWindow(QMainWindow):
             A(icons.drawing, "Draw", self._add_drawing)],
             rows=[[A(icons.line_tool, "Line", self._add_line)],
                   [A(icons.arrow_tool, "Arrow", self._add_arrow)]], text=True)
-        drw.add_group("Shapes", large=[shapes_btn, self.act_flowchart])
+        drw.add_group("Shapes", large=[shapes_btn, self.act_flowchart,
+                                       text_box, picture])
+        drw.add_group("Text", large=[
+            A(icons.shape_text, "Edit Shape Text", self._edit_selected_shape_text)])
+        drw.add_group("Shape Styles", large=[
+            menu_action(icons.quick_styles(), "Quick Styles",
+                        self._quick_styles_menu(), self)],
+            rows=[[self.act_fill], [outline]], text=True)
+        drw.add_group("Arrange", large=[
+            A(icons.group_objects, "Group", self._group_selected),
+            A(icons.ungroup_objects, "Ungroup", self._ungroup_selected),
+            menu_action(icons.arrange_icon(), "Arrange", zorder_menu(), self)],
+            rows=[[A(icons.raise_box, "Bring Forward",
+                     lambda: self._zorder("raise"))],
+                  [A(icons.lower_box, "Send Backward",
+                     lambda: self._zorder("lower"))]], text=True)
 
         # ---- Design ----
         des = rb.add_tab("Design")
@@ -3603,6 +3618,8 @@ class SlideWindow(QMainWindow):
             self._edit_text_item(item)
         elif isinstance(item, VideoBoxItem):
             self._edit_video(item)
+        elif isinstance(item.obj, SlideShape):
+            self._edit_shape_text(item)
         elif isinstance(item, PictureBoxItem):
             # A drawing or a chemical structure reopens the editor that
             # made it (its source sits next to the picture).
@@ -3792,6 +3809,28 @@ class SlideWindow(QMainWindow):
     def _edit_text(self):
         """The rich editor's current content, converted back to LaTeX."""
         return document_to_latex(self._edit_proxy.widget().document())
+
+    def _edit_selected_shape_text(self):
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideShape):
+            self.statusBar().showMessage(
+                "Select a shape (rectangle, ellipse, triangle…) to type in "
+                "it — or double-click the shape", 5000)
+            return
+        self._edit_shape_text(item)
+
+    def _edit_shape_text(self, item):
+        """PowerPoint: double-click a shape to type in it."""
+        from .model import shape_text_color
+        obj = item.obj
+        r = item.scene_rect()
+        h = max(40.0, min(r.height(), obj.font_size * self._font_scale * 3))
+        rect = QRectF(r.x() + r.width() * 0.07, r.center().y() - h / 2,
+                      r.width() * 0.86, h)
+        self._begin_inline_edit(
+            rect, obj.text, font_pt=obj.font_size,
+            commit=lambda t: self._commit_obj_text(item, t),
+            hide_item=item, bg="#ffffff")
 
     def _edit_text_item(self, item):
         self._begin_box_edit(item)

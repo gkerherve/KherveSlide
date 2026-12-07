@@ -749,6 +749,25 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
     return defs, ", ".join(opts), body
 
 
+def _shape_text_node(obj, idx: int, center: str, width: str):
+    """PowerPoint's text inside a shape: a centred TikZ node over it, in
+    the shape's text colour and size. ("", "") when the shape has none."""
+    text = (getattr(obj, "text", "") or "").strip()
+    if not text:
+        return "", ""
+    from .model import shape_text_color
+    col = _hex_to_rgb_arg(shape_text_color(obj)) or "000000"
+    pt = max(4.0, float(getattr(obj, "font_size", 18.0) or 18.0))
+    rot = f", rotate={_fmt(-obj.rotation)}" if obj.rotation else ""
+    defs = f"\\definecolor{{ksshapetext{idx}}}{{HTML}}{{{col}}}\n"
+    body = text.replace("\n\n", "\\par ").replace("\n", "\\\\ ")
+    node = (f"\\node[align=center, text width={width}, "
+            f"text=ksshapetext{idx}, inner sep=0pt{rot}] at {center} "
+            f"{{\\fontsize{{{_fmt(pt)}}}{{{_fmt(pt * 1.2)}}}\\selectfont "
+            f"{body}}};\n")
+    return defs, node
+
+
 def _serialize_shape(obj: SlideShape, gap: float, idx: int) -> str:
     wlen, hlen = "\\linewidth", f"{_fmt(obj.h)}\\TPVertModule"
 
@@ -759,10 +778,12 @@ def _serialize_shape(obj: SlideShape, gap: float, idx: int) -> str:
     center = pt(0.5, 0.5)
     xr, yr = "0.5\\linewidth", f"{_fmt(0.5 * obj.h)}\\TPVertModule"
     defs, opts, body = _shape_tikz(obj, idx, pt, center, xr, yr)
+    tdefs, node = _shape_text_node(obj, idx, center, "0.86\\linewidth")
     pic = (f"\\begin{{tikzpicture}}\n"
            f"\\useasboundingbox (0,0) rectangle ({wlen},-{hlen});\n"
-           f"\\path[{opts}] {body};\n"
+           f"\\path[{opts}] {body};\n{node}"
            f"\\end{{tikzpicture}}")
+    defs += tdefs
     return (defs +
             f"\\begin{{textblock}}{{{_fmt(obj.w)}}}({_fmt(obj.x)},{_fmt(obj.y)})\n"
             f"{pic}\n\\end{{textblock}}")
@@ -815,9 +836,11 @@ def _serialize_shape_bg(obj: SlideShape, gap: float, idx: int) -> str:
     xr = f"{_fmt(0.5 * obj.w * span)}\\paperwidth"
     yr = f"{_fmt(0.5 * obj.h * span)}\\paperheight"
     defs, opts, body = _shape_tikz(obj, idx, pt, center, xr, yr)
-    return (defs +
+    tdefs, node = _shape_text_node(
+        obj, idx, center, f"{_fmt(0.86 * obj.w * span)}\\paperwidth")
+    return (defs + tdefs +
             "\\begin{tikzpicture}[remember picture,overlay]\n"
-            f"\\path[{opts}] {body};\n"
+            f"\\path[{opts}] {body};\n{node}"
             "\\end{tikzpicture}")
 
 
