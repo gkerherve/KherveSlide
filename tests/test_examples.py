@@ -17,3 +17,16 @@ def test_hide_master_leaves_the_master_off(tmp_path):
     tex = serialize(d)
     assert tex.count("ABCDEF") == 1
     assert deck_from_json(deck_to_json(d)).slides[1].hide_master
+
+
+def test_element_plan_names_real_examples_and_kinds():
+    import json
+    from pathlib import Path
+    from kherveslide import examples
+    from kherveslide.examples_elements import _PLAN
+    kinds = set(json.loads((Path(examples.__file__).parent / "ktex"
+                            / "schema.json").read_text()))
+    assert set(_PLAN) <= set(examples.example_names())
+    for name, plan in _PLAN.items():
+        for _title, kind, _data in plan:
+            assert kind in kinds, (name, kind)

@@ -1315,7 +1315,9 @@ def with_master(deck: Deck) -> Deck:
 def build_example(name: str, assets: Path) -> Deck:
     for n, _desc, factory in EXAMPLES:
         if n == name:
-            return with_master(factory(Path(assets)))
+            from .examples_elements import add_elements
+            deck = factory(Path(assets))
+            return with_master(add_elements(name, deck, Path(assets)))
     raise KeyError(name)
 
 
