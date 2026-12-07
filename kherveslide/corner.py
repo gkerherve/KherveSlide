@@ -62,7 +62,7 @@ class ModeButton(QToolButton):
         group = QActionGroup(self)
         self._acts = {}
         for key, label, text, icon in MODES:
-            a = QAction(getattr(icons, icon)(), f"{label}\t{text}", self,
+            a = QAction(getattr(icons, icon)(), label, self,
                         checkable=True)
             a.setToolTip(text)
             a.setStatusTip(text)
