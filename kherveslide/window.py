@@ -1849,7 +1849,7 @@ class SlideWindow(QMainWindow):
             menu_action(icons.slide_theme(False), "More Themes",
                         more_themes, self)])
         des.add_group("Customise", large=[
-            A(icons.page_size, "Slide Size", self._page_setup),
+            self._slide_size_action(),
             A(icons.format_background, "Format Background", self._pick_slide_bg)],
             rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
                   [A(icons.frame_title, "Frame Title", self._set_frame_title)],
@@ -6537,9 +6537,55 @@ class SlideWindow(QMainWindow):
         if hasattr(self, "view_bar"):
             self.view_bar.set_theme(name)
 
+    # PowerPoint's Slide Size ▾: the usual shapes, each with its picture.
+    _SIZE_NAMES = {"169": "Widescreen (16:9)", "43": "Standard (4:3)",
+                   "1610": "Widescreen (16:10)", "32": "Photo (3:2)",
+                   "54": "Square-ish (5:4)", "141": "A4 paper (1.41:1)"}
+    _SIZE_SHAPES = {"169": (16, 9), "43": (4, 3), "1610": (16, 10),
+                    "32": (3, 2), "54": (5, 4), "141": (1.414, 1)}
+
+    def _slide_size_action(self):
+        from .ribbon import menu_action
+        m = QMenu(self)
+        m.setStyleSheet("QMenu { icon-size: 36px; }"
+                        " QMenu::item { padding: 6px 18px 6px 6px; }")
+        m.setToolTipsVisible(True)
+        self._size_actions = {}
+        for code in ("169", "43", "1610", "32", "54", "141"):
+            w, h = self._SIZE_SHAPES[code]
+            a = m.addAction(icons.slide_aspect(w, h), self._SIZE_NAMES[code],
+                            lambda c=code: self.set_slide_size(c))
+            a.setCheckable(True)
+            self._size_actions[code] = a
+        m.addSeparator()
+        m.addAction(icons.page_size(), "Custom Slide Size…",
+                    self._page_setup)
+        m.aboutToShow.connect(self._sync_size_menu)
+        a = menu_action(icons.page_size(), "Slide Size", m, self)
+        a.setToolTip("The shape of every slide: Widescreen (16:9), "
+                     "Standard (4:3) and others, or a custom size")
+        self._themed_icons.append((a, icons.page_size))
+        return a
+
+    def _sync_size_menu(self):
+        custom = self.deck.page_w_cm > 0 and self.deck.page_h_cm > 0
+        for code, a in self._size_actions.items():
+            a.setChecked(not custom and self.deck.aspect == code)
+
+    def set_slide_size(self, code: str):
+        """Slide Size ▸ one of the usual shapes (clears a custom size)."""
+        if (self.deck.aspect == code and not self.deck.page_w_cm
+                and not self.deck.page_h_cm):
+            return
+        self.deck.aspect = code
+        self.deck.page_w_cm = 0.0
+        self.deck.page_h_cm = 0.0
+        self._reload_all()
+        self._recompile_now()
+
     def _page_setup(self):
         dlg = QDialog(self)
-        dlg.setWindowTitle("Page setup")
+        dlg.setWindowTitle("Custom Slide Size")
         form = QFormLayout(dlg)
         aspect = QComboBox()
         for code in _ASPECTS:

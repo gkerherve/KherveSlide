@@ -4356,3 +4356,18 @@ def shape_band() -> QIcon:
     c.line(7, 12, 17, 12, QColor("#999999"), 1)
     c.line(7, 15, 14, 15, QColor("#999999"), 1)
     return c.done()
+
+
+def slide_aspect(w: float, h: float) -> QIcon:
+    """Slide Size's menu: a slide of that shape (16:9, 4:3…) with a title
+    line and two text lines, as PowerPoint's pictures."""
+    c = _W()
+    s = 20 / max(w, h)
+    rw, rh = w * s, h * s
+    x, y = 12 - rw / 2, 12 - rh / 2
+    c.rect(x, y, rw, rh, fill=_paper(), r=0.8, lw=1.2)
+    c.fillrect(x + rw * 0.15, y + rh * 0.22, rw * 0.55, rh * 0.12, _blue())
+    for k in (0.5, 0.68):
+        c.line(x + rw * 0.15, y + rh * k, x + rw * 0.8, y + rh * k,
+               QColor("#999999"), 0.9)
+    return c.done()

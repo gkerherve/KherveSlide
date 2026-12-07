@@ -8,7 +8,7 @@ from pathlib import Path
 # As kTeX: the version IS the commit count — "N", with N = `git rev-list
 # --count HEAD` once the commit that sets it is made — shown "vN". Set it
 # in every commit (the subject starts "vN: ").
-__version__ = "247"
+__version__ = "248"
 
 
 def _git_build_info() -> tuple[int, str] | None:

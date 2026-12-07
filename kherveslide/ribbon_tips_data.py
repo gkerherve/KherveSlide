@@ -3263,3 +3263,31 @@ TIPS["Rotate|Draw ▸ Arrange"] = {
     "latex": "A shape's points are mirrored in its box and turned with "
              "TikZ's rotate around; a picture uses \\reflectbox / "
              "\\scalebox and \\rotatebox."}
+
+# Design ▸ Slide Size ▾ (as PowerPoint's).
+for _name, _opt, _what in (
+        ("Widescreen (16:9)", "aspectratio=169",
+         "today's screens and projectors — PowerPoint's default"),
+        ("Standard (4:3)", "beamer's own default (no option)",
+         "older projectors, and beamer's classic shape"),
+        ("Widescreen (16:10)", "aspectratio=1610",
+         "many laptop screens"),
+        ("Photo (3:2)", "aspectratio=32", "a camera photo's shape"),
+        ("Square-ish (5:4)", "aspectratio=54",
+         "older square-ish monitors"),
+        ("A4 paper (1.41:1)", "aspectratio=141",
+         "printing on A4 or showing beside a paper document")):
+    TIPS[f"{_name}|Design ▸ Customise ▸ Slide Size"] = {
+        "title": _name,
+        "what": f"Makes every slide this shape: {_what}. Your boxes keep "
+                "their place as a share of the slide, so they stretch with "
+                "it; check each slide after a change. Ctrl+Z undoes it.",
+        "latex": f"\\documentclass[{_opt}]{{beamer}}" if _opt.startswith(
+            "aspect") else "\\documentclass{beamer} — " + _opt + "."}
+TIPS["Custom Slide Size…|Design ▸ Customise ▸ Slide Size"] = {
+    "title": "Custom Slide Size",
+    "what": "Opens a window to choose any shape, or an exact width and "
+            "height in centimetres (a poster, a banner), and the margin "
+            "round the slide's content.",
+    "latex": "A custom size sets beamer's paper size with geometry "
+             "(papersize={w,h})."}
