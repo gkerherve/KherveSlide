@@ -2296,7 +2296,7 @@ def test_layout_modes_normalise_to_default():
     from kherveslide.welcome import (
         LAYOUT_DEFAULT, LAYOUTS, LAYOUT_SIDE, LAYOUT_TEXT, LAYOUT_VISUAL,
         LAYOUT_WINDOW, normalise_layout)
-    assert LAYOUT_DEFAULT == LAYOUT_WINDOW              # PDF in its own window
+    assert LAYOUT_DEFAULT == LAYOUT_SIDE                # PDF at the left
     assert LAYOUTS == (LAYOUT_SIDE, LAYOUT_WINDOW, LAYOUT_VISUAL)
     for m in LAYOUTS:
         assert normalise_layout(m) == m
@@ -3167,3 +3167,31 @@ def test_shape_band_and_flip_reach_latex_and_round_trip():
     flipped = serialize_deck(Deck(slides=[Slide(objects=[tri])]))
     assert plain != flipped and "\\clip" not in plain
     assert accent_band(SlideShape()) is None
+
+
+def test_lock_never_resizes_and_pdf_frame_widens(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from kherveslide import window
+    from kherveslide.model import SlideText
+    monkeypatch.setattr(window.SlideWindow, "_start_compile",
+                        lambda self, *a: None)
+    w = window.SlideWindow()
+    w.resize(1400, 850)
+    w.apply_layout_mode("side")
+    w.hide_start_page()
+    w.show()
+    app.processEvents()
+    w.slide.objects.append(SlideText(text="hi"))
+    w._reload_scene()
+    app.processEvents()
+    size = (w.width(), w.view.width())
+    for _ in range(2):
+        w._items[-1].toggle_lock()
+        app.processEvents()
+        assert (w.width(), w.view.width()) == size
+    sp = w.findChildren(window._FoldSplitter)[0]
+    sp.setSizes([900, 400])
+    app.processEvents()
+    assert sp.sizes()[0] >= 800      # the hidden Welcome page no longer caps it
+    w.close()

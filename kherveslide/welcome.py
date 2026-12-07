@@ -14,7 +14,7 @@ LAYOUT_VISUAL = "visual"    # Visual only (PDF / console hidden)
 LAYOUTS = (LAYOUT_SIDE, LAYOUT_WINDOW, LAYOUT_VISUAL)
 # First launch: the PDF in its own window, so the Visual editor gets the
 # whole main window and the two can be compared side by side.
-LAYOUT_DEFAULT = LAYOUT_WINDOW
+LAYOUT_DEFAULT = LAYOUT_SIDE   # the user wants Visual + PDF (PDF left)
 
 LAYOUT_TEXT = {
     LAYOUT_SIDE: ("Visual + PDF side by side",

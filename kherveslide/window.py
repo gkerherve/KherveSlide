@@ -631,6 +631,10 @@ class _StatusBar(QStatusBar):
         super().__init__(parent)
         self._msg = QLabel("")
         self._msg.setStyleSheet("padding-left: 8px;")
+        # A long message (the padlock's "Locked to LaTeX…") must never widen
+        # the window: the label takes the room there is and clips the rest.
+        self._msg.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self._msg.setMinimumWidth(0)
         self._msg_timer = QTimer(self)
         self._msg_timer.setSingleShot(True)
         self._msg_timer.timeout.connect(self.clearMessage)
@@ -2619,6 +2623,10 @@ class SlideWindow(QMainWindow):
         self._start_cards_ready = False
         self._start_thumbs = {}
         self._right_stack = QStackedWidget()
+        # The stack would take its widest page's minimum (the Welcome page's,
+        # ~1000 px) even while that page is hidden, which stopped the PDF
+        # frame from being dragged wider. The slide area can be narrow.
+        self._right_stack.setMinimumWidth(320)
         self._right_stack.addWidget(canvas_box)
         self._right_stack.addWidget(sp)
         # The overview of all the slides takes the slide's place when the

@@ -129,12 +129,12 @@ def main() -> int:
     win = SlideWindow(dark=dark, theme=theme)
     # Before the event loop runs, so "WYSIWYG only" never starts a compile.
     from .welcome import LAYOUT_DEFAULT
-    # Side by side used to be the default and was saved as everyone's
-    # choice; move everyone to the PDF in its own window once. A choice
-    # made after that is kept.
-    if not settings.value("layout_window_default_v1", False, type=bool):
+    # Visual + PDF side by side (the PDF at the left) is the default the
+    # user asked for; move everyone to it once (v1 had moved them to the
+    # PDF in its own window). A choice made after that is kept.
+    if not settings.value("layout_side_default_v2", False, type=bool):
         settings.setValue("layout_mode", LAYOUT_DEFAULT)
-        settings.setValue("layout_window_default_v1", True)
+        settings.setValue("layout_side_default_v2", True)
     win.apply_layout_mode(settings.value("layout_mode", LAYOUT_DEFAULT))
     _center_on_main_screen(win)
     splash.step("Opening the presentation")
