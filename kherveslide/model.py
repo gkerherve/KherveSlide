@@ -297,17 +297,53 @@ class Slide:
 # bg = slide background, text = titles / body / bullets, accent = links,
 # block titles, numbering… (the Office theme's Accent 1; a lighter blue on
 # the dark slide so it reads), muted = footers and subtitles.
+# The slide themes, PowerPoint-style: colours (background, text, accent,
+# muted) and one quiet decoration ("deco", drawn by the serializer behind
+# every slide): "" none, "left" / "right" an accent band down one side,
+# "top" / "bottom" a thin bar, "corner" a triangle in the bottom-right
+# corner, "frame" a thin accent border, "split" a dark band at the left.
 SLIDE_THEMES: dict[str, dict[str, str]] = {
     "Light": {"bg": "#FFFFFF", "text": "#000000", "accent": "#156082",
-              "muted": "#595959"},
+              "muted": "#595959", "deco": ""},
     "Dark": {"bg": "#262626", "text": "#FFFFFF", "accent": "#0F9ED5",
-             "muted": "#BFBFBF"},
+             "muted": "#BFBFBF", "deco": ""},
+    "Slate": {"bg": "#FFFFFF", "text": "#1F2937", "accent": "#2F5597",
+              "muted": "#5B6472", "deco": "left"},
+    "Ocean": {"bg": "#0E2841", "text": "#FFFFFF", "accent": "#4FC3F7",
+              "muted": "#B0C4D8", "deco": "bottom"},
+    "Sunrise": {"bg": "#FFF8F0", "text": "#3A2E2A", "accent": "#E97132",
+                "muted": "#7A675E", "deco": "top"},
+    "Forest": {"bg": "#F3F7F1", "text": "#1E3A1E", "accent": "#3B7D3B",
+               "muted": "#5E735E", "deco": "corner"},
+    "Berry": {"bg": "#FFFFFF", "text": "#2D1B2E", "accent": "#A02B93",
+              "muted": "#6E5A70", "deco": "right"},
+    "Charcoal": {"bg": "#1F1F1F", "text": "#F2F2F2", "accent": "#E8582A",
+                 "muted": "#B3B3B3", "deco": "bottom"},
+    "Mint": {"bg": "#EAF6F3", "text": "#12332F", "accent": "#13817A",
+             "muted": "#4E6E6A", "deco": "top"},
+    "Sand": {"bg": "#F5EFE3", "text": "#3B3026", "accent": "#B07D1A",
+             "muted": "#75664F", "deco": "frame"},
+    "Midnight": {"bg": "#10152B", "text": "#E6E9F5", "accent": "#7B8CFF",
+                 "muted": "#A4ABC8", "deco": "corner"},
+    "Rose": {"bg": "#FFF5F7", "text": "#402030", "accent": "#C2185B",
+             "muted": "#7A5966", "deco": "left"},
+    "Studio": {"bg": "#FFFFFF", "text": "#222222", "accent": "#C43E1C",
+               "muted": "#666666", "deco": "split"},
 }
 
 
 def slide_theme(name) -> str:
-    """"Light" or "Dark": any other name (an old beamer theme) is Light."""
-    return "Dark" if str(name or "").strip().lower() == "dark" else "Light"
+    """The SLIDE_THEMES name for *name* (any case); any other name (an
+    old beamer theme) is Light."""
+    key = str(name or "").strip().lower()
+    return next((n for n in SLIDE_THEMES if n.lower() == key), "Light")
+
+
+def theme_is_dark(name) -> bool:
+    """True when the theme's background is dark (white text)."""
+    bg = SLIDE_THEMES[slide_theme(name)]["bg"].lstrip("#")
+    r, g, b = (int(bg[i:i + 2], 16) for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
 
 
 def theme_colours(deck_or_name) -> dict[str, str]:
@@ -321,7 +357,7 @@ class Deck:
     slides: list[Slide] = field(default_factory=list)
     title: str = "Presentation"
     author: str = ""
-    theme: str = "Light"          # "Light" | "Dark" (SLIDE_THEMES)
+    theme: str = "Light"          # a SLIDE_THEMES name
     # The presentation's typeface (serializer.FONT_FAMILIES key, PowerPoint's
     # "theme fonts"); "" = beamer's Latin Modern.
     font: str = ""

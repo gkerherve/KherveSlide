@@ -2922,12 +2922,18 @@ def test_slide_comments_round_trip_and_stay_out_of_the_pdf():
                for line in tex.splitlines() if "Check this figure" in line)
 
 
-# --- slide themes: Light (PowerPoint's look) and Dark, nothing else ---
+# --- slide themes: Light (PowerPoint's look), Dark, then accented ones ---
 
-def test_only_light_and_dark_slide_themes():
-    from kherveslide.model import SLIDE_THEMES, slide_theme, theme_colours
-    assert list(SLIDE_THEMES) == ["Light", "Dark"]
+def test_slide_themes():
+    from kherveslide.model import (SLIDE_THEMES, slide_theme, theme_colours,
+                                   theme_is_dark)
+    assert list(SLIDE_THEMES)[:2] == ["Light", "Dark"]
+    assert len(SLIDE_THEMES) >= 12
+    for t in SLIDE_THEMES.values():
+        assert {"bg", "text", "accent", "muted", "deco"} <= set(t)
     assert slide_theme("dark") == "Dark"
+    assert slide_theme("ocean") == "Ocean"
+    assert theme_is_dark("Ocean") and not theme_is_dark("Sunrise")
     assert slide_theme("Madrid") == slide_theme("") == "Light"
     assert theme_colours("Light")["bg"] == "#FFFFFF"
     assert theme_colours("Light")["text"] == "#000000"
@@ -3029,3 +3035,13 @@ def test_table_font_family_and_size():
     deck = Deck(slides=[Slide(objects=[t])])
     back = deck_from_json(deck_to_json(deck)).slides[0].objects[0]
     assert back.font_family == "tt" and back.font_pt == 12
+
+
+def test_theme_decoration_in_latex():
+    plain = serialize_deck(Deck(slides=[Slide(title="T")]))
+    assert "\\newcommand{\\ksThemeDeco}{}" in plain
+    assert "\\usepackage{tikz}" not in plain
+    tex = serialize_deck(Deck(theme="Slate", slides=[Slide(title="T")]))
+    assert "\\setbeamertemplate{background}{\\ksThemeDeco}" in tex
+    assert "\\fill[ksAccent]" in tex and "\\usepackage{tikz}" in tex
+    assert "{ksAccent}{HTML}{2F5597}" in tex

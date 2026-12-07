@@ -138,10 +138,13 @@ ribbon mode: View > Views switches Visual / Code (the live beamer source)
 of the tab row. Colours are PowerPoint's only (`ppt_colors.py`: Office
 theme grid + standard colours for text / fill / tables; `themes.py`
 holds just "PowerPoint" and "PowerPoint Dark" — the app's own look).
-The SLIDE themes are only two, at the user's request: **Light**
-(PowerPoint's look: white, black text, round "•" bullets in the text
-colour, a \huge frame title, no bars) and **Dark** (#262626, white
-text) — `model.SLIDE_THEMES`, written by `serializer._theme_lines`. No
+The SLIDE themes: **Light** (PowerPoint's look: white, black text,
+round "•" bullets in the text colour, a \huge frame title, no bars),
+**Dark** (#262626, white text), then accented PowerPoint-style ones the
+user asked for (Slate, Ocean, Sunrise, Forest, Berry, Charcoal, Mint,
+Sand, Midnight, Rose, Studio) — `model.SLIDE_THEMES`: colours plus one
+quiet "deco" (side band, top / bottom bar, corner, frame) that
+`serializer._theme_lines` draws as `\ksThemeDeco` behind every slide. No
 beamer themes, colour themes, theme gallery / wizard / builder / import
 — don't bring them back. Text coloured "" or #000000 follows the
 theme's text colour (canvas `text_color`). Switch: Design > Themes, View

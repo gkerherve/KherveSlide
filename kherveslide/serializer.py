@@ -606,7 +606,36 @@ def _theme_lines(deck) -> list[str]:
                  "enumerate subsubitem"):
         lines.append(f"\\setbeamercolor{{{item}}}"
                      "{use=normal text,fg=normal text.fg}")
+    # The theme's decoration, as a command: slides that set their own
+    # background layer (master, behind shapes) draw it first too.
+    deco = _THEME_DECO.get(c.get("deco", ""))
+    if deco:
+        lines.append("\\newcommand{\\ksThemeDeco}{\\begin{tikzpicture}"
+                     "\\useasboundingbox (0,0) rectangle "
+                     "(\\paperwidth,\\paperheight);" + deco
+                     + "\\end{tikzpicture}}")
+        lines.append("\\setbeamertemplate{background}{\\ksThemeDeco}")
+    else:
+        lines.append("\\newcommand{\\ksThemeDeco}{}")
     return lines
+
+
+# Each theme's decoration, drawn behind every slide (in TikZ, the page's
+# bottom-left at the origin).
+_THEME_DECO = {
+    "left": "\\fill[ksAccent] (0,0) rectangle (0.18,\\paperheight);",
+    "right": "\\fill[ksAccent] (\\paperwidth-0.25cm,0) rectangle "
+             "(\\paperwidth,\\paperheight);",
+    "top": "\\fill[ksAccent] (0,\\paperheight-0.12cm) rectangle "
+           "(\\paperwidth,\\paperheight);",
+    "bottom": "\\fill[ksAccent] (0,0) rectangle (\\paperwidth,0.12);",
+    "corner": "\\fill[ksAccent] (\\paperwidth,0) -- "
+              "(\\paperwidth-1.6cm,0) -- (\\paperwidth,1.6) -- cycle;",
+    "frame": "\\draw[ksAccent,line width=0.6pt] (0.2,0.2) rectangle "
+             "(\\paperwidth-0.2cm,\\paperheight-0.2cm);",
+    "split": "\\fill[ksAccent] (0,0) rectangle (0.28,\\paperheight);"
+             "\\fill[ksAccent!35] (0.28,0) rectangle (0.34,\\paperheight);",
+}
 
 
 _DASH_TIKZ = {"dashed": ", dashed", "dotted": ", dotted"}
@@ -953,6 +982,7 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
         parts.extend(bg_canvas)
         if tmpl_parts:
             parts.append("\\setbeamertemplate{background}{%")
+            parts.append("\\ksThemeDeco")
             parts.extend(tmpl_parts)
             parts.append("}")
     parts.append(f"\\begin{{frame}}[{opts}]")
@@ -1136,6 +1166,8 @@ def serialize_deck(deck: Deck) -> str:
     needs_opacity = any(isinstance(o, SlidePicture) and o.opacity < 1.0
                         for o in _all_objs)
     needs_shadow = any(getattr(o, "shadow", False) for o in _all_objs)
+    if theme_colours(deck).get("deco") and not (needs_tikz or needs_opacity):
+        lines.append("\\usepackage{tikz}")      # the theme's decoration
     if needs_tikz or needs_opacity:
         # tikz also drives image opacity (a node with opacity= tints it).
         lines.append("\\usepackage{tikz}")

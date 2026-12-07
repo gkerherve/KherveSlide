@@ -3787,6 +3787,46 @@ def slide_theme(dark: bool = False) -> QIcon:
     return c.done()
 
 
+def theme_card(t: dict) -> QIcon:
+    """Design > Themes: the theme as a small slide — its background, its
+    decoration in the accent, a title and bullet lines in its text
+    colour."""
+    c = _W()
+    page = QColor(t["bg"])
+    ink = QColor(t["text"])
+    acc = QColor(t["accent"])
+    c.rect(2.5, 4, 19, 16, color=_ink(), fill=page, r=1)
+    p = c.p
+    p.setPen(Qt.NoPen)
+    p.setBrush(acc)
+    deco = t.get("deco", "")
+    if deco == "left":
+        p.drawRect(QRectF(3, 4.5, 1.6, 15))
+    elif deco == "split":
+        p.drawRect(QRectF(3, 4.5, 2.4, 15))
+    elif deco == "right":
+        p.drawRect(QRectF(19.4, 4.5, 1.6, 15))
+    elif deco == "top":
+        p.drawRect(QRectF(3, 4.5, 18, 1.2))
+    elif deco == "bottom":
+        p.drawRect(QRectF(3, 18.3, 18, 1.2))
+    elif deco == "corner":
+        from PySide6.QtGui import QPolygonF
+        p.drawPolygon(QPolygonF([QPointF(21, 19.5), QPointF(15.5, 19.5),
+                                 QPointF(21, 14)]))
+    elif deco == "frame":
+        p.setBrush(Qt.NoBrush)
+        p.setPen(acc)
+        p.drawRect(QRectF(4, 5.5, 16, 13))
+    x0 = 7.5 if deco in ("left", "split") else 5.5
+    c.line(x0, 8.5, 15, 8.5, ink, 1.8)
+    for y in (12, 14.4):
+        p.setPen(Qt.NoPen); p.setBrush(acc)
+        p.drawEllipse(QRectF(x0, y - 0.7, 1.4, 1.4))
+        c.line(x0 + 2.8, y, 17, y, ink, 1)
+    return c.done()
+
+
 def clear_background() -> QIcon:
     c = _W(); c.rect(2.5, 4, 19, 16, fill=_paper(), r=1)
     c.line(8, 8, 16, 16, _red(), 1.8); c.line(16, 8, 8, 16, _red(), 1.8)

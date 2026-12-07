@@ -150,7 +150,8 @@ class ViewBar(QWidget):
         """Show the presentation's theme without emitting themeChosen."""
         sw = self.theme_switch
         sw.blockSignals(True)
-        sw.setChecked(name == "Dark")
+        from .model import theme_is_dark
+        sw.setChecked(theme_is_dark(name))
         sw.blockSignals(False)
         sw.update()
 

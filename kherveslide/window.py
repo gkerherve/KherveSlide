@@ -1024,7 +1024,9 @@ class SlideWindow(QMainWindow):
         tips = {"Light": "White slides, black text — PowerPoint's own look",
                 "Dark": "Dark slides, white text"}
         for name in SLIDE_THEMES:
-            a = QAction(icons.slide_theme(name == "Dark"), name, self)
+            tips.setdefault(name, f"The {name} theme: its colours on every "
+                            "slide, with its own accent")
+            a = QAction(icons.theme_card(SLIDE_THEMES[name]), name, self)
             a.setCheckable(True)
             a.setToolTip(tips[name])
             a.setStatusTip(tips[name])

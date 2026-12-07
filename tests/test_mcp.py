@@ -171,7 +171,10 @@ def test_presentation_settings(window):
 def test_light_and_dark_themes(window):
     th = _run(window, "get_theme")
     assert th["theme"] == "Light" and th["colours"]["bg"] == "#FFFFFF"
-    assert set(_run(window, "list_themes")["themes"]) == {"Light", "Dark"}
+    from kherveslide.model import SLIDE_THEMES
+    assert set(_run(window, "list_themes")["themes"]) == set(SLIDE_THEMES)
+    assert _run(window, "set_theme", theme="Ocean")["theme"] == "Ocean"
+    assert window.view_bar.theme_switch.isChecked()     # a dark theme
     assert _run(window, "set_theme", theme="Dark")["theme"] == "Dark"
     assert window.deck.theme == "Dark"
     assert "{ksBg}{HTML}{262626}" in window.latex_view.source()

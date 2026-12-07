@@ -160,14 +160,14 @@ TOOLS: list[dict] = [
                     "the typefaces and the slide layouts.",
      "input_schema": _obj({})},
     {"name": "get_theme",
-     "description": "The presentation's slide theme (Light or Dark) and "
+     "description": "The presentation's slide theme (Light, Dark, Slate, Ocean…) and "
                     "its colours.",
      "input_schema": _obj({})},
     {"name": "set_theme",
-     "description": "Switch the whole presentation to the Light or Dark "
-                    "theme.",
+     "description": "Switch the whole presentation to a slide theme "
+                    "(list_themes names them).",
      "input_schema": _obj({"theme": {"type": "string",
-                                     "enum": ["Light", "Dark"]}},
+                                     "enum": list(__import__("kherveslide.model", fromlist=["x"]).SLIDE_THEMES)}},
                           ["theme"])},
     # ── build & files ────────────────────────────────────────────
     {"name": "compile",
@@ -592,9 +592,10 @@ class ToolExecutor:
                 "decorations": not d.plain_frames}
 
     def _t_set_theme(self, theme: str):
-        from .model import slide_theme
-        if theme.strip().lower() not in ("light", "dark"):
-            raise ToolError("The themes are Light and Dark.")
+        from .model import SLIDE_THEMES, slide_theme
+        if theme.strip().lower() not in {n.lower() for n in SLIDE_THEMES}:
+            raise ToolError("The themes are " + ", ".join(SLIDE_THEMES)
+                            + ".")
         self.deck.theme = slide_theme(theme)
         self._w._sync_theme_menus()
         self._show()
