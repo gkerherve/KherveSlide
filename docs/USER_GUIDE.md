@@ -1,483 +1,531 @@
-# KherveSlide User Guide
+# kSlide User Guide
 
-KherveSlide is a slide designer that works like PowerPoint — you drag,
-resize and stack text, pictures and shapes freely on a slide — but your
-presentation is written as LaTeX **beamer** and compiled to a PDF. You get
-the ease of PowerPoint and the typesetting of LaTeX: real equations,
-consistent themes, and a PDF that looks the same on every computer.
+kSlide is a slide designer that works like PowerPoint: you drag, resize
+and stack text, pictures and shapes freely on a slide. Behind the
+scenes your presentation is written as LaTeX **beamer** and compiled to
+a PDF, so you get PowerPoint's ease with LaTeX's typesetting: real
+equations, consistent themes, and a PDF that looks the same on every
+computer.
 
-Press **F1** at any time to open this guide.
+Press **F1** at any time to open this guide. The list of headings on the
+left jumps to a section; the search box finds a word.
+
+## If you know PowerPoint
+
+Most things are where you expect them:
+
+| In PowerPoint | In kSlide |
+|---------------|-----------|
+| The coloured title bar with AutoSave, Save, Undo | The same, at the top of the window |
+| File (backstage) | **File** tab: Home, New, Open, Info, Save, Save As, Print, Share, Export, Close |
+| Home, Insert, Draw, Design, Slide Show, Review, View, Help | The same tabs, button for button where possible |
+| Slide thumbnails at the left | The **compiled PDF** at the left: click a page to edit that slide |
+| Normal / Slide Sorter / Slide Master | View ▸ Presentation Views and Master Views |
+| Format Painter, Quick Styles, Shape Fill / Outline | Home ▸ Clipboard and Drawing, Draw ▸ Shape Styles |
+| Smart guides while dragging | The same: page edges and centre, other boxes' edges and centres |
+
+What is new: the **Math**, **Science** and **Office** tabs (kTeX's
+elements), the **Compile** and **History** tabs, and the small
+**padlock** on each box that says whether you place it or LaTeX does.
 
 ## Getting started
 
-When KherveSlide starts, the **Welcome page** fills the slide area:
+### The Welcome page
 
-- **New presentation**, **Open…**, **Import PowerPoint…** and
-  **Continue** (back to what was open).
-- **Templates** — empty presentations with a starting layout.
-- **Example presentations** — complete talks that show what KherveSlide
-  can do. Open one, look at how it is built, and change anything.
+When kSlide starts, the Welcome page covers the window, like
+PowerPoint's start screen:
+
+- **The orange rail** at the left: **Home**, **New**, **Open** and
+  **Back** (to the presentation that was open, also `Esc`).
+- **Search** — finds a template, an example or a recent file by name.
+- **Themes** — a row of pictures: **Blank Presentation**, the templates
+  and the example presentations. **More themes →** shows them all.
+- **Recommended** — the presentation you last edited, one click away.
+- **Recents** — a table of your recent presentations with when you last
+  opened them. Click one to open it.
 - **How do you want to work?** — see *Ways of working* below.
-- **Recent** — your recent presentations, listed on the left.
+- **Cancel** / **Create** — choose a theme or template, then Create.
 
-Untick *Show this page when KherveSlide starts* to skip it.
-**Help → Welcome page** brings it back at any time.
+Untick *Show this page when kSlide starts* to skip it. The **? ▾** menu
+at the right of the ribbon (or Help ▸ Welcome) brings it back.
 
 You can also open a presentation by **dragging a `.kslide` file onto the
-window** (a `.pptx` dropped the same way is imported).
+window**; a `.pptx` dropped the same way is imported.
 
-## Ways of working
+### Ways of working
 
 | Mode | What you see | Shortcut |
 |------|--------------|----------|
-| **Visual + PDF side by side** | The slide on the left, the compiled PDF on the right, updated as you edit. | `Ctrl+4` |
+| **Visual + PDF side by side** | The compiled PDF at the left, the slide you edit beside it, updated as you work. | `Ctrl+4` |
 | **Visual + PDF in its own window** | The PDF and console in a separate window (put it on a second screen). Close it to dock it back. | `Ctrl+5` |
 | **Visual only** | Just the slides and the editor, like PowerPoint. Nothing compiles while you work. | `Ctrl+6` |
 
-Switch from the **View** menu or the PDF button at the right of the
-toolbar.
+Switch at any time from the **View** tab.
 
 ## The window
 
-- **Slides** (left) — a thumbnail of every slide. Click one to edit it,
-  drag it to reorder. Fold the list away with **«** (or `Ctrl+B`) and
-  bring it back by clicking the thin *Slides* strip.
-- **Visual** tab — the slide you are editing. It is drawn to look like
-  the PDF: same fonts, the theme's colours, footer and bullets.
-- **LaTeX** tab — the beamer source of the whole presentation, kept up
-  to date as you edit. You can edit it by hand; *Regenerate from slides*
-  returns to the slides as the source.
-- **Console** tab — the LaTeX log of the last compile; look here when
-  the PDF does not appear.
-- **PDF** and **Overview** (right, in the side-by-side mode) — the
-  compiled result and every slide as a mini page.
-- **Frame / Header / Foot** fields — around the slide; see
-  *Titles, headers and footers*.
-- **The bar at the bottom**, as in PowerPoint: *Slide 3 of 12*, the
-  three views, the **slideshow** button (from the current slide; its
-  arrow offers the other ways), the zoom (out, fit, in) and, at the
-  right end, the **Light / Dark** switch.
+### The title bar
 
-### Normal, Overview and Master
+The orange bar at the top is PowerPoint's (on a Mac it is the window's
+own title bar, beside the close / minimise / zoom buttons).
+
+At the left:
+
+- **AutoSave** — when on, the presentation is saved a few seconds after
+  each change.
+- **Home** (back to the Welcome page), **Save**, **Undo**, **Redo** and
+  **···** for more commands.
+- The **Overleaf** switch and **Sync** (see *Overleaf*).
+
+In the middle: the presentation's name and the version of kSlide.
+
+At the right:
+
+- **Comments** — opens the Comments pane.
+- **Send feedback**, and the **coffee mug** (Buy me a coffee).
+- **Editing ▾** — the mode:
+  - *Editing*: as usual.
+  - *Reviewing*: the slides are locked, comments stay open.
+  - *Viewing*: read only.
+- **Share ▾** — Overleaf, send a copy, export.
+- The round **search** button — **Search tools**: type what you want
+  ("bullets", "theme", "print"); every ribbon button is listed with its
+  *Tab ▸ Group*. `Enter` opens the tab and runs the command.
+
+### The ribbon
+
+The tabs, from left to right: **File**, **Home**, **Insert**, **Math**,
+**Science**, **Office**, **Draw**, **Design**, **Slide Show**,
+**Review**, **Compile**, **History**, **View** and **Help**. Selecting a
+shape, picture, table or element adds its own tab (Shape Format,
+Picture Format, Table Design, Timeline, Chart Design…), as PowerPoint
+does.
+
+The icons at the right end of the tab row:
+
+- **Visual**, **Code**, **Console** — the three views (see below).
+- **Compile** (compile now) and **Auto-compile** (on / off).
+- **? ▾** — *User guide* (`F1`), *Keyboard shortcuts*, *Welcome page*,
+  *Check for updates*, *About kSlide*.
+- The **Settings** gear — the **Preferences** window: *General*,
+  *View*, *Proofing*, *Save*, *Overleaf*, *User Information* and
+  *Updates*.
+
+Hover over any button for its help: what it does, how to use it, and
+what it becomes in the PDF.
+
+On macOS the menu bar at the top of the screen repeats the ribbon's
+commands as classic menus: **File**, **Edit**, **View**, **Slide**,
+**Insert**, the **Compiler** menu (compile, auto-compile, packages), the
+**Slideshow** menu (present the PDF full screen or in presenter view),
+the **Git** menu (version history), **AI** and **Help**.
+
+### The PDF frame and the slide area
+
+- **The left frame is the compiled PDF**, on a grey desk. It scrolls
+  smoothly; **click a page to edit that slide**. The slide you are
+  editing is outlined in orange, and choosing a slide scrolls the PDF to
+  it. Before anything is compiled (or in Visual only) it shows slide
+  thumbnails instead; drag them to reorder.
+- **The divider** between the frame and the slide: drag it to make the
+  PDF bigger, or click the small arrow in its middle to fold the frame
+  away and back (`Ctrl+B`, View ▸ Show the PDF).
+- **The slide area** (light grey) holds the slide you are editing. It is
+  drawn to look like the PDF: same fonts, the theme's colours, footer
+  and bullets.
+- **Views** (View ▸ Views, or the corner icons): **Visual** is the slide
+  editor; **Code** is the live beamer source of the whole presentation;
+  **Console** is the LaTeX log of the last compile — look here when the
+  PDF does not appear.
+- **Detach PDF** (`Ctrl+5`) shows the full PDF viewer in its own window.
+- **The status bar**, as in PowerPoint: *Recent files* at the left,
+  *Slide 3 of 12*, the views, the **slideshow** button, the zoom and,
+  at the right end, the **Light / Dark** switch.
+
+### Normal, Slide Sorter and Slide Master
 
 - **Normal** — one slide in the Visual editor.
-- **Overview** — every slide as a mini page, in the *Overview* tab of
-  the right frame (or in the slide's place when you work in Visual
-  only). Click a slide to go to it, double-click to edit it, drag to
-  reorder, right-click for the slide menu; the *Size* slider makes the
-  mini pages bigger or smaller.
-- **Master** — the template behind every slide. What you put on it — a
-  logo, a line, a text, a picture — shows on all the slides, behind
-  their own content. The slides list then holds the master alone; an
-  orange bar says you are in the master, with **Close master view** to
-  go back. All three are also in the **View** menu.
+- **Slide Sorter** — every slide as a mini page. Click to go to a
+  slide, double-click to edit it, drag to reorder, right-click for the
+  slide menu.
+- **Slide Master** — the template behind every slide. A logo, line,
+  text or picture put on it shows on all slides, behind their own
+  content. An orange bar says you are in the master; **Close Master
+  View** goes back.
+
+## File: the backstage
+
+The **File** tab covers the window under the title bar, as in
+PowerPoint. `Esc` or the ← arrow goes back to the slides.
+
+- **Home** — new, and your recent presentations.
+- **New** — Blank Presentation and a picture of every template and
+  example presentation.
+- **Open** — browse, recent files, Import PowerPoint, an Overleaf .zip.
+- **Info** — where it is saved, number of slides, theme, Overleaf link.
+- **Save** (`Ctrl+S`) and **Save As** (`Ctrl+Shift+S`).
+- **Print** — see *Printing*.
+- **Share** — Overleaf, send a copy.
+- **Export** — PDF, PowerPoint, LaTeX, Overleaf .zip.
+- **Close**.
+
+A presentation is saved as a `.kslide` file, with a `.tex` copy beside
+it.
 
 ## Slides
 
-- **Add a slide**: the **+** button on the left toolbar (its small arrow
-  offers layouts with a picture of each), or **Slide → Add slide with
-  layout**.
-- **Right-click a slide** in the list to apply a layout to it, add a new
-  slide after it, duplicate, move, hide / show or delete it. **Delete**
-  removes the selected slide too.
-- **Move a slide**: drag it up or down in the list — an orange line shows
-  where it will land — or `Ctrl+Shift+↑` / `↓`.
-- **Hide a slide** (right-click ▸ *Hide slide*, or **Slide → Hide / show
-  slide**): it stays in the presentation, faded in the list with its
-  number struck through, but is left out of the PDF and the slideshow.
-  *Show slide* brings it back.
-- **Background colour**: **Slide → Background colour…**.
+- **Add a slide**: Home ▸ **New Slide** (its arrow offers the layouts,
+  with a picture of each).
+- **Layout** applies a layout; **Reset** puts the placeholders back
+  where the layout has them; **Section** starts a section (beamer's
+  `\section`).
+- **Right-click a slide** (in the PDF frame or the Slide Sorter) to add
+  a slide after it, duplicate, move, hide / show or delete it.
+- **Move a slide**: drag it in the Slide Sorter or the thumbnails, or
+  `Ctrl+Shift+↑` / `↓`.
+- **Hide a slide**: it stays in the presentation, faded, but is left out
+  of the PDF and the slideshow.
+- **Background**: Design ▸ **Format Background** / **Clear Background**.
 
 ## Text
 
-- **Add a text box**: the **T** button on the left toolbar, **Insert →
-  Text box**, or right-click an empty part of the slide.
+- **Add a text box**: Home ▸ Drawing ▸ **Text Box**, Insert ▸ Text, or
+  Draw ▸ Text Box. Click or drag on the slide.
 - **Type into a box**: double-click it. Click outside it (or press
-  `Esc`) when you are done.
-- **Format**: the toolbar at the top follows the selected box — font,
-  size, **bold** / *italic* (`Ctrl+B` / `Ctrl+I` while typing),
-  superscript, subscript, alignment, text and fill colours, bullets and
-  numbered lists.
-- **Fonts** (Home → Font): the default is LaTeX's own Latin Modern Sans,
-  the standard beamer font (Latin Modern Roman, the standard article font,
-  and Latin Modern Mono are just below). Then come about a hundred
-  **LaTeX fonts** — Fira Sans, Lato, Roboto, Inter, EB Garamond, TeX Gyre
-  Pagella (Palatino), Termes (Times), Heros (Helvetica), Source Code
-  Pro… — which compile on any machine, Overleaf too, and last **this
-  computer's fonts**. Type part of a name to find one. A font of this
-  computer only compiles where it is installed.
-- **Bullets** are PowerPoint's round “•”, in the theme's text colour.
-  Press `Tab` / `Shift+Tab` on a bullet to make it a sub-bullet or back.
+  `Esc`) when you are done. There is no properties panel: everything is
+  on the ribbon.
+- **Home ▸ Font**: font, size, A^ / A˅, Clear Formatting, **B** *I*
+  U S, x² x₂, Character Spacing, Change Case, Highlight, Font Colour.
+- **Home ▸ Paragraph**: Bullets, Numbering, list level, Line Spacing,
+  Columns, alignment, Text Direction, Align Text, SmartArt.
+- **Fonts**: the default is Latin Modern Sans, beamer's own font. Then
+  about a hundred **LaTeX fonts** (Fira Sans, Lato, Roboto, Inter, EB
+  Garamond, TeX Gyre Pagella…) that compile on any machine, Overleaf
+  included, and last **this computer's fonts**, which only compile where
+  they are installed. Type part of a name to find one.
+- **Bullets** are PowerPoint's round “•” in the text colour. `Tab` /
+  `Shift+Tab` on a bullet makes it a sub-bullet or back.
 - **Maths in text**: type it between dollar signs, e.g. `$E = mc^2$`.
-- **Box type** (the *Box* list on the toolbar): plain text, a beamer
-  block (*block*, *alert block*, *example block*), or a theorem,
-  definition, proof… with their own title bar.
+- **Colours** are PowerPoint's: the Office theme grid and the standard
+  colours. Text left black follows the slide theme (white on dark
+  themes).
 
-### Locked and free boxes
+## Selecting and placing objects
 
-Every object is either **free** — you place it exactly where you want
-and it lands there in the PDF — or **locked**, in which case beamer lays
-it out in the normal flow of the slide. Right-click an object and use
-**Lock position** (or click its padlock badge) to switch. Every box is
-free to start with — text, titles, pictures, tables, and the boxes of
-every layout and template — so you can drag it straight away; lock it
-only when you want beamer to place it. (Presentations saved earlier keep
-the lock each box had.)
+- A selected object has PowerPoint's look: a thin grey frame with round
+  handles. Drag to move, drag a handle to resize.
+- **Smart guides** appear while you move or resize: red lines when an
+  edge or centre lines up with the slide or another object.
+- **Select several**: drag a rectangle around them, or `Ctrl`-click
+  (`⌘`-click on a Mac).
 
-Hover over any toolbar icon for a detailed tooltip: what it does, how to
-use it step by step, and a tip.
+### The padlock: Locked to LaTeX or Placed freely
+
+Every object has a small padlock badge:
+
+- **Placed freely** (open, green) — the object lands in the PDF exactly
+  where you put it. This is how every new box starts.
+- **Locked to LaTeX** (closed, red) — beamer places it in the normal
+  flow of the slide, as plain LaTeX would.
+
+Click the padlock (or right-click ▸ **Lock position**) to switch. Hover
+it for an explanation; the status bar says the same.
+
+## Shapes, lines and drawing: the Draw tab
+
+The **Draw** tab holds:
+
+- **Drawing Tools**: **Draw** (freehand), **Line**, **Arrow**.
+- **Shapes**: rectangles, ellipses, arrows, stars, callouts…, and
+  **Flowchart**.
+- **Text**: **Text Box** and **Edit Shape Text**.
+- **Picture**.
+- **Shape Styles**: **Quick Styles**, **Fill**, **Outline**.
+- **Arrange**: **Group** (`Ctrl+G`), **Ungroup** (`Ctrl+Shift+G`),
+  **Bring Forward**, **Send Backward** and the Arrange menu (front, back,
+  align, distribute).
+
+**Shapes hold text**, as in PowerPoint: double-click a shape (or Draw ▸
+**Edit Shape Text**) and type. The text is centred in the shape and
+moves with it.
+
+Other tools:
+
+- **Tables**: Insert ▸ Table — pick the size; double-click a cell to
+  type. The Table Design and Layout tabs offer styles, header row, rows
+  and columns. With the table selected, Home ▸ Font sets the font of the
+  whole table.
+- **Grid and snapping**: View ▸ Show grid (`Ctrl+'`), Snap to grid, Snap
+  to objects.
+- **Copy / Paste / Duplicate**: `Ctrl+C` / `Ctrl+V` / `Ctrl+D`, also
+  between two kSlide windows. **Format Painter** copies the look of one
+  object onto another.
 
 ## Pictures, video and drawings
 
-- **Picture**: **Insert → Picture**, the picture button, or simply drag an
-  image file onto the slide. Double-click a picture to crop, rotate,
-  replace or draw on it. Right-click for transparency, aspect lock and
-  *Export to PNG*.
-- **Video**: **Insert → Video…** — shown with a poster image; in the PDF
-  it is a click-to-play link.
-- **Drawing**: **Insert → Drawing…** opens the drawing editor (shapes,
-  arrows, dimensions, flowchart, electrical, optics, maths and labware
-  symbols). The drawing is placed as a sharp vector picture;
-  double-click it to edit it again.
+- **Picture**: Insert ▸ Picture, or drag an image file onto the slide.
+- **Edit picture** (double-click a picture, or Picture Format ▸ Adjust):
+  crop by dragging the frame, rotate, and PowerPoint's effects —
+  corrections, colour, artistic effects, transparency and fade, soft
+  edges, glow, reflection — with a live result. A transparent picture
+  is shown on white. **Reset all effects** starts again.
+- **Video**: Insert ▸ Video — shown with a poster image; in the PDF it
+  is a click-to-play link.
+- **Drawing**: Insert ▸ Drawing opens the drawing editor (shapes,
+  arrows, dimensions, electrical, optics, maths and labware symbols). It
+  is placed as a sharp vector picture; double-click to edit it again.
 
 ## Equations and chemistry
 
 - **Equation builder** (`Ctrl+Shift+E`): build the equation visually —
-  fractions, integrals, matrices, Greek letters — or type LaTeX. The box
-  shows the rendered equation; double-click it to edit.
+  fractions, integrals, matrices, Greek letters — or type LaTeX.
+  Double-click the box to edit it.
 - **Chemical reaction** (`Ctrl+Shift+R`): reactions written the mhchem
   way, e.g. `2H2 + O2 -> 2H2O`, with a live preview.
 - **Chemical structure** (`Ctrl+Shift+T`): molecules drawn with chemfig
-  (rings, bonds, wedges), placed as a sharp picture; double-click it to
-  edit.
+  (rings, bonds, wedges); double-click to edit.
 
-## Elements: timelines, charts, diagrams, science and office
+## Elements: Math, Science and Office
 
 kSlide has kTeX's elements, on the same ribbons as kTeX:
 
 - **Insert ▸ Boxes, Illustrations, Elements**: checklist, spreadsheet,
-  diagrams (mind map, tree and family tree, UML, folder tree), charts
-  (quick chart, Gantt chart, gauges), cute animals, pull quote, sidebar,
-  QR code and barcode, code listing, rating.
+  diagrams (mind map, tree, UML, folder tree), charts (quick chart,
+  Gantt, gauges), pull quote, sidebar, QR code and barcode, code
+  listing, rating…
 - **Math**: annotated equation, algorithm, function plot, statistics,
-  Venn diagram, number line, geometry, unit circle, compass
-  construction, 3D shapes.
-- **Science**: 3D molecule, unit cell (NaCl, diamond, perovskite…),
-  reaction scheme, MO diagram, hazard labels, Bohr model, element tiles,
-  data plot, circuit, ray diagram, Feynman diagram, wave, forces, energy
-  levels, and the Fields drop-downs (chemical engineering, architecture,
-  earth science, quantum circuits, electronics).
-- **Office**: letterhead, signature, stamp, agenda, action items,
-  calendar, forms, certificate, timeline / rota / Gantt, progress bars,
-  steps, teaching and lecturing sheets, lab notebook, risk matrix, safety
-  signs, finance (invoice, budget, KPI cards, waterfall…) and business
-  (org chart, SWOT, comparison, infographic…).
+  Venn diagram, number line, geometry, unit circle, 3D shapes…
+- **Science**: 3D molecule, unit cell, reaction scheme, MO diagram,
+  hazard labels, Bohr model, circuit, ray diagram, Feynman diagram,
+  energy levels, and the Fields menus…
+- **Office**: agenda, action items, calendar, certificate, timeline,
+  progress bars, steps, risk matrix, safety signs, finance (budget, KPI
+  cards, waterfall…) and business (org chart, SWOT, comparison,
+  infographic…).
 
-Clicking one opens its editor: its settings on the left (text, numbers,
-choices, colours, and tables you can add rows to), a live preview at the
-right, as it will look on the slide. **Insert** puts it on the slide as a
-sharp picture in the presentation's colour; drag and resize it like any
-picture. Double-click it to change its settings.
+Clicking one opens its editor: its settings on the left, a live preview
+on the right. **Insert** puts it on the slide as a sharp picture; drag
+and resize it like any picture. Double-click it to change its settings.
 
-Selecting an element opens its own tab, as in kTeX (Timeline, Chart
-Design, Checklist…): **Edit**, its options in one click (columns, bars,
-line or pie; boxes or circles; the molecule; the pictograms…), **Colour**,
-**Bring Forward / Send Backward**, **Delete** and **Close**. Every change
-can be undone.
-
-- A chart's title (and the title of any element that has one) is set from
-  its tab: **Chart Design → Chart Title…** (**Title…** on the others).
-  The title is part of the drawing, so it is not typed into on the slide.
+Selecting an element opens its own tab (Timeline, Chart Design,
+Checklist…): **Edit…**, its options in one click, **Colour**, **Bring
+Forward / Send Backward**, **Delete** and **Close**. A chart's title is
+set there too (Chart Design ▸ Chart Title…). Every change can be undone.
 
 ## Flowcharts
 
-**Flowchart builder** (`Ctrl+Shift+F`, or the flowchart button on the
-left toolbar) builds a LaTeX (TikZ) flowchart by clicking:
+The **Flowchart** builder (`Ctrl+Shift+F`, Draw ▸ Flowchart) builds a
+LaTeX (TikZ) flowchart by clicking:
 
 - **Click a shape** in the palette — start / end, process, decision,
   input / output, document, data, sub-process, connector, note — to add
-  it after the selected box, joined by an arrow. A chain grows as fast
-  as you click.
+  it after the selected box, joined by an arrow.
 - **Drag** boxes to move them (they snap to a grid); **Ctrl / ⌘-click**
   another box to draw an arrow to it; **Delete** removes the selection.
-- **Edit** the text of a box, or the label of an arrow (*Yes*, *No*…), in
-  the panel on the right; LaTeX maths is welcome, and `\\` starts a new
-  line. Arrows can be automatic, straight or elbowed, and dashed.
-- **Arrow** and **Line** tools (end of the palette): click the box it
-  starts from, then the box it goes to; keep clicking pairs to draw
-  more, and click empty space to stop. A line has no arrowhead.
-- **Which way it points**: select a link and choose its **Arrowheads**
-  — arrow, reversed arrow, both ends, or a plain line (also on its
-  right-click menu); **Reverse direction** swaps its ends.
-- **Which sides it joins**: **Leaves from** and **Arrives at** pick the
-  top, bottom, left or right of each box (or Automatic) — handy for
-  loops and links that go round other boxes.
-- **Curves**: the **Curve** tool, or *Route → Curved*. **Bend** sets how
-  much it bows (positive to the left, negative to the right); when both
-  sides are chosen the curve leaves the one and arrives into the other.
-- **Direction**: top to bottom, or left to right. **Colours**: your
-  presentation's own, or a ready-made scheme. **Tidy up** lays the chart
-  out by itself. **Start from** offers ready-made charts.
-- The **preview** is compiled with LaTeX — exactly what lands on the
-  slide. **Show LaTeX** gives the TikZ code.
+- **Edit** the text of a box or the label of an arrow (*Yes*, *No*…) in
+  the panel on the right; LaTeX maths is welcome, `\\` starts a new line.
+- **Arrow**, **Line** and **Curve** tools; **Arrowheads**, **Reverse
+  direction**, **Leaves from** / **Arrives at** and **Bend** shape each
+  link.
+- **Direction** (top to bottom or left to right), **Colours**, **Tidy
+  up** and **Start from** (ready-made charts).
+- The preview is compiled with LaTeX — exactly what lands on the slide.
+  **Show LaTeX** gives the TikZ code.
 
-The chart is placed on the slide as a sharp picture; double-click it to
-edit it again. Its TikZ code is saved beside the presentation
-(`figures/flowchart_001.tikz`) to reuse in any LaTeX document.
+The chart is placed as a sharp picture; double-click it to edit again.
+Its TikZ code is saved beside the presentation
+(`figures/flowchart_001.tikz`).
 
-## Tables, shapes and lines
+## Design: themes, size and background
 
-- **Insert → Table** — pick the size; double-click a cell to type in it.
-  **Table design…** offers ready-made styles; right-click for rows,
-  columns, header row, caption and properties. With the table selected,
-  **Home → Font** sets the font type and size of the whole table (and
-  A^ / A˅ step it up or down).
-- **Insert → Shapes** — rectangles, ellipses, arrows, stars, speech
-  bubbles… Right-click a shape for its colours, outline and transparency.
-  Put a text box on top of a shape to label it.
-- **Lines and arrows** — from the left toolbar; drag their ends.
+### Themes
 
-## Arranging objects
+kSlide has **37 slide themes**: **Light** (PowerPoint's own look:
+white, black text, round bullets, a big title) and **Dark**, then
+coloured themes with their own decorations — Slate, Ocean, Sunrise,
+Forest, Berry, Charcoal, Mint, Sand, Midnight, Rose, Studio, Harbour,
+Ember, Lagoon, Meadow, Plum, Citrus, Graphite, Coral, Arctic,
+Terracotta, Emerald, Lavender, Copper, Sky, Crimson, Olive, Neon, Peach,
+Navy, Steel, Sunset, Paper, Aqua and Monochrome.
 
-- **Select several**: drag a rectangle around them, or `Ctrl`-click
-  (`⌘`-click on a Mac).
-- **Group** (`Ctrl+G`) / **Ungroup** (`Ctrl+Shift+G`).
-- **Order**: bring to front / send to back from the left toolbar or the
-  right-click menu.
-- **Grid and snapping**: **View → Show grid** (`Ctrl+'`), **Grid size**,
-  **Snap to grid**, **Snap to objects**.
-- **Copy / paste / duplicate**: `Ctrl+C` / `Ctrl+V` / `Ctrl+D` — also
-  between two KherveSlide windows (**File → New window**).
+- **Design ▸ Themes** shows the first few; **More Themes ▾** lists them
+  all with a picture of each.
+- **View ▸ Slide theme** offers the same list.
+- The **Light / Dark switch** at the right end of the status bar flips
+  between the two plain themes.
 
-## Titles, headers and footers
+A theme applies to the whole presentation; `Ctrl+Z` switches back. Text
+with no colour of its own follows the theme; a colour you picked stays.
+Presentations made with an older kSlide open in Light (or Dark if they
+had a dark background).
 
-- **Frame title**: the *Frame* field above the slide — the slide's big
-  title, at its top left.
-- **Header** and **Left / Centre / Right foot**: the fields around the
-  slide. **Double-click a field** to pick what goes in it: slide number,
-  *n / N*, today's date, the year, the presentation title, the author…
-  each shown with how it will look.
-- **Slide numbers** and **navigation symbols**: **Edit → Presentation**.
-- **Title and author** of the presentation: **Edit → Presentation**.
+### Other Design settings
 
-## Themes
+- **Slide Size** — 16:9, 4:3, or a custom size.
+- **Format Background** / **Clear Background** — one slide's colour.
+- **Frame Title** — show or hide the slide titles.
+- **Navigation Symbols** — beamer's little navigation icons at the
+  bottom right. They are **off** by default; switch them on here.
 
-There are two slide themes, for the whole presentation:
+### Headers and footers
 
-- **Light** — PowerPoint's own look: white slides, black text, round
-  “•” bullets, a big title at the top left.
-- **Dark** — the same, on dark slides with white text.
-
-Switch with the **Light / Dark switch** at the right end of the bar at
-the bottom of the window, with **Design → Themes**, or with
-**View → Slide theme**. `Ctrl+Z` switches back. Text with no colour of
-its own (black) follows the theme, so it turns white on Dark slides; a
-colour you picked stays as it is. **Format Background** still colours
-one slide. **Show theme decorations** switches the frame title and the
-footer off for plain slides.
-
-Presentations made with an older kSlide open in Light — or in Dark if
-their custom theme had a dark background.
-
-**Edit → Page setup…** sets the slide shape (16:9, 4:3…), a custom size
-and the margin.
+**Insert ▸ Header & Footer** places the date, a footer text and the
+slide number where PowerPoint does, on every slide. **Double-click the
+footer area** of a slide to edit it in place (the number opens Header &
+Footer).
 
 ## Templates and examples
 
-- **File → Templates → New presentation from template**.
-- **File → Templates → Save current presentation as template…** turns
-  your presentation into a template (rename or delete them there too).
-- **File → Example presentations** — a research talk, a lecture, a
-  project update, a maths seminar, diagrams & workflows, and a dark
-  lightning talk.
+- **File ▸ New** or the Welcome page's Themes: Blank Presentation, the
+  templates, and the example presentations — complete talks (pitch,
+  company overview, marketing plan, thesis defence, workshop, a dark
+  quarterly review, a research talk, a lecture…). Open one, see how it
+  is built, change anything.
+- **Save current presentation as template…** turns your presentation
+  into a template.
 
 ## Compiling and the PDF
 
+- The PDF compiles by itself shortly after each change (in the two PDF
+  modes). The **Auto-compile** icon turns this on or off; **Compile**
+  (`Ctrl+R`) compiles now. Both are also on the Compile tab.
+- **Skip images** (Compile ▸ Options) compiles faster with placeholder
+  boxes instead of pictures.
+- Compile ▸ Output: **Export PDF**, **Export LaTeX**, **Export
+  PowerPoint**.
+- Compiling works **offline**: the installer ships the tectonic engine
+  and the LaTeX packages kSlide uses. A package not in the bundle is
+  downloaded the first time it is needed, then kept.
+
 ### Show in Visual, Code and PDF
 
-Right-click to jump to the same place in another view, as in kTeX:
+Right-click to jump to the same place in another view:
 
-- **Visual** (a box): **Show in Code** selects its text in the beamer
-  source; **Show in PDF** marks it on its page. While you type in a box,
-  it is the word at the caret.
-- **Code**: **Show in Visual** opens the box and selects the very word
-  you right-clicked (the third "the" of a box lands on the third "the");
-  **Show in PDF** marks that word on the slide's page.
+- **Visual** (a box): **Show in Code** selects its text in the source;
+  **Show in PDF** marks it on its page.
+- **Code**: **Show in Visual** opens the box and selects the word you
+  right-clicked; **Show in PDF** marks that word on the page.
 - **PDF**: **Show in Visual** / **Show in Code** go to the word you
   right-clicked.
 
-- The PDF compiles automatically shortly after each change (in the two
-  PDF modes). The round green-arrow button turns this on or off; the
-  green **▶** button (`Ctrl+R`) compiles now.
-- **Skip images** (toolbar) compiles faster with placeholder boxes
-  instead of pictures — handy for long presentations.
-- **File → Export PDF…** saves the PDF; **File → Export LaTeX (.tex)…**
-  saves the beamer source.
-- Compiling works **offline**. The installer ships the tectonic engine
-  and the LaTeX packages KherveSlide uses, so a new install compiles
-  straight away without internet. A package that is not in the bundle
-  is downloaded the first time a slide needs it, then kept.
-- The **Compiler** menu shows the engine's state: **Compiler →
-  Compiler status…** says where tectonic is, its version, the package
-  cache and its size, and whether slides compile offline.
-  **Compiler → Download offline bundle…** fetches every package and
-  theme in one go (e.g. before travelling); the menu item shows ✔ and
-  the cache size once it is done.
-
 ## Printing
 
-**File → Print…** (`Ctrl+P`, or **File → Print preview…**) opens one
-window: the settings on the left, a live preview of the printed pages
-on the right.
+**File ▸ Print** (`Ctrl+P`) shows the settings beside a live preview:
 
-- **Layout**: *Full page slides* (one per page, landscape) or
-  *Handouts* with 2, 3, 4, 6 or 9 slides per page — the 3-per-page
-  handout has lines beside each slide for notes.
+- **Layout**: *Full page slides* or *Handouts* with 2, 3, 4, 6 or 9
+  slides per page (3 per page has lines for notes).
 - **Print**: all slides, the current slide, or a list such as `1-3, 5`.
-- **Colour** or **Greyscale**, a thin **frame** round each slide, and the
-  **title, date and page numbers** on every page.
-- **Print…** opens the system print window (printer, copies, paper);
-  **Save as PDF…** keeps the pages — e.g. the handouts — as a PDF.
+- **Colour** or **Greyscale**, a thin **frame** round each slide, and
+  the **title, date and page numbers** on every page.
+- **Print…** opens the system print window; **Save as PDF…** keeps the
+  pages as a PDF.
 
-What is printed is the compiled PDF, exactly as in the slideshow; hidden
-slides are left out.
+What is printed is the compiled PDF; hidden slides are left out.
 
 ## Export to PowerPoint
 
-**File → Export PowerPoint (.pptx)…** asks how the slides should arrive:
+**File ▸ Export ▸ PowerPoint (.pptx)** asks how the slides should
+arrive:
 
-- **Editable** (recommended): titles, text boxes (bold, italic, colours,
-  bullets and numbering), pictures (cropped, rotated, faded), tables,
-  shapes, lines, arrows and videos become real PowerPoint objects you can
-  change. The theme — title bar, footers, slide numbers, background and
-  the master — is each slide's background, so it looks like the PDF.
-  Equations, beamer blocks and theorems, and pictures with effects come
-  in as exact pictures cut from the PDF.
-- **Exact look**: every slide is one picture, identical to the PDF — for
-  presenting from a computer without KherveSlide.
+- **Editable** (recommended): titles, text boxes, pictures, tables,
+  shapes, lines and videos become real PowerPoint objects. The theme is
+  each slide's background, so it looks like the PDF. Equations and
+  pictures with effects come in as exact pictures.
+- **Exact look**: every slide is one picture, identical to the PDF.
 
-Pick the picture quality (150–300 dpi). Hidden slides go along hidden,
-or can be left out. PowerPoint fonts stand in for LaTeX's Latin Modern
-(Calibri, Cambria, Consolas — or the presentation's typeface), so a line may
-break in a slightly different place.
+PowerPoint fonts stand in for LaTeX's Latin Modern, so a line may break
+in a slightly different place.
 
 ## Slideshow
 
-Present the compiled PDF full screen from the **Slideshow** menu:
+Present the compiled PDF from the **Slide Show** tab:
 
 | Command | What happens | Shortcut |
 |---------|--------------|----------|
-| **From the beginning** | Full screen from slide 1. | `F5` |
-| **From the current slide** | Full screen from the slide you are on. | `Shift+F5` |
-| **Presenter view** | The slides on the other screen; on yours, the current and next slide, the slide count, a timer and the clock. | `Alt+F5` |
-| **Current + next slide** | Two screens: the current slide on one, the next on the other. | |
-| **In a window** | A normal, resizable window — beside other work or shared in a video call — with a player bar (see below). `F` switches it to full screen and back. | |
+| **Play from Start** | Full screen from slide 1. | `F5` |
+| **Play from Current Slide** | Full screen from the slide you are on. | `Shift+F5` |
+| **Presenter View** | The slides on the other screen; on yours, the current and next slide, a timer and the clock. | `Alt+F5` |
+| **In a Window** | A resizable window with a player bar — handy in a video call. `F` toggles full screen. | |
 
-**Show the slides on** chooses the screen (normally the other one).
+**Monitor** chooses the screen the slides go on; a mode shows the
+current slide on one screen and the next on the other.
 
-### The slideshow window
-
-A slideshow **in a window** has a player bar under the slides: first,
-previous, **Play / Pause** and next; **Each slide** (seconds);
-**Once**, **Loop** or **Loop for…** (minutes); a *next in … s*
-countdown; the slide number; full screen and end. Press **Play** (or
-`S`) at any time to let the slides advance by themselves, and again to
-pause; change the seconds or the repeat while it runs. A *Once* run
-stops on the last slide and leaves the window open, ready to play
-again. In full screen the bar hides, and comes back when you move the
-mouse.
-
-### Automatic slideshow
-
-**Slideshow → Automatic slideshow…** plays the slides by themselves —
-for a kiosk, a poster session or a looping display. Choose:
-
-- **Each slide shows for** — the number of seconds per slide.
-- **Repeat** — *once through, then end*; *loop continuously* (until
-  `Esc`); or *loop for a set time* (in minutes).
-- **Show as** — full screen, in a window, or presenter view, and
-  whether to start from the current slide.
-
-During an automatic show, `S` pauses and resumes it; the arrow keys
-still move by hand (each slide then gets its full time again); a blank
-screen (`B` / `W`) holds the countdown. The presenter view shows how
-long until the next slide. Your choices are remembered.
+**Set Up ▸ Rehearse Timings / Automatic slideshow** plays the slides by
+themselves (kiosk, poster session): seconds per slide, once or in a
+loop, full screen, window or presenter view. `S` pauses and resumes.
 
 During the show: `→`, `Space`, `Page Down` or a click go forward; `←`,
 `Page Up` or a right-click go back; `Home` / `End`; type a number and
-press `Enter` to jump; `B` / `W` blank the screen black / white; `Esc`
-ends the show.
+`Enter` to jump; `B` / `W` blank the screen black / white; `Esc` ends.
+
+## Review: spelling, comments, finding text
+
+- Misspelt words are underlined in red; right-click one for suggestions.
+  Review ▸ **Spelling** (`F7`) goes through the whole presentation; the
+  language is in Preferences ▸ Proofing.
+- **Comments** (Review, or the title bar) opens the Comments pane: add a
+  comment to a slide, reply, resolve. Comments are kept in the `.tex` as
+  LaTeX comments.
+- **Find** (`Ctrl+F`, Home ▸ Editing) finds text across all slides.
 
 ## Saving and version history
 
-- **File** (the first ribbon tab, left of Home) opens PowerPoint's
-  backstage: **Home** (new + recent), **New** (blank, templates, example
-  presentations), **Open** (browse, recent, import PowerPoint, an Overleaf
-  .zip), **Info** (where it is saved, slides, theme, Overleaf link),
-  **Save**, **Save As**, **Print**, **Share** (Overleaf, send a copy),
-  **Export** (PDF, PowerPoint, LaTeX, Overleaf .zip) and **Close**. `Esc`
-  or ← goes back to the slides.
-
-- **File → Save** (`Ctrl+S`) saves a `.kslide` file (a `.tex` copy is
-  written next to it). Every action can be undone with `Ctrl+Z` and
-  redone with `Ctrl+Y`.
-- **Git** menu — every save also records a version, so you can go back:
-  **View version history…**, **Branches…**, and **Connect to GitHub /
-  GitLab…** to keep a copy online (**Save snapshot and upload** /
-  **Download latest from cloud**).
+- **Save** (`Ctrl+S`) writes the `.kslide` and a `.tex` copy.
+  **AutoSave** (title bar) does it a few seconds after each change.
+- **Every action can be undone** with `Ctrl+Z` and redone with `Ctrl+Y`
+  — theme changes, element edits and Overleaf merges included.
+- **History** tab — every save records a version, so you can go back:
+  version history, branches, and a copy on GitHub / GitLab.
 
 ## Overleaf
 
 A kSlide presentation is beamer LaTeX, so co-authors can work on it on
-overleaf.com, as in kTeX.
+overleaf.com.
 
-- **Set up Overleaf…** (Compile → Overleaf, File → Share, or the ▾ beside
-  the title bar's Overleaf switch) — paste the Git token of your Overleaf
-  account (Account Settings → Git Integration → Generate token). You do
-  this once; it is kept in your keychain.
-- **Link to an Overleaf project…** — paste the project's address from the
-  browser (`https://www.overleaf.com/project/…`). Each presentation has
-  its own project.
-- **Sync** (title bar, or Compile → Overleaf → Sync with Overleaf) — saves,
-  brings in what co-authors changed on Overleaf, then sends your changes.
-  The status bar says which way things went.
-- **Overleaf switch** in the title bar — AutoSync: the same every minute
-  (or every 2, 5 or 10 minutes, from its ▾), for this presentation only.
-- What comes back into the slides: slide titles, the words of text boxes,
-  and pictures co-authors replaced. Other edits made on Overleaf (new
-  frames, the preamble…) are reported; sending then asks before writing
-  over them (Overleaf keeps them in its History). If you both changed the
-  same box, theirs is kept and `Ctrl+Z` brings yours back.
-- **Free Overleaf plan** (no Git): File → Share → Free Overleaf plan →
-  **Download for Overleaf (.zip)** to upload as a new project, and **Get
-  changes from an Overleaf .zip** (Overleaf's Menu → Download → Source)
-  to bring their edits back.
-- The title bar also has **Save** and **Export PDF** beside AutoSave.
-
-## Spelling and finding text
-
-- Misspelt words are underlined in red; right-click one for suggestions.
-  **View → Check spelling** turns it on or off, **Spell-check language**
-  picks the language, **Edit → Check spelling…** (`F7`) goes through the
-  whole presentation.
-- **Edit → Find…** (`Ctrl+F`) finds text across all slides.
+- **Set up Overleaf…** (Compile ▸ Overleaf, File ▸ Share, the ▾ beside
+  the title bar's Overleaf switch, or Preferences ▸ Overleaf) — paste
+  your Overleaf account's Git token (Account Settings ▸ Git Integration).
+  You do this once; it is kept in your keychain.
+- **Link to Overleaf project…** — paste the project's address. Each
+  presentation has its own project.
+- **Sync** (title bar, or Compile ▸ Overleaf) — saves, brings in what
+  co-authors changed, then sends your changes.
+- **The Overleaf switch** in the title bar is AutoSync: the same every
+  minute (or 2, 5, 10 minutes, from its ▾).
+- What comes back into the slides: slide titles, the words of text
+  boxes, and pictures co-authors replaced. Other edits are reported, and
+  sending asks before writing over them. If you both changed the same
+  box, theirs is kept and `Ctrl+Z` brings yours back.
+- **Free Overleaf plan** (no Git): File ▸ Share ▸ *Download for
+  Overleaf (.zip)*, and *Get changes from an Overleaf .zip* to bring
+  edits back.
 
 ## AI assistant (Claude)
 
-**AI → Connect to Claude…** lets an AI assistant such as Claude Desktop
-or Claude Code work on the presentation you have open — add slides,
-write and lay out content, switch the Light / Dark theme, check each slide as an image. Tick *Let assistants connect*,
-press **Connect** next to your application, and restart it. Choose how
-much the assistant may do (*Read only*, *Edit* or *Full*). Everything it
-changes can be undone with `Ctrl+Z`.
+**AI ▸ Connect to Claude…** lets an assistant such as Claude Desktop or
+Claude Code work on the open presentation — add slides, write and lay
+out content, change the theme, check each slide as a picture. Tick *Let
+assistants connect*, press **Connect** next to your application and
+restart it. Choose how much it may do (*Read only*, *Edit* or *Full*).
+Everything it changes can be undone with `Ctrl+Z`.
 
-## Updates
+## Preferences and updates
 
-**Help → Check for updates…** looks for a newer KherveSlide on GitHub;
-**Update automatically** does it in the background and offers to
-restart when an update has been installed.
+The **Settings** gear (right of the ribbon) opens Preferences:
+
+- **General**, **View** — start-up, Welcome page, how you work.
+- **Proofing** — spelling and its language.
+- **Save** — AutoSave and where files go.
+- **Overleaf** — your token and sync interval.
+- **User Information** — your name, used as author and on comments.
+- **Updates** — check for a newer kSlide on GitHub, or update
+  automatically in the background (kSlide offers to restart).
+
+**? ▾ ▸ Check for updates** checks now.
 
 ## Keyboard shortcuts
+
+**? ▾ ▸ Keyboard shortcuts** lists them all. The main ones:
 
 | Action | Shortcut |
 |--------|----------|
@@ -486,25 +534,30 @@ restart when an update has been installed.
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` |
 | Copy / Cut / Paste / Duplicate | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` / `Ctrl+D` |
 | Group / Ungroup | `Ctrl+G` / `Ctrl+Shift+G` |
-| Find / Check spelling | `Ctrl+F` / `F7` |
+| Find / Spelling | `Ctrl+F` / `F7` |
 | Compile now | `Ctrl+R` |
-| Print / print preview | `Ctrl+P` |
-| Equation builder / Chemical reaction / Chemical structure | `Ctrl+Shift+E` / `Ctrl+Shift+R` / `Ctrl+Shift+T` |
-| Flowchart builder | `Ctrl+Shift+F` |
+| Print | `Ctrl+P` |
+| Equation / Chemical reaction / Chemical structure | `Ctrl+Shift+E` / `Ctrl+Shift+R` / `Ctrl+Shift+T` |
+| Flowchart | `Ctrl+Shift+F` |
 | Move slide up / down | `Ctrl+Shift+↑` / `Ctrl+Shift+↓` |
-| Show / hide the slides list | `Ctrl+B` |
+| Fold / unfold the PDF frame | `Ctrl+B` |
 | Show grid | `Ctrl+'` |
 | Side by side / PDF window / Visual only | `Ctrl+4` / `Ctrl+5` / `Ctrl+6` |
-| Slideshow / from current slide / presenter view | `F5` / `Shift+F5` / `Alt+F5` |
+| Slide show / from current slide / presenter view | `F5` / `Shift+F5` / `Alt+F5` |
 | This guide | `F1` |
+
+On a Mac, `Ctrl` is `⌘`.
 
 ## Troubleshooting
 
-- **The PDF does not appear** — look at the **Console** tab for the
-  LaTeX message. A missing package is downloaded automatically the
-  first time you are online.
-- **A theme or font is missing offline** — run **File → Download LaTeX
-  packages (offline)…** once while connected.
-- **Text looks different on the slide and in the PDF** — check the PDF:
-  it is the reference. Locked boxes are placed by beamer, so they may sit
-  elsewhere in the PDF; unlock them to place them exactly.
+- **The PDF does not appear** — open the **Console** (corner icon or
+  View ▸ Views) for the LaTeX message. A missing package is downloaded
+  the first time you are online.
+- **A box sits elsewhere in the PDF** — it is probably *Locked to
+  LaTeX*; click its padlock to place it freely.
+- **Text looks slightly different on the slide and in the PDF** — the
+  PDF is the reference.
+- **Nothing can be edited** — check the title bar's mode: *Reviewing*
+  and *Viewing* lock the slides; choose *Editing*.
+- **A font of this computer does not compile elsewhere** — pick one of
+  the LaTeX fonts instead; they compile anywhere, Overleaf included.

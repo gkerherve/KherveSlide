@@ -52,6 +52,8 @@ def apply(ribbon) -> int:
             b = t["button"]
             da = b.defaultAction()
             if da is not None:      # Qt copies the action's tip on change
+                if "How to use" in (da.toolTip() or ""):
+                    continue        # already has kSlide's step-by-step help
                 da.setToolTip(tip_html(tip, da.shortcut().toString()))
             else:
                 b.setToolTip(tip_html(tip))

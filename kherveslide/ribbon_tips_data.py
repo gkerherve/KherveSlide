@@ -1,7 +1,8 @@
 """Generated: the long hover help of every ribbon button (see
 ribbon_tips.py), keyed "Label|Tab ▸ Group[ ▸ Button]"."""
 # flake8: noqa
-TIPS: dict = {'3D Molecule|Science ▸ Chemistry': {'latex': 'Compiled by tectonic with '
+TIPS: dict = {'Navigation Symbols|Design ▸ Customise': {'latex': 'On: beamer\'s navigation symbols are drawn in the footline of every frame. Off: \\setbeamertemplate{navigation symbols}{}.', 'title': 'Navigation Symbols', 'what': "Shows or hides beamer's small grey navigation icons (previous / next slide, section, presentation, search) at the bottom-right of every page of the PDF. PowerPoint has none, so they are off for new presentations; turn them on if you present the PDF in a reader and like clicking through with them. Saved presentations keep their own setting."},
+ '3D Molecule|Science ▸ Chemistry': {'latex': 'Compiled by tectonic with '
                                               'TikZ ball shading to a PDF in '
                                               "the presentation's figures "
                                               'folder, cropped to its ink '
