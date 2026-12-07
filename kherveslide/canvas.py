@@ -955,6 +955,8 @@ class BoxItem(QGraphicsObject):
         sc = self.scene()
         if hasattr(sc, "clear_guides"):
             sc.clear_guides()
+        if sc is not None:
+            sc._multi_start = None
         self._resize_handle = None
         self._write_geometry()
         self.geometryChanged.emit()
@@ -998,6 +1000,9 @@ class BoxItem(QGraphicsObject):
                     and len(sc.selectedItems()) <= 1):
                 pos = sc.smart_rect(QRectF(pos, self._rect.size()),
                                     exclude=self).topLeft()
+            elif (hasattr(sc, "smart_rect") and len(sc.selectedItems()) > 1
+                    and sc.mouseGrabberItem() in sc.selectedItems()):
+                pos = sc.snap_selection(self, QPointF(value))
             # Allow parking a box on the grey pasteboard around the slide (it
             # just won't render in the PDF) — clamp only to the scene rect so
             # it can't be dragged out of reach entirely.
@@ -2106,6 +2111,28 @@ class SlideScene(QGraphicsScene):
                                          max(b, r.right()), t))
         self.update()
         return r
+
+    _multi_start = None
+
+    def snap_selection(self, item, value: QPointF) -> QPointF:
+        """A group (or several selected boxes) dragged together snaps as
+        ONE box: the union of their rectangles lines up with the page's
+        centre and edges and the other boxes, as a single box does. Every
+        selected item gets the same correction, so they stay together."""
+        sel = [it for it in self.selectedItems() if isinstance(it, BoxItem)]
+        start = self._multi_start
+        if start is None or item not in start[0] \
+                or set(start[0]) != set(sel):
+            pos0 = {it: QPointF(it.pos()) for it in sel}
+            union = QRectF()
+            for it in sel:
+                union = union.united(it.scene_rect())
+            start = self._multi_start = (pos0, union)
+        pos0, union = start
+        raw = value - pos0[item]
+        moved = union.translated(raw)
+        snapped = self.smart_rect(moved, exclude=item)
+        return value + (snapped.topLeft() - moved.topLeft())
 
     def clear_guides(self):
         if self._guides:

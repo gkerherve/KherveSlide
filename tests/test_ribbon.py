@@ -406,3 +406,26 @@ def test_padlock_explains_itself(monkeypatch):
     assert item.lock_tip_html().count("<br>") >= 3     # several lines
     assert "Locked to LaTeX" in w.statusBar().currentMessage()
     w.close()
+
+
+def test_a_group_snaps_as_one_box_to_the_page_centre(monkeypatch):
+    from PySide6.QtCore import QPointF
+    from kherveslide.model import SlideText
+    w = _window(monkeypatch)
+    w.slide.objects = [SlideText(text="a", x=0.1, y=0.1, w=0.1, h=0.1, group=1),
+                       SlideText(text="b", x=0.25, y=0.3, w=0.1, h=0.1, group=1),
+                       SlideText(text="c", x=0.7, y=0.7, w=0.1, h=0.1)]
+    w._reload_all()
+    sc = w.scene
+    a = next(i for i in w._items if i.obj.text == "a")
+    b = next(i for i in w._items if i.obj.text == "b")
+    for it in (a, b):
+        it.setSelected(True)
+    union = a.scene_rect().united(b.scene_rect())
+    # Drag so the group's centre lands 3 px right of the page centre.
+    dx = sc.page_w / 2 - union.center().x() + 3
+    got = sc.snap_selection(a, a.pos() + QPointF(dx, 0))
+    got_b = sc.snap_selection(b, b.pos() + QPointF(dx, 0))
+    assert abs((got.x() - a.pos().x()) - (dx - 3)) < 1e-6
+    assert abs((got_b.x() - b.pos().x()) - (dx - 3)) < 1e-6   # same shift
+    assert sc._guides
