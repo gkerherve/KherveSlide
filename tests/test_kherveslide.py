@@ -2190,6 +2190,10 @@ def test_offline_warmup_covers_every_offered_theme_and_font():
     for lib in TIKZ_LIBRARIES:                 # the flowchart builder
         assert lib in docs["flowchart"]
     assert "mhchem" in docs["chemistry"] and "chemfig" in docs["chemistry"]
+    # maths in small text needs Latin Modern's small optical sizes
+    assert "mol$^{-1}$" in docs["maths sizes"]
+    assert "{5}{6}" in docs["maths sizes"] or "fontsize{5" in docs[
+        "maths sizes"]
     # kTeX's elements, each with its own packages.
     assert "circuitikz" in docs["element circuit"]
     assert "element crystal" in docs and "element cards" not in docs

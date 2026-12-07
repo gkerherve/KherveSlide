@@ -37,6 +37,18 @@ def _documents() -> list[tuple[str, str]]:
             Slide(title="T", objects=[SlideText(
                 text="\\begin{itemize}\\item a\\end{itemize}")])],
             foot_center="x"))))
+    # Maths at every text size: a superscript in small text asks Latin
+    # Modern for its smaller optical sizes (lmsy8, lmmi6…), which a big-
+    # text document never loads — without this, "mol$^{-1}$" in a 12 pt
+    # box failed to compile offline.
+    maths = ("mol$^{-1}$, $x_2^{n}$, $\\frac{a}{b}$, $\\sqrt{\\alpha}$, "
+             "$\\sum_{i=1}^{n} \\pm \\leq \\infty$, $\\mathbf{v}$, "
+             "$\\mathcal{L}$")
+    docs.append(("maths sizes", serialize_deck(Deck(slides=[Slide(
+        title="T $x^2$", objects=[
+            SlideText(text=maths, font_pt=pt, y=0.02 * i, h=0.05, w=0.9)
+            for i, pt in enumerate((5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16,
+                                    18, 20, 24, 28, 32, 40, 48, 60))])]))))
     # The presentation typefaces (serializer.FONT_FAMILIES, set by a
     # PowerPoint import) are extra CTAN packages — warm them too.
     from .serializer import FONT_FAMILIES
