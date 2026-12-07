@@ -657,22 +657,12 @@ def _draw_bullets(painter, items: list, size_pt: float,
                    baseline - g.top_em * font_px, w, h), img)
 
 
-_PX_PER_PT: float | None = None
-
-
 def set_font_px(font: QFont, px: float) -> None:
-    """Size *font* to exactly *px* pixels, fractions included.
-    QFont.setPixelSize only takes whole pixels, which made canvas text up
-    to a few percent smaller than in the PDF (26.8 px drawn as 26); a
-    fractional point size converted at Qt's own pixels-per-point keeps
-    the size exact, so text wraps and fills its box as it prints."""
-    global _PX_PER_PT
-    if _PX_PER_PT is None:
-        from PySide6.QtGui import QFontInfo
-        probe = QFont()
-        probe.setPointSizeF(720.0)
-        _PX_PER_PT = (QFontInfo(probe).pixelSize() or 720) / 720.0
-    font.setPointSizeF(max(1.0, px / _PX_PER_PT))
+    """Size *font* to *px* pixels, rounded to the nearest whole pixel
+    (QFont only takes whole pixels; truncating made canvas text up to a
+    few percent smaller than the PDF's, and a point size is converted at
+    each device's own DPI, which on a Mac drew it far too big)."""
+    font.setPixelSize(max(1, int(round(px))))
 
 
 def canvas_font(pixel_size: float = 0, *, stretch: int = 0) -> QFont:
@@ -1163,6 +1153,18 @@ class BoxItem(QGraphicsObject):
 
 
 class TextBoxItem(BoxItem):
+    # Where TeX put this box's text in the compiled PDF (text_check) — None
+    # until a PDF of the slides exactly as they are has been read.
+    _pdf_check = None
+    _pdf_overflow = False
+
+    def set_pdf_check(self, check, overflow: bool = False) -> None:
+        if check is self._pdf_check and overflow == self._pdf_overflow:
+            return
+        self._pdf_check = check
+        self._pdf_overflow = bool(overflow and check is not None)
+        self.update()
+
     def boundingRect(self):
         # Allow text taller than the box (e.g. a big heading in a short box)
         # to render without being clipped or leaving paint artifacts — it
@@ -1232,6 +1234,7 @@ class TextBoxItem(BoxItem):
             spare = inner.height() - doc.size().height()
             if spare > 0:
                 shift += spare / 2 if valign == "middle" else spare
+        shift += self._pdf_baseline_fix(doc, inner, shift, font_px)
 
         painter.save()
         painter.translate(inner.topLeft() + QPointF(0, shift))
@@ -1241,7 +1244,65 @@ class TextBoxItem(BoxItem):
         doc.drawContents(painter)
         _draw_bullets(painter, bullets, obj.font_pt, font_px)
         painter.restore()
+        self._paint_pdf_flags(painter, doc)
         self._paint_selection(painter)
+
+    def _pdf_baseline_fix(self, doc, inner, shift, font_px) -> float:
+        """How far to move the text so its first baseline sits exactly
+        where TeX put it in the PDF (small drifts only: a big gap means the
+        PDF line is not this box's)."""
+        c = self._pdf_check
+        if c is None or c.first_base is None or self.scene() is None:
+            return 0.0
+        block = doc.begin()
+        layout = block.layout() if block.isValid() else None
+        if layout is None or layout.lineCount() == 0:
+            return 0.0
+        line = layout.lineAt(0)
+        canvas_base = (self.pos().y() + inner.top() + shift
+                       + layout.position().y() + line.y() + line.ascent())
+        pdf_base = c.first_base * self.scene().page_h
+        dy = pdf_base - canvas_base
+        return dy if abs(dy) <= 0.8 * font_px else 0.0
+
+    def canvas_line_count(self, doc) -> int:
+        n, block = 0, doc.begin()
+        while block.isValid():
+            lay = block.layout()
+            if lay is not None and block.text().strip():
+                n += lay.lineCount()
+            block = block.next()
+        return n
+
+    def _paint_pdf_flags(self, painter, doc) -> None:
+        """Mark what the PDF shows differently: text running out of the
+        box (red dashed bottom edge) or wrapping into a different number of
+        lines (orange dashed outline). The tooltip says which."""
+        c = self._pdf_check
+        if c is None:
+            if self.toolTip().startswith("In the PDF"):
+                self.setToolTip("")
+            return
+        tips = []
+        r = self._rect
+        if self._pdf_overflow:
+            pen = QPen(QColor("#D13438"), 1.5, Qt.DashLine)
+            painter.setPen(pen)
+            painter.drawLine(r.bottomLeft(), r.bottomRight())
+            tips.append("the text runs out of the bottom of this box — "
+                        "make the box taller or the text smaller")
+        n = self.canvas_line_count(doc)
+        if n and c.count != n and not getattr(self.obj, "block", ""):
+            painter.setPen(QPen(QColor("#E3A21A"), 1.0, Qt.DashLine))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRect(r)
+            tips.append(f"it wraps into {c.count} lines, not {n} — "
+                        "the PDF is what prints")
+        old = self.toolTip()
+        if not old or old.startswith("In the PDF"):
+            new = ("In the PDF, " + "; ".join(tips)) if tips else ""
+            if new != old:
+                self.setToolTip(new)
 
     def _paint_rotated(self, painter, doc, inner, tdir, font_px, bullets):
         """Text Direction: the text runs up (90) or down (270) the box."""

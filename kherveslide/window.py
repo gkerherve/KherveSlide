@@ -2878,6 +2878,7 @@ class SlideWindow(QMainWindow):
         self._update_counter()
         self._loading = False
         self._refresh_latex()
+        self._check_text_against_pdf()
 
     def _sync_top_fields(self):
         if getattr(self, "act_show_comments", None) is not None \
@@ -3369,6 +3370,7 @@ class SlideWindow(QMainWindow):
             self.pdf_nav.show_pdf(Path(result.pdf_path))
             self.pdf_nav.set_highlight(self._pdf_page_of(self.current))
             self._load_thumb_pdf(Path(result.pdf_path))
+            self._check_text_against_pdf()
             if self._downloaded_this_run:
                 self._set_compile_status("Compiled ✓ · packages cached", "ok")
             else:
@@ -3376,6 +3378,37 @@ class SlideWindow(QMainWindow):
         else:
             self._set_compile_status("Compile failed ✗", "err")
             self.statusBar().showMessage("Compile failed — see Console tab")
+
+    def _check_text_against_pdf(self) -> None:
+        """As kTeX: read where TeX really put each text box's lines on this
+        slide's PDF page and hand it to the canvas, which moves its text
+        onto TeX's baseline and flags a box whose text overflows or wraps
+        differently. Only with a PDF of the slides exactly as they are."""
+        from . import text_check
+        from .canvas import TextBoxItem
+        items = [it for it in getattr(self, "_items", [])
+                 if isinstance(it, TextBoxItem)]
+        for it in items:
+            it.set_pdf_check(None)
+        last = getattr(self, "_last_pdf", None)
+        if (not items or not last or self._master_mode or last[0] is None
+                or last[0][0] != self.latex_view.source()
+                or not last[1].exists()
+                or self.deck.slides[self.current].hidden):
+            return
+        pw, ph = self.scene.page_w, self.scene.page_h
+        boxes = []
+        for it in items:
+            r = it.scene_rect()
+            boxes.append((it, (r.x() / pw, r.y() / ph, r.width() / pw,
+                               r.height() / ph), it.obj.text))
+        lines = text_check.page_lines(last[1],
+                                      self._pdf_page_of(self.current))
+        checks = text_check.assign(lines, boxes)
+        for it, rect, _t in boxes:
+            c = checks.get(it)
+            if c is not None and c.count:
+                it.set_pdf_check(c, text_check.overflows(c, rect))
 
     def _load_thumb_pdf(self, path: Path) -> None:
         """Keep the compiled PDF (read into memory, so the next compile can
