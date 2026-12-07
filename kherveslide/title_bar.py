@@ -95,6 +95,17 @@ class TitleBar(QWidget):
                 padding: 4px 14px 4px 10px; font-weight: 600; }}
             QWidget#PowerPointTitleBar QToolButton#TitleShare:hover {{
                 background: {SHARE_BG}; }}
+            QWidget#PowerPointTitleBar QToolButton#TitleFeedback {{
+                border: 1px solid rgba(255, 255, 255, 170);
+                border-radius: 11px; padding: 2px 10px; font-size: 12px; }}
+            QWidget#PowerPointTitleBar QToolButton#TitleCoffee {{
+                border-radius: 13px; padding: 2px 4px; }}
+            QWidget#PowerPointTitleBar QToolButton#TitleSearch {{
+                background: rgba(0, 0, 0, 38);
+                border: 1.5px solid rgba(255, 255, 255, 150);
+                border-radius: 14px; padding: 0; }}
+            QWidget#PowerPointTitleBar QToolButton#TitleSearch:hover {{
+                background: rgba(255, 255, 255, 60); }}
             QWidget#PowerPointTitleBar QToolButton#TitleMode {{
                 border: 1.5px solid rgba(255, 255, 255, 200);
                 border-radius: 14px; padding: 3px 13px 3px 9px;
@@ -172,7 +183,27 @@ class TitleBar(QWidget):
         self.name.setAttribute(Qt.WA_TransparentForMouseEvents)
 
         h.addWidget(self._icon_button(actions["comments"]))
-        h.addSpacing(6)
+        h.addSpacing(4)
+        # kTeX's Send feedback and the coffee mug, after Comments.
+        from . import version_string
+        from .corner import FEEDBACK_EMAIL, send_feedback, show_coffee
+        fb = QToolButton()
+        fb.setObjectName("TitleFeedback")
+        fb.setText("Send feedback")
+        fb.setToolTip(f"Email your feedback to {FEEDBACK_EMAIL}")
+        fb.setFocusPolicy(Qt.NoFocus)
+        fb.clicked.connect(lambda: send_feedback(version_string()))
+        h.addWidget(fb)
+        cup = QToolButton()
+        cup.setObjectName("TitleCoffee")
+        cup.setIcon(icons.coffee_icon())
+        cup.setIconSize(QSize(18, 18))
+        cup.setToolTip("Buy me a coffee: support kSlide (shows a QR code)")
+        cup.setFocusPolicy(Qt.NoFocus)
+        cup.clicked.connect(lambda: show_coffee(self.window()))
+        h.addWidget(cup)
+        self.feedback, self.coffee = fb, cup
+        h.addSpacing(8)
         # Word's / kTeX's mode menu: Editing, Reviewing, Viewing.
         from .corner import ModeButton
         self.mode = ModeButton()
@@ -190,10 +221,34 @@ class TitleBar(QWidget):
                          "the Git remote")
         self.share = share
         h.addWidget(share)
-        # Search lives in the strip under the bar (Search tools), as kTeX.
-        if "search" in actions:
-            h.addWidget(self._icon_button(actions["search"]))
+        # Search tools: a round button at the far right; it opens kTeX's
+        # Search tools box under it (corner.SearchPopup).
+        h.addSpacing(8)
+        search = QToolButton()
+        search.setObjectName("TitleSearch")
+        search.setIcon(icons.title_search())
+        search.setIconSize(QSize(15, 15))
+        search.setFixedSize(28, 28)
+        search.setToolTip("Search tools: type what you want to do")
+        search.setFocusPolicy(Qt.NoFocus)
+        search.clicked.connect(self._open_search)
+        self.search = search
+        self._ribbon = None
+        self._search_popup = None
+        h.addWidget(search)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def set_ribbon(self, ribbon) -> None:
+        """The ribbon whose buttons Search tools finds."""
+        self._ribbon = ribbon
+
+    def _open_search(self) -> None:
+        if self._ribbon is None:
+            return
+        from .corner import SearchPopup
+        if self._search_popup is None:
+            self._search_popup = SearchPopup(self._ribbon, self.window())
+        self._search_popup.open_under(self.search)
 
     @staticmethod
     def _icon_button(action) -> QToolButton:

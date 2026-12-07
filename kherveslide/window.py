@@ -2001,12 +2001,10 @@ class SlideWindow(QMainWindow):
         hv.setContentsMargins(0, 0, 0, 0)
         hv.setSpacing(0)
         hv.addWidget(tb)
-        # kTeX's strip: Send feedback, the coffee mug, Search tools.
-        from .corner import TopStrip
-        from . import version_string
-        self._top_strip = TopStrip(rb, version_string(), dark=self._dark)
-        hv.addWidget(self._top_strip)
         hv.addWidget(rb)
+        # Search tools (the round button at the bar's right end) reads the
+        # ribbon's buttons.
+        tb.set_ribbon(rb)
         bar = QToolBar("Ribbon", self)
         bar.setMovable(False)
         bar.setStyleSheet("QToolBar { border: none; padding: 0;"

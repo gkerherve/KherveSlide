@@ -1,5 +1,6 @@
-"""kTeX's top-right corner in kSlide (corner.py): the mode pill, Send
-feedback / coffee / Search tools, Help ▾ and Settings."""
+"""kTeX's top-right corner in kSlide (corner.py): on the title bar, Send
+feedback, the coffee mug, the mode pill and the round Search tools button;
+Help ▾ and Settings on the tab row."""
 from PySide6.QtWidgets import QApplication, QToolButton
 
 from kherveslide import corner
@@ -38,10 +39,18 @@ def test_ribbon_tools_lists_buttons_with_their_tab_and_group(monkeypatch):
 
 def test_strip_and_corner_are_kteXs(monkeypatch):
     w = _window(monkeypatch)
-    strip = w._top_strip
-    assert strip.feedback.text() == "Send feedback"
-    assert strip.search.placeholderText() == "Search tools"
     tb = w._title_bar
+    # All on the title bar: no strip between it and the ribbon.
+    assert tb.feedback.text() == "Send feedback"
+    assert tb.coffee.toolTip().startswith("Buy me a coffee")
+    assert tb.search.toolTip().startswith("Search tools")
+    tb._open_search()
+    assert tb._search_popup.search.placeholderText() == "Search tools"
+    tb._search_popup.search.setText("picture")
+    tb._search_popup.search._refresh()
+    assert tb._search_popup.search._hits[0]["label"] == "Picture"
+    tb._search_popup.hide()
+    assert not hasattr(w, "_top_strip")
     assert tb.mode.text() == "Editing ▾"
     tips = [b.toolTip() for b in w._ribbon.cornerWidget(
         __import__("PySide6.QtCore").QtCore.Qt.TopRightCorner)

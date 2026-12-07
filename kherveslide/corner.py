@@ -2,8 +2,9 @@
 
 * On the title bar: Comments, the mode pill (Editing ▾ — Editing /
   Reviewing / Viewing, as Word's) and Share ▾  (``ModeButton``).
-* The strip under the title bar, at the right: Send feedback, the coffee
-  mug (Buy me a coffee) and the Search tools box (``TopStrip``).
+* Also on the title bar: Send feedback and the coffee mug (Buy me a
+  coffee) after Comments, and a round search button at the far right
+  that opens the Search tools box (``SearchPopup``).
 * Settings (the gear at the right of the tab row): ``SettingsDialog``.
 
 Wording is kTeX's (src/ui/WordControls.tsx, Ribbon.tsx, HelpDialogs.tsx).
@@ -197,9 +198,15 @@ class ToolSearch(QLineEdit):
     where it lives (Tab ▸ Group); Enter or a click opens that tab and runs
     it. Empty, it lists the tools found before (Recent)."""
 
-    def __init__(self, ribbon, parent=None) -> None:
+    ran = Signal()
+    resized = Signal()          # the list grew / shrank (embedded)
+
+    def __init__(self, ribbon, parent=None, embed: bool = False) -> None:
         super().__init__(parent)
         self._ribbon = ribbon
+        # Embedded: the list lives in the caller's layout (the search
+        # popup), not in a window of its own.
+        self._embed = embed
         self.setObjectName("ToolSearch")
         self.setPlaceholderText("Search tools")
         self.setClearButtonEnabled(True)
@@ -207,7 +214,8 @@ class ToolSearch(QLineEdit):
         self.setFixedWidth(220)
         self.setToolTip("Search tools: type what you want to do")
         self._list = QListWidget()
-        self._list.setWindowFlags(Qt.ToolTip | Qt.FramelessWindowHint)
+        if not embed:
+            self._list.setWindowFlags(Qt.ToolTip | Qt.FramelessWindowHint)
         self._list.setFocusPolicy(Qt.NoFocus)
         self._list.setMouseTracking(True)
         self._list.setIconSize(QSize(18, 18))
@@ -264,11 +272,15 @@ class ToolSearch(QLineEdit):
             self._list.show()
         else:
             self._list.hide()
+        self.resized.emit()
 
     def _place(self) -> None:
         w = 440
         rows = min(self._list.count(), 14)
         h = rows * max(self._list.sizeHintForRow(0), 22) + 6
+        if self._embed:
+            self._list.setFixedSize(w, h)
+            return
         pos = self.mapToGlobal(self.rect().bottomRight())
         self._list.setGeometry(pos.x() - w, pos.y() + 3, w, h)
 
@@ -277,9 +289,13 @@ class ToolSearch(QLineEdit):
         self._tools = None              # tabs may have changed
         self._refresh()
 
+    def close_list(self) -> None:
+        self._list.hide()
+
     def focusOutEvent(self, ev) -> None:
         super().focusOutEvent(ev)
-        QTimer.singleShot(150, self._list.hide)
+        if not self._embed:
+            QTimer.singleShot(150, self._list.hide)
 
     def keyPressEvent(self, ev) -> None:
         k = ev.key()
@@ -294,6 +310,7 @@ class ToolSearch(QLineEdit):
             self.clear()
             self._list.hide()
             self.clearFocus()
+            self.ran.emit()
             return
         super().keyPressEvent(ev)
 
@@ -308,6 +325,7 @@ class ToolSearch(QLineEdit):
         self._list.hide()
         self.clear()
         self.clearFocus()
+        self.ran.emit()
         run_tool(self._ribbon, t)
 
 
@@ -325,59 +343,50 @@ def run_tool(ribbon, t: dict) -> None:
         b.click()
 
 
-# ------------------------------------------------------------ the strip
-class TopStrip(QWidget):
-    """The row under the title bar: Send feedback, the coffee mug and
-    Search tools at the right, as kTeX's."""
+# ------------------------------------------------------ the search popup
+class SearchPopup(QWidget):
+    """The round search button's box: kTeX's Search tools, dropped under
+    the button at the title bar's right end."""
 
-    def __init__(self, ribbon, version: str = "", dark: bool = False,
-                 parent=None) -> None:
-        super().__init__(parent)
-        self.setObjectName("TopStrip")
+    def __init__(self, ribbon, parent=None) -> None:
+        super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint)
+        self.setObjectName("SearchPopup")
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self.setFixedHeight(30)
-        fg, line = ("#e6e6e6", "#5a5a5a") if dark else ("#242424", "#c8c8c8")
-        bg = "#2b2b2b" if dark else "#ffffff"
-        self.setStyleSheet(f"""
-            QWidget#TopStrip {{ background: {bg}; }}
-            QToolButton#Feedback {{ border: 1px solid {line};
-                border-radius: 10px; padding: 1px 8px; color: {fg};
-                background: transparent; font-size: 12px; }}
-            QToolButton#Feedback:hover {{ border-color: #C43E1C; }}
-            QToolButton#Coffee {{ border: 1px solid rgba(0, 0, 0, 0);
-                border-radius: 12px; padding: 1px 3px;
-                background: transparent; }}
-            QToolButton#Coffee:hover {{ border: 1px solid #C43E1C; }}
-            QLineEdit#ToolSearch {{ border: 1px solid {line};
-                border-radius: 11px; padding: 1px 4px; min-height: 20px;
-                qproperty-alignment: 'AlignLeft | AlignVCenter';
-                background: {"#1e1e1e" if dark else "#ffffff"};
-                color: {fg}; }}
-            QLineEdit#ToolSearch:focus {{ border-color: #C43E1C; }}
-        """)
-        h = QHBoxLayout(self)
-        h.setContentsMargins(10, 2, 12, 2)
-        h.setSpacing(4)
-        h.addStretch(1)
-        fb = QToolButton()
-        fb.setObjectName("Feedback")
-        fb.setText("Send feedback")
-        fb.setToolTip(f"Email your feedback to {FEEDBACK_EMAIL}")
-        fb.setFocusPolicy(Qt.NoFocus)
-        fb.clicked.connect(lambda: send_feedback(version))
-        h.addWidget(fb)
-        cup = QToolButton()
-        cup.setObjectName("Coffee")
-        cup.setIcon(icons.coffee_icon())
-        cup.setIconSize(QSize(18, 18))
-        cup.setToolTip("Buy me a coffee: support kSlide (shows a QR code)")
-        cup.setFocusPolicy(Qt.NoFocus)
-        cup.clicked.connect(lambda: show_coffee(self.window()))
-        h.addWidget(cup)
-        h.addSpacing(8)
-        self.search = ToolSearch(ribbon)
-        h.addWidget(self.search)
-        self.feedback, self.coffee = fb, cup
+        self.setStyleSheet("""
+            QWidget#SearchPopup { background: #ffffff;
+                border: 1px solid #c8c8c8; border-radius: 8px; }
+            QLineEdit#ToolSearch { border: 1px solid #c8c8c8;
+                border-radius: 11px; padding: 2px 4px; min-height: 22px;
+                background: #ffffff; color: #242424; }
+            QLineEdit#ToolSearch:focus { border-color: #C43E1C; }""")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(6, 6, 6, 6)
+        v.setSpacing(4)
+        self.search = ToolSearch(ribbon, embed=True)
+        self.search.setFixedWidth(440)
+        self.search.ran.connect(self.hide)
+        self.search.resized.connect(self._fit)
+        v.addWidget(self.search)
+        v.addWidget(self.search._list)
+        self.search._list.hide()
+        self._anchor = None
+
+    def _fit(self) -> None:
+        self.adjustSize()
+        if self._anchor is not None:
+            g = self._anchor.mapToGlobal(self._anchor.rect().bottomRight())
+            self.move(g.x() - self.width(), g.y() + 6)
+
+    def open_under(self, button) -> None:
+        self._anchor = button
+        self._fit()
+        self.show()
+        self.raise_()
+        self.search.setFocus(Qt.PopupFocusReason)
+
+    def hideEvent(self, ev) -> None:
+        self.search.close_list()
+        super().hideEvent(ev)
 
 
 # ------------------------------------------------------------ Settings

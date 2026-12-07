@@ -193,12 +193,14 @@ it on the next title change; on Windows 11 the native caption is
 painted the same orange through DWM; re-applied on every show / state
 change):
 AutoSave, Home, Save, Undo, Redo and a "···" menu at the left, the
-presentation's name in the middle, Comments, the mode pill (Editing ▾:
-Editing / Reviewing — slides locked, comments open / Viewing — read
-only) and Share ▾ at the right, as kTeX. Under the bar, kTeX's strip
-(`corner.TopStrip`): Send feedback, the coffee mug (Buy me a coffee, QR
-code) and Search tools (every ribbon button with its Tab ▸ Group; Enter
-opens the tab and runs it). The ribbon's right corner is icons only
+presentation's name in the middle, then at the right, as kTeX:
+Comments, Send feedback, the coffee mug (Buy me a coffee, QR code), the
+mode pill (Editing ▾: Editing / Reviewing — slides locked, comments
+open / Viewing — read only), Share ▾ and, at the far right, a round
+search button that opens Search tools (`corner.SearchPopup`: every
+ribbon button with its Tab ▸ Group; Enter opens the tab and runs it).
+Nothing sits between the title bar and the tabs — the user does not
+want a gap there. The ribbon's right corner is icons only
 (Visual, Code, Console | compile, auto-compile | ? ▾ help menu, Settings
 gear) — no "Compile PDF" label, as in KherveTeX. The PDF frame's desk is
 #777777 (kTeX's PDF panel), the slide area's #D1D4D8, each page with a
