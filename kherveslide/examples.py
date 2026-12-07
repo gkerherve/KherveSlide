@@ -1251,3 +1251,41 @@ def build_example(name: str, assets: Path) -> Deck:
         if n == name:
             return factory(Path(assets))
     raise KeyError(name)
+
+
+# The Examples tab's drop-downs (as kTeX's Examples tab): category →
+# example names, in this order. A name not listed falls in "More".
+CATEGORIES = [
+    ("Business", ["Startup pitch", "Company overview", "Marketing plan",
+                  "Quarterly business review (dark)", "Product launch",
+                  "Sales kick-off", "Annual report", "Project update",
+                  "Project kick-off", "Project retrospective"]),
+    ("Teaching & training", ["Lecture", "Training workshop",
+                             "School lesson: the water cycle",
+                             "New starter onboarding"]),
+    ("Science & research", ["Research talk", "Thesis defence",
+                            "Maths seminar", "Materials science talk",
+                            "Lab group meeting"]),
+    ("Talks & events", ["Lightning talk (dark)",
+                        "Conference keynote (dark)", "Event plan",
+                        "Non-profit fundraising"]),
+    ("Diagrams", ["Diagrams & workflows"]),
+    ("Kherve tools", ["The Kherve tools", "XPS fitting tutorial",
+                      "Molecule to model"]),
+]
+
+
+def example_categories() -> list[tuple[str, list[str]]]:
+    """[(category, [example names])] for the examples that exist, every
+    example exactly once (the unlisted ones under "More")."""
+    names = example_names()
+    out, placed = [], set()
+    for cat, members in CATEGORIES:
+        got = [n for n in members if n in names and n not in placed]
+        placed.update(got)
+        if got:
+            out.append((cat, got))
+    rest = [n for n in names if n not in placed]
+    if rest:
+        out.append(("More", rest))
+    return out

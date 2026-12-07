@@ -3132,3 +3132,12 @@ def test_speaker_notes_round_trip_and_become_beamer_notes(monkeypatch):
     assert not w.act_notes.isChecked() and not w.view_bar.notes_btn.isChecked()
     w.set_notes_visible(True)
     w.close()
+
+
+def test_example_categories_hold_every_example_once():
+    from kherveslide.examples import example_categories, example_names
+    cats = example_categories()
+    flat = [n for _c, ns in cats for n in ns]
+    assert sorted(flat) == sorted(example_names())
+    assert len(flat) == len(set(flat))
+    assert cats[0][0] == "Business"

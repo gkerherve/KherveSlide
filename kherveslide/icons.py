@@ -4327,3 +4327,22 @@ def notes_pane() -> QIcon:
     c.line(5.5, 17.5, 18.5, 17.5, _ink(), 1)
     c.line(5.5, 19.7, 14, 19.7, _ink(), 1)
     return c.done()
+
+
+_GALLERY_COLOURS = {"Business": "#C43E1C", "Teaching & training": "#2E7D32",
+                    "Science & research": "#1F6FB5",
+                    "Talks & events": "#6A1B9A", "Diagrams": "#E65100",
+                    "Kherve tools": "#00838F"}
+
+
+def example_gallery(category: str = "") -> QIcon:
+    """The Examples tab's buttons: two stacked slides in the category's
+    colour."""
+    col = QColor(_GALLERY_COLOURS.get(category, "#455A64"))
+    c = _W()
+    c.rect(6, 3, 16, 10, color=QColor("#999999"), fill=_paper(), r=1, lw=1)
+    c.rect(2, 8, 16, 11, fill=_paper(), r=1, lw=1.3)
+    c.fillrect(2.7, 8.7, 14.6, 3.2, col)
+    c.line(4.5, 14.5, 13, 14.5, QColor("#999999"), 1)
+    c.line(4.5, 16.8, 10, 16.8, QColor("#999999"), 1)
+    return c.done()

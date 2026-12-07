@@ -3211,3 +3211,33 @@ for _k, _title, _what in (
                 if "box" not in _k.split("|")[0].lower() else
                 ("The tcolorbox goes; the text stays." if _k.startswith(
                     "Remove") else "The box's lines leave the frame.")}
+
+# The Examples tab (as kTeX's).
+TIPS["Blank|Examples ▸ Start"] = {
+    "title": "Blank",
+    "what": "Starts a new, empty presentation with one title slide, in the "
+            "Light theme. Anything open now is kept if you save it first.",
+    "latex": "A beamer document with one frame."}
+TIPS["Welcome|Examples ▸ Start"] = {
+    "title": "Welcome",
+    "what": "Opens the Welcome page: themes to start from, every example "
+            "presentation with a picture, and your recent files.",
+    "latex": ""}
+
+
+def _example_tips():
+    from .examples import EXAMPLES, example_categories
+    desc = {n: d for n, d, _f in EXAMPLES}
+    for cat, names in example_categories():
+        TIPS[f"{cat}|Examples ▸ Example presentations"] = {
+            "title": cat,
+            "what": f"Opens a gallery of the {cat.lower()} examples, each "
+                    "with a picture of its first slide: "
+                    + "; ".join(f"{n} ({desc.get(n, '')})" for n in names)
+                    + ". Click one to open it as a new, unsaved "
+                    "presentation you can change freely.",
+            "latex": "Each example is a complete beamer presentation; "
+                     "see it in Code once it is open."}
+
+
+_example_tips()

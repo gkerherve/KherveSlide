@@ -1920,6 +1920,7 @@ class SlideWindow(QMainWindow):
             [A(icons.zoom_out, "Zoom Out",
                lambda: self.view.zoom_by(1 / 1.25))]], text=True)
 
+        self._build_examples_tab(rb, A)
         hlp = rb.add_tab("Help")
         hlp.add_group("Help", large=[
             help_, A(icons.welcome_icon, "Welcome", self.show_welcome)])
@@ -3726,6 +3727,68 @@ class SlideWindow(QMainWindow):
         item.prepareGeometryChange()  # glow/reflection change the bounds
         item.update()
         self._touch_current()
+
+    # ── the Examples tab (as kTeX's): a gallery per category ──────────
+    def _build_examples_tab(self, rb, A):
+        from .examples import EXAMPLES, example_categories
+        from .ribbon import menu_action
+        descs = {n: d for n, d, _f in EXAMPLES}
+        ex = rb.add_tab("Examples")
+        start = A(icons.file_new, "Blank", self._new_deck)
+        start.setToolTip("A new, empty presentation")
+        welcome = A(icons.welcome_icon, "Welcome", self.show_welcome)
+        welcome.setToolTip("The Welcome page: themes, examples and recent "
+                           "files")
+        ex.add_group("Start", large=[start, welcome])
+        buttons = []
+        for cat, names in example_categories():
+            m = QMenu(self)
+            m.aboutToShow.connect(
+                lambda m=m, names=names: self._fill_example_gallery(
+                    m, names, descs))
+            a = menu_action(icons.example_gallery(cat),
+                            cat.replace("&", "&&"), m, self)
+            a.setToolTip(f"{cat}: {len(names)} example presentation"
+                         f"{'s' if len(names) != 1 else ''} — "
+                         + ", ".join(names))
+            self._themed_icons.append(
+                (a, lambda c=cat: icons.example_gallery(c)))
+            buttons.append(a)
+        ex.add_group("Example presentations", large=buttons)
+
+    def _fill_example_gallery(self, menu, names, descs):
+        """A grid of pictures of the examples (built on first open)."""
+        if menu.actions():
+            return
+        from PySide6.QtWidgets import QListWidget, QListWidgetItem, \
+            QWidgetAction
+        from PySide6.QtCore import QSize
+        lw = QListWidget()
+        lw.setViewMode(QListWidget.IconMode)
+        lw.setIconSize(QSize(176, 99))
+        lw.setGridSize(QSize(196, 140))
+        lw.setResizeMode(QListWidget.Adjust)
+        lw.setMovement(QListWidget.Static)
+        lw.setWordWrap(True)
+        lw.setStyleSheet("QListWidget { border:none; background:white; }"
+                         " QListWidget::item:hover { background:#FBE3D6; }")
+        for n in names:
+            pm = self._start_thumb("example", n)
+            it = QListWidgetItem(QIcon(pm) if pm is not None else QIcon(), n)
+            it.setToolTip(f"<b>{n}</b><br>{descs.get(n, '')}")
+            it.setData(Qt.UserRole, n)
+            lw.addItem(it)
+        cols = min(4, len(names))
+        rows = (len(names) + cols - 1) // cols
+        lw.setFixedSize(cols * 196 + 28, rows * 140 + 12)
+
+        def chosen(item):
+            menu.close()
+            self.open_example(item.data(Qt.UserRole))
+        lw.itemClicked.connect(chosen)
+        wa = QWidgetAction(menu)
+        wa.setDefaultWidget(lw)
+        menu.addAction(wa)
 
     # ── kTeX's Box (Insert ▸ Box) and its Box tab ─────────────────────
     def _box_insert_action(self):
