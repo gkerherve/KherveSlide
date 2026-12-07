@@ -1924,11 +1924,7 @@ class SlideWindow(QMainWindow):
             A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
             arrange_btn])
         pf = rb.add_contextual_tab("Picture Format", "picture")
-        pf.add_group("Adjust", large=[self.act_pic])
-        pf.add_group("Arrange", large=[
-            A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
-            A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
-            arrange_btn])
+        self._build_picture_tab(pf, A, arrange_btn)
         # The selected kTeX element's own tab (Timeline, Chart Design…).
         self._element_tab = None
         if self._ktex is not None:
@@ -3688,6 +3684,275 @@ class SlideWindow(QMainWindow):
         item.prepareGeometryChange()  # glow/reflection change the bounds
         item.update()
         self._touch_current()
+
+    # ── Picture Format: kTeX's Picture tab, on a slide ────────────────
+    def _build_picture_tab(self, pf, A, arrange_btn):
+        from .ribbon import menu_action
+
+        def menu(items):
+            m = QMenu(self)
+            m.setToolTipsVisible(True)
+            for it in items:
+                if it is None:
+                    m.addSeparator()
+                elif isinstance(it[1], list):
+                    m.addMenu(menu(it[1])).setText(it[0])
+                else:
+                    m.addAction(it[0], it[1])
+            return m
+
+        def setter(**kw):
+            return lambda: self._pic_set(**kw)
+
+        pct = lambda v: f"{'+' if v > 0 else ''}{v}%"  # noqa: E731
+        corrections = menu([
+            ("Brightness", [(pct(v), setter(brightness=v / 100))
+                            for v in (-40, -20, 0, 20, 40)]),
+            ("Contrast", [(pct(v), setter(contrast=v / 100))
+                          for v in (-40, -20, 0, 20, 40)]),
+            ("Sharpen / Soften", [
+                ("Soften 50%", setter(sharpness=-0.5)),
+                ("Soften 25%", setter(sharpness=-0.25)),
+                ("None", setter(sharpness=0.0)),
+                ("Sharpen 25%", setter(sharpness=0.25)),
+                ("Sharpen 50%", setter(sharpness=0.5))]),
+            None,
+            ("Picture Corrections Options…", self._edit_picture),
+            ("Reset Corrections", setter(brightness=0.0, contrast=0.0,
+                                         sharpness=0.0)),
+        ])
+        color = menu([
+            ("Saturation", [(f"{v}%", setter(saturation=v / 100))
+                            for v in (0, 33, 66, 100, 150, 200)]),
+            ("Temperature", [(t, setter(temperature=v)) for t, v in (
+                ("Cooler", -0.5), ("Normal", 0.0), ("Warmer", 0.5))]),
+            None,
+            ("Grayscale", setter(recolor="grayscale")),
+            ("Sepia", setter(recolor="sepia")),
+            ("Washout", setter(recolor="washout")),
+            ("Black and white", setter(recolor="bw")),
+            ("Duotone", setter(recolor="duotone")),
+            None,
+            ("No Recolor", setter(recolor="")),
+            ("Picture Color Options…", self._edit_picture),
+        ])
+        artistic = menu([(t, setter(artistic=k)) for k, t in (
+            ("", "None"), ("blur", "Blur"), ("pencil", "Pencil Sketch"),
+            ("line_drawing", "Line Drawing"), ("mosaic", "Mosaic"),
+            ("posterize", "Posterize"), ("emboss", "Emboss"),
+            ("glow_edges", "Glowing Edges"),
+            ("watercolor", "Watercolour"))])
+        transp = menu([(f"{v}%", setter(opacity=1 - v / 100))
+                       for v in (0, 15, 30, 50, 65, 80, 95)]
+                      + [None,
+                         ("Fade from the left", setter(fade="left")),
+                         ("Fade from the right", setter(fade="right")),
+                         ("Fade from the top", setter(fade="top")),
+                         ("Fade from the bottom", setter(fade="bottom")),
+                         ("Fade towards the edges", setter(fade="radial")),
+                         ("No Fade", setter(fade="")),
+                         None,
+                         ("Picture Transparency Options…",
+                          self._edit_picture)])
+        border = menu(
+            [("No Outline", setter(border_color="")), None]
+            + [(t, setter(border_width=w, _need_border=True)) for t, w in (
+                ("Thin (¾ pt)", 0.75), ("Medium (1½ pt)", 1.5),
+                ("Thick (3 pt)", 3.0), ("Very thick (6 pt)", 6.0))]
+            + [None]
+            + [(n, setter(border_color=c)) for c, n in (
+                ("#000000", "Black"), ("#808080", "Grey"),
+                ("#FFFFFF", "White"), ("#4472C4", "Blue"),
+                ("#70AD47", "Green"), ("#C00000", "Red"),
+                ("#ED7D31", "Orange"))]
+            + [None, ("Dashes", [
+                ("Solid", setter(border_style="solid")),
+                ("Dashed", setter(border_style="dashed")),
+                ("Dotted", setter(border_style="dotted"))])])
+        effects = menu([
+            ("Shadow", [("No Shadow", setter(shadow=False)),
+                        ("Drop Shadow", setter(shadow=True))]),
+            ("Glow", [("No Glow", setter(glow_color="", glow_size=0.0))]
+             + [(f"{n} glow, {s}", setter(glow_color=c, glow_size=z))
+                for c, n in (("#FFD966", "Gold"), ("#9DC3E6", "Blue"),
+                             ("#A9D18E", "Green"))
+                for s, z in (("small", 0.05), ("large", 0.12))]),
+            ("Soft Edges", [(t, setter(soft_edge=v)) for t, v in (
+                ("None", 0.0), ("Small", 0.05), ("Medium", 0.12),
+                ("Large", 0.25))]),
+            ("Reflection", [(t, setter(reflection=v)) for t, v in (
+                ("None", 0.0), ("Short", 0.25), ("Half", 0.5),
+                ("Full", 1.0))]),
+            None,
+            ("Picture Effects Options…", self._edit_picture),
+        ])
+        shape = menu([(t, setter(mask=k)) for k, t in (
+            ("", "Rectangle"), ("rounded", "Rounded Rectangle"),
+            ("ellipse", "Oval"))])
+        rotate = menu([
+            ("Rotate Right 90°", lambda: self._rotate_selected(90)),
+            ("Rotate Left 90°", lambda: self._rotate_selected(-90)),
+            None,
+            ("Flip Vertical", lambda: self._pic_toggle("flip_v")),
+            ("Flip Horizontal", lambda: self._pic_toggle("flip_h")),
+            None,
+            ("More Rotation Options…", self._edit_picture)])
+        crop = A(icons.pic_crop, "Crop", self._edit_picture)
+        crop.setProperty("ribbon_menu", menu([
+            ("Crop…", self._edit_picture),
+            ("Remove Crop", setter(crop_l=0.0, crop_t=0.0, crop_r=0.0,
+                                   crop_b=0.0))]))
+        size = menu([(f"{v}% of the slide width",
+                      lambda v=v: self._pic_width(v / 100))
+                     for v in (25, 33, 50, 75, 100)]
+                    + [None, ("Fill the slide", self._pic_fill_slide),
+                       ("Lock Aspect Ratio",
+                        lambda: self._pic_toggle("keep_aspect")),
+                       None, ("Size…", self._pic_size_dialog)])
+
+        def M(factory, text, m, tip):
+            a = menu_action(factory(), text, m, self)
+            a.setToolTip(tip)
+            self._themed_icons.append((a, factory))
+            return a
+
+        change = A(icons.pic_change, "Change Picture", self._pick_image)
+        change.setToolTip("Show another picture file in this box, keeping "
+                          "its size, place, crop and effects")
+        reset = A(icons.pic_reset, "Reset Picture", self._pic_reset)
+        reset.setToolTip("Take back the crop, turn, flip, border and every "
+                         "correction: the picture as it was inserted")
+        edit = A(icons.picture_edit, "Edit Picture", self._edit_picture)
+        edit.setToolTip("Crop with the mouse, turn, correct and draw on the "
+                        "picture in one window")
+        pf.add_group("Adjust", large=[
+            M(icons.pic_corrections, "Corrections", corrections,
+              "Brightness, contrast and sharpness, as PowerPoint's "
+              "Corrections"),
+            M(icons.pic_color, "Color", color,
+              "Saturation, temperature and recolour: grayscale, sepia, "
+              "washout, black and white, duotone"),
+            M(icons.pic_artistic, "Artistic Effects", artistic,
+              "Blur, pencil sketch, mosaic, watercolour…"),
+            M(icons.pic_transparency, "Transparency", transp,
+              "See through the picture, evenly or fading from one side"),
+            change, reset])
+        pf.add_group("Picture Styles", large=[
+            M(icons.pic_border, "Picture Border", border,
+              "A line round the picture: its weight, colour and dashes"),
+            M(icons.pic_effects, "Picture Effects", effects,
+              "Shadow, glow, soft edges and reflection"),
+            M(icons.pic_shape, "Picture Shape", shape,
+              "Show the picture in a rectangle, rounded rectangle or oval")])
+        pf.add_group("Arrange", large=[
+            A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
+            A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
+            arrange_btn,
+            M(icons.pic_rotate, "Rotate", rotate,
+              "Turn the picture by 90° or flip it")])
+        pf.add_group("Size", large=[
+            crop,
+            M(icons.pic_size, "Size", size,
+              "The picture's size on the slide, as a share of its width"),
+            edit])
+
+    def _sel_picture(self):
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlidePicture):
+            return None
+        return item
+
+    def _pic_changed(self, item):
+        item._pix_path = None
+        item.prepareGeometryChange()
+        item.update()
+        self._touch_current()
+
+    def _pic_set(self, _need_border=False, **fields):
+        """Set fields of the selected picture (one undo step)."""
+        item = self._sel_picture()
+        if item is None:
+            return
+        if _need_border and not item.obj.border_color:
+            item.obj.border_color = "#000000"
+        for k, v in fields.items():
+            setattr(item.obj, k, v)
+        self._pic_changed(item)
+
+    def _pic_toggle(self, name):
+        item = self._sel_picture()
+        if item is not None:
+            self._pic_set(**{name: not getattr(item.obj, name)})
+
+    def _pic_reset(self):
+        from .image_effects import EFFECT_FIELDS
+        self._pic_set(crop_l=0.0, crop_t=0.0, crop_r=0.0, crop_b=0.0,
+                      rotation=0.0, flip_h=False, flip_v=False, opacity=1.0,
+                      border_color="", shadow=False, **EFFECT_FIELDS)
+
+    def _pic_ratio(self, item) -> float:
+        """The picture's height / width on the slide (slide fractions)."""
+        pm = QPixmap(item.obj.path) if item.obj.path else QPixmap()
+        o = item.obj
+        if pm.isNull() or not pm.width():
+            return o.h / o.w if o.w else 1.0
+        w = pm.width() * (1 - o.crop_l - o.crop_r)
+        h = pm.height() * (1 - o.crop_t - o.crop_b)
+        if round(o.rotation) % 180 == 90:
+            w, h = h, w
+        from .canvas import _ASPECT_RATIO
+        aspect = _ASPECT_RATIO.get(self.deck.aspect, 16 / 9)
+        return (h / max(w, 1)) * aspect
+
+    def _pic_width(self, frac):
+        item = self._sel_picture()
+        if item is None:
+            return
+        o = item.obj
+        cx, cy = o.x + o.w / 2, o.y + o.h / 2
+        h = frac * self._pic_ratio(item) if o.keep_aspect else o.h
+        if h > 1:
+            frac, h = frac / h, 1.0
+        w = frac
+        self._pic_set(w=w, h=h, x=min(max(0.0, cx - w / 2), 1 - w),
+                      y=min(max(0.0, cy - h / 2), 1 - h))
+
+    def _pic_fill_slide(self):
+        if self._sel_picture() is not None:
+            self._pic_set(x=0.0, y=0.0, w=1.0, h=1.0)
+
+    def _pic_size_dialog(self):
+        item = self._sel_picture()
+        if item is None:
+            return
+        from PySide6.QtWidgets import (QDialog, QDialogButtonBox,
+                                       QDoubleSpinBox, QFormLayout, QCheckBox)
+        o = item.obj
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Size and Rotation")
+        form = QFormLayout(dlg)
+
+        def spin(v, lo, hi, suffix):
+            s = QDoubleSpinBox(); s.setRange(lo, hi); s.setDecimals(1)
+            s.setSuffix(suffix); s.setValue(v)
+            return s
+        sw = spin(o.w * 100, 1, 100, " % of the slide width")
+        sh = spin(o.h * 100, 1, 100, " % of the slide height")
+        rot = spin(o.rotation, -180, 180, "°")
+        lock = QCheckBox("Lock aspect ratio"); lock.setChecked(o.keep_aspect)
+        fh = QCheckBox("Flip horizontal"); fh.setChecked(o.flip_h)
+        fv = QCheckBox("Flip vertical"); fv.setChecked(o.flip_v)
+        for label, w in (("Width", sw), ("Height", sh), ("", lock),
+                         ("Rotation", rot), ("", fh), ("", fv)):
+            form.addRow(label, w)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject)
+        form.addRow(bb)
+        if not dlg.exec():
+            return
+        self._pic_set(w=sw.value() / 100, h=sh.value() / 100,
+                      keep_aspect=lock.isChecked(), rotation=rot.value(),
+                      flip_h=fh.isChecked(), flip_v=fv.isChecked())
 
     def _rotate_selected(self, delta):
         item = self._selected_item()

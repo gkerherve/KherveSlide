@@ -1445,6 +1445,12 @@ class PictureBoxItem(BoxItem):
                 painter.translate(cx, cy)
                 painter.rotate(angle)
                 painter.translate(-cx, -cy)
+            fh = getattr(self.obj, "flip_h", False)
+            fv = getattr(self.obj, "flip_v", False)
+            if fh or fv:
+                painter.translate(cx, cy)
+                painter.scale(-1 if fh else 1, -1 if fv else 1)
+                painter.translate(-cx, -cy)
             painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
             if pl or pt or pr or pb:
                 tw, th = target.width(), target.height()

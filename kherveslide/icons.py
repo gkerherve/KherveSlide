@@ -4184,3 +4184,117 @@ def shape_text() -> QIcon:
     c.line(12, 8, 15, 16, _blue(), 1.6)
     c.line(10.2, 13, 13.8, 13, _blue(), 1.4)
     return c.done()
+
+
+# ── Picture Format (as kTeX's Picture tab) ─────────────────────────
+
+def _photo(c: _W, x=2.5, y=4, w=15, h=12) -> None:
+    """A small picture: frame, sun and hills."""
+    c.rect(x, y, w, h, fill=_paper())
+    c.dot(x + w * 0.72, y + h * 0.3, 1.5, _blue())
+    c.poly([(x + 1, y + h - 1), (x + w * 0.38, y + h * 0.45),
+            (x + w * 0.62, y + h * 0.75), (x + w - 1, y + h - 1)],
+           color=_blue(), fill=_tint(), lw=1)
+
+
+def pic_change() -> QIcon:
+    c = _W(); _photo(c)
+    c.p.setPen(QPen(_green(), 1.8, Qt.SolidLine, Qt.RoundCap))
+    c.p.setBrush(Qt.NoBrush)
+    c.p.drawArc(QRectF(13, 13, 9, 9), 30 * 16, 260 * 16)
+    c.poly([(21.5, 12.5), (22.5, 16.5), (18.5, 15.5)], color=_green(),
+           fill=_green(), lw=0.8)
+    return c.done()
+
+
+def pic_reset() -> QIcon:
+    c = _W(); _photo(c)
+    c.p.setPen(QPen(_ink(), 1.6, Qt.SolidLine, Qt.RoundCap))
+    c.p.setBrush(Qt.NoBrush)
+    c.p.drawArc(QRectF(12.5, 12.5, 10, 10), 90 * 16, 270 * 16)
+    c.poly([(17.5, 10.5), (17.5, 14.5), (14, 12.5)], fill=_ink(), lw=0.8)
+    return c.done()
+
+
+def pic_corrections() -> QIcon:
+    c = _W(); _photo(c)
+    c.p.setPen(Qt.NoPen); c.p.setBrush(QColor("#FFC83D"))
+    c.p.drawEllipse(QPointF(18, 18), 4, 4)
+    c.p.setBrush(_paper()); c.p.drawPie(QRectF(14, 14, 8, 8), 90 * 16, 180 * 16)
+    c.p.setPen(QPen(_ink(), 1)); c.p.setBrush(Qt.NoBrush)
+    c.p.drawEllipse(QPointF(18, 18), 4, 4)
+    return c.done()
+
+
+def pic_color() -> QIcon:
+    c = _W(); _photo(c)
+    for i, col in enumerate(("#E74856", "#FFC83D", "#16C60C", "#0078D4")):
+        c.fillrect(12 + i * 2.6, 17, 2.6, 5, QColor(col))
+    return c.done()
+
+
+def pic_artistic() -> QIcon:
+    c = _W(); _photo(c)
+    c.poly([(21.5, 11), (23, 12.5), (16, 19.5), (14.5, 18)], color=_ink(),
+           fill=QColor("#C8A165"), lw=1)
+    c.poly([(14.5, 18), (16, 19.5), (13, 22)], color=_ink(),
+           fill=QColor("#E74856"), lw=1)
+    return c.done()
+
+
+def pic_transparency() -> QIcon:
+    c = _W()
+    c.rect(3, 3, 18, 18, fill=_paper())
+    for i in range(4):
+        for j in range(4):
+            if (i + j) % 2:
+                c.fillrect(4 + i * 4, 4 + j * 4, 4, 4, QColor("#D0D0D0"))
+    c.rect(7, 7, 10, 10, color=_blue(), fill=QColor(0, 120, 212, 90), lw=1.2)
+    return c.done()
+
+
+def pic_border() -> QIcon:
+    c = _W(); _photo(c, 4, 4, 13, 10)
+    c.rect(2, 2, 17, 14, color=_blue(), lw=2)
+    c.fillrect(2, 19, 20, 3, _blue())
+    return c.done()
+
+
+def pic_effects() -> QIcon:
+    c = _W()
+    c.fillrect(6, 6, 15, 12, QColor("#BBBBBB"))
+    _photo(c, 3, 3, 15, 12)
+    return c.done()
+
+
+def pic_shape() -> QIcon:
+    c = _W()
+    c.p.setPen(QPen(_ink(), 1.5)); c.p.setBrush(_paper())
+    c.p.drawEllipse(QRectF(2.5, 4, 19, 16))
+    c.dot(15, 9, 1.5, _blue())
+    c.poly([(5, 15.5), (10, 10.5), (13, 14), (19, 16)], color=_blue(),
+           fill=_tint(), lw=1)
+    return c.done()
+
+
+def pic_rotate() -> QIcon:
+    c = _W()
+    c.poly([(4, 20), (12, 4), (12, 20)], fill=_paper(), lw=1.3)
+    c.poly([(14, 20), (14, 4), (21, 20)], color=_blue(), fill=_tint(), lw=1.3)
+    return c.done()
+
+
+def pic_crop() -> QIcon:
+    c = _W()
+    c.line(7, 2, 7, 17, w=2); c.line(7, 17, 22, 17, w=2)
+    c.line(2, 7, 17, 7, w=2); c.line(17, 7, 17, 22, w=2)
+    c.fillrect(8, 8, 8, 8, _tint())
+    return c.done()
+
+
+def pic_size() -> QIcon:
+    c = _W(); _photo(c, 6, 6, 14, 11)
+    c.line(3, 21, 3, 3, _blue(), 1.2); c.line(3, 3, 21, 3, _blue(), 1.2)
+    for x, y in ((3, 3), (3, 21), (21, 3)):
+        c.dot(x, y, 1.3, _blue())
+    return c.done()

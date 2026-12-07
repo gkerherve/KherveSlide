@@ -95,6 +95,8 @@ class SlidePicture:
     crop_r: float = 0.0
     crop_b: float = 0.0
     rotation: float = 0.0       # degrees, clockwise, about the centre
+    flip_h: bool = False        # mirrored left-right (before the rotation)
+    flip_v: bool = False        # mirrored top-bottom
     fill: str = ""              # box background colour ("" = none)
     fill2: str = ""             # gradient second colour (see SlideText.fill2)
     gradient: str = "vertical"
@@ -552,6 +554,8 @@ def _build_object(d: dict) -> SlideObject:
             crop_r=float(d.get("crop_r", 0.0)),
             crop_b=float(d.get("crop_b", 0.0)),
             rotation=float(d.get("rotation", 0.0)),
+            flip_h=bool(d.get("flip_h", False)),
+            flip_v=bool(d.get("flip_v", False)),
             fill=str(d.get("fill", "")),
             fill2=str(d.get("fill2", "")),
             gradient=str(d.get("gradient", "vertical")),

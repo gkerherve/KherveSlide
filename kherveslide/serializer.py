@@ -291,6 +291,10 @@ def _picture_graphic(obj: SlidePicture, rel: str = "\\paperwidth",
 
 def _picture_finish(obj: SlidePicture, graphic: str) -> str:
     """Rotation and opacity, applied on top of the (baked) graphic."""
+    if getattr(obj, "flip_h", False):
+        graphic = f"\\reflectbox{{{graphic}}}"
+    if getattr(obj, "flip_v", False):
+        graphic = f"\\scalebox{{1}}[-1]{{{graphic}}}"
     angle = getattr(obj, "rotation", 0.0)
     if angle:
         graphic = f"\\rotatebox[origin=c]{{{_fmt(angle)}}}{{{graphic}}}"

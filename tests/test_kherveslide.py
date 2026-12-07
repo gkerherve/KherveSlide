@@ -3068,3 +3068,17 @@ def test_text_inside_a_shape():
     # no text, no node
     assert "\\node[align" not in serialize_deck(
         Deck(slides=[Slide(objects=[SlideShape()])]))
+
+
+def test_picture_flip_round_trips_and_reaches_latex():
+    from kherveslide.model import (Deck, Slide, SlidePicture, deck_to_json,
+                                   deck_from_json)
+    from kherveslide.serializer import serialize_deck as serialize
+    pic = SlidePicture(path="a.png", flip_h=True, flip_v=True)
+    d = Deck(slides=[Slide(objects=[pic])])
+    back = deck_from_json(deck_to_json(d)).slides[0].objects[0]
+    assert back.flip_h and back.flip_v
+    tex = serialize(d)
+    assert "\\reflectbox{" in tex and "\\scalebox{1}[-1]{" in tex
+    assert "reflectbox" not in serialize(
+        Deck(slides=[Slide(objects=[SlidePicture(path="a.png")])]))
