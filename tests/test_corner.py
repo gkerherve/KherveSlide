@@ -57,6 +57,14 @@ def test_strip_and_corner_are_kteXs(monkeypatch):
         .findChildren(QToolButton)]
     assert any(t.startswith("Help:") for t in tips)
     assert any(t.startswith("Settings:") for t in tips)
+    from kherveslide.prefs import PreferencesDialog
+    d = PreferencesDialog(w)
+    for key, *_r in d.panes:
+        d.open_pane(key)                    # every pane builds
+    d._filter("spelling")
+    assert d._icons["proofing"].isEnabled()
+    assert not d._icons["save"].isEnabled()
+    d.close()
     w.close()
 
 

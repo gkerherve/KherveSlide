@@ -1592,8 +1592,8 @@ class SlideWindow(QMainWindow):
         help_menu.setToolTip("Help: user guide, shortcuts, welcome page, "
                              "updates, about")
         gear = A(icons.settings_icon, "Settings", self._show_settings)
-        gear.setToolTip("Settings: your name (on comments) and how kSlide "
-                        "starts")
+        gear.setToolTip("Settings: kSlide's preferences — how you work, "
+                        "view, spelling, save, Overleaf, your name, updates")
         rb.set_corner([self.act_page_visual, self.act_page_code,
                        self.act_page_console, None, self.act_force,
                        self.act_auto, None, help_menu, gear],
@@ -2358,6 +2358,18 @@ class SlideWindow(QMainWindow):
         # Folding is the arrow on the divider (as kTeX); no header button.
         self._nav_head = QWidget()
         self._nav_head.setLayout(nav_head)
+        # The header sits on the same dark grey desk as the slides below.
+        from .desk import pdf_desk_color
+        self._nav_head.setObjectName("NavHead")
+        self._nav_head.setAttribute(Qt.WA_StyledBackground, True)
+        self._nav_head.setStyleSheet(
+            "QWidget#NavHead { background: %s; } QWidget#NavHead QLabel "
+            "{ color: #ffffff; padding: 4px 6px; }" % pdf_desk_color().name())
+        self._nav_list_panel.setAttribute(Qt.WA_StyledBackground, True)
+        self._nav_list_panel.setObjectName("NavListPanel")
+        self._nav_list_panel.setStyleSheet(
+            "QWidget#NavListPanel { background: %s; }"
+            % pdf_desk_color().name())
         nv.addWidget(self._nav_head)
         # The slides list, or — while the start page shows — recent files.
         from PySide6.QtWidgets import QStackedWidget
@@ -6535,19 +6547,9 @@ class SlideWindow(QMainWindow):
              "viewing": "Viewing: nothing can be changed"}[mode], 5000)
 
     def _show_settings(self) -> None:
-        from .corner import SettingsDialog
-        dlg = SettingsDialog(self)
-        if dlg.exec() != QDialog.Accepted:
-            return
-        vals = dlg.values()
-        st = QSettings("kherveDOC", "KherveSlide")
-        st.setValue("comment_author", vals["comment_author"])
-        st.setValue("show_welcome", vals["show_welcome"])
-        if vals["layout_mode"] != self._layout_mode:
-            self.apply_layout_mode(vals["layout_mode"])
-        st.setValue("layout_mode", vals["layout_mode"])
-        if vals["autosave"] != self._autosave_on:
-            self._set_autosave(vals["autosave"])
+        """Preferences, as PowerPoint's (prefs.py): changes apply at once."""
+        from .prefs import PreferencesDialog
+        PreferencesDialog(self).exec()
 
     def _show_shortcuts(self) -> None:
         """Help ▸ Keyboard shortcuts: every command that has one."""

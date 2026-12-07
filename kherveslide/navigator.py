@@ -82,8 +82,11 @@ class SlideNavigator(QListWidget):
         self._fit_timer.timeout.connect(self._fit_width)
         # PowerPoint's thumbnails: the selected slide is outlined in its
         # orange-red, a hovered one in grey — no coloured fill.
+        # On the PDF frame's dark grey desk (desk.py), as kTeX's PDF panel.
+        from .desk import pdf_desk_color
         self.setStyleSheet(
-            "QListWidget { background: palette(window); border: none; }"
+            "QListWidget { background: %s; border: none; }"
+            % pdf_desk_color().name() +
             "QListWidget::item { padding: 2px; border: 2px solid transparent;"
             " border-radius: 5px; }"
             "QListWidget::item:selected { background: transparent;"

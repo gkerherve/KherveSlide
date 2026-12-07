@@ -5,7 +5,7 @@
 * Also on the title bar: Send feedback and the coffee mug (Buy me a
   coffee) after Comments, and a round search button at the far right
   that opens the Search tools box (``SearchPopup``).
-* Settings (the gear at the right of the tab row): ``SettingsDialog``.
+* Settings (the gear at the right of the tab row): prefs.PreferencesDialog.
 
 Wording is kTeX's (src/ui/WordControls.tsx, Ribbon.tsx, HelpDialogs.tsx).
 """
@@ -18,7 +18,7 @@ from urllib.parse import quote
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+    QDialog, QDialogButtonBox,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
     QToolButton, QVBoxLayout, QWidget,
 )
@@ -387,47 +387,3 @@ class SearchPopup(QWidget):
     def hideEvent(self, ev) -> None:
         self.search.close_list()
         super().hideEvent(ev)
-
-
-# ------------------------------------------------------------ Settings
-class SettingsDialog(QDialog):
-    """Settings: your name (on comments) and how kSlide starts, as kTeX's
-    Preferences. Each value is read and written in QSettings."""
-
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        from .welcome import LAYOUT_DEFAULT, LAYOUT_TEXT, normalise_layout
-        self.setWindowTitle("Settings")
-        s = _settings()
-        form = QFormLayout()
-        self.name = QLineEdit(s.value("comment_author", "") or "")
-        import getpass
-        self.name.setPlaceholderText(getpass.getuser())
-        self.name.setToolTip("Shown on your comments")
-        form.addRow("Your name:", self.name)
-        self.layout_box = QComboBox()
-        for key, (label, tip) in LAYOUT_TEXT.items():
-            self.layout_box.addItem(label, key)
-            self.layout_box.setItemData(self.layout_box.count() - 1, tip,
-                                        Qt.ToolTipRole)
-        cur = normalise_layout(s.value("layout_mode", LAYOUT_DEFAULT))
-        self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(cur)))
-        form.addRow("How to work:", self.layout_box)
-        self.welcome = QCheckBox("Show the Welcome page at start")
-        self.welcome.setChecked(s.value("show_welcome", True, type=bool))
-        form.addRow("", self.welcome)
-        self.autosave = QCheckBox("AutoSave presentations that have a file")
-        self.autosave.setChecked(s.value("autosave", False, type=bool))
-        form.addRow("", self.autosave)
-        v = QVBoxLayout(self)
-        v.addLayout(form)
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.accepted.connect(self.accept)
-        bb.rejected.connect(self.reject)
-        v.addWidget(bb)
-
-    def values(self) -> dict:
-        return {"comment_author": self.name.text().strip(),
-                "layout_mode": self.layout_box.currentData(),
-                "show_welcome": self.welcome.isChecked(),
-                "autosave": self.autosave.isChecked()}

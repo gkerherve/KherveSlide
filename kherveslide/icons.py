@@ -4068,3 +4068,18 @@ def search_glass() -> QIcon:
     c.p.drawEllipse(QPointF(10, 10), 5.6, 5.6)
     c.line(14.2, 14.2, 19.5, 19.5, QColor("#666666"), 2.0)
     return c.done()
+
+
+def user_info_icon() -> QIcon:
+    """Preferences ▸ User Information: an ID card with a person."""
+    c = _W()
+    c.rect(3, 5, 18, 14, fill=_paper(), r=2)
+    c.fillrect(3.8, 5.8, 16.4, 3, _blue())
+    c.pen(_ink(), 1.3).brush(_tint())
+    c.p.drawEllipse(QPointF(8.5, 12.5), 2.2, 2.2)
+    path = QPainterPath(QPointF(5, 18))
+    path.cubicTo(QPointF(5.5, 14.5), QPointF(11.5, 14.5), QPointF(12, 18))
+    c.p.drawPath(path)
+    c.line(14, 12, 18.5, 12, _ink(), 1.2)
+    c.line(14, 15, 18.5, 15, _ink(), 1.2)
+    return c.done()
