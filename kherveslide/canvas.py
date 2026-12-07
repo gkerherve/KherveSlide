@@ -822,7 +822,7 @@ class BoxItem(QGraphicsObject):
     def hoverMoveEvent(self, event):
         if self._lock_rect().contains(event.pos()):
             self.setCursor(Qt.PointingHandCursor)
-            self.setToolTip(self.lock_tip())
+            self.setToolTip(self.lock_tip_html())
             super().hoverMoveEvent(event)
             return
         self.setToolTip("")
@@ -837,23 +837,47 @@ class BoxItem(QGraphicsObject):
         self.setCursor(cursors.get(h, default))
         super().hoverMoveEvent(event)
 
-    def lock_tip(self) -> str:
-        """What the padlock means, shown on hover and after a click."""
+    def _lock_lines(self) -> tuple[str, list[str]]:
+        """The padlock's help: a title and a few short lines."""
         free_only = type(self.obj).__name__ in ("SlideLine", "SlideShape",
                                                 "SlideVideo")
         if free_only:
-            return ("Locked: it stays put and can't be dragged by accident. "
-                    "Click the padlock to unlock it." if self._is_locked()
-                    else "Unlocked: drag it anywhere on the slide. "
-                    "Click the padlock to lock it in place.")
+            if self._is_locked():
+                return ("Locked", [
+                    "It stays put: it can't be dragged by accident.",
+                    "Click the padlock to unlock it."])
+            return ("Unlocked", [
+                "Drag it anywhere on the slide.",
+                "Click the padlock to lock it in place."])
         if self._is_locked():
-            return ("Locked to LaTeX: beamer places this box in the slide's "
-                    "normal flow, one after the other, as LaTeX text — so "
-                    "it can't be dragged (it can still be resized). Click "
-                    "the padlock to place it freely.")
-        return ("Placed freely: the box sits exactly where you put it, at "
-                "the same spot in the PDF. Click the padlock to let LaTeX "
-                "place it in the slide's flow instead.")
+            return ("Locked to LaTeX", [
+                "Beamer places this box in the slide's normal flow,",
+                "one box after the other, as ordinary LaTeX text.",
+                "It can't be dragged, but it can still be resized.",
+                "Click the padlock to place it freely."])
+        return ("Placed freely", [
+            "The box stays exactly where you put it,",
+            "at the same spot in the PDF.",
+            "Click the padlock to let LaTeX place it",
+            "in the slide's flow instead."])
+
+    def lock_tip(self) -> str:
+        """What the padlock means, as plain text (the status bar)."""
+        title, lines = self._lock_lines()
+        return f"{title}: " + " ".join(lines)
+
+    def lock_tip_html(self) -> str:
+        """The padlock's tooltip: a bold title over short lines."""
+        from html import escape
+        title, lines = self._lock_lines()
+        colour = "#C43E1C" if self._is_locked() else "#2E7D32"
+        body = "<br>".join(escape(x) for x in lines)
+        return (f"<div style='padding:2px'><b style='color:{colour};"
+                f"font-size:110%'>&#128274; {escape(title)}</b>"
+                f"<br>{body}</div>") if self._is_locked() else (
+                f"<div style='padding:2px'><b style='color:{colour};"
+                f"font-size:110%'>&#128275; {escape(title)}</b>"
+                f"<br>{body}</div>")
 
     def toggle_lock(self) -> None:
         self.obj.locked = not self._is_locked()
@@ -1751,7 +1775,7 @@ class LineBoxItem(BoxItem):
 
     def hoverMoveEvent(self, event):
         over_lock = self._lock_rect().contains(event.pos())
-        self.setToolTip(self.lock_tip() if over_lock else "")
+        self.setToolTip(self.lock_tip_html() if over_lock else "")
         if over_lock:
             self.setCursor(Qt.PointingHandCursor)
         elif self.isSelected() and self._endpoint_at(event.pos()):

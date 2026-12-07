@@ -402,5 +402,6 @@ def test_padlock_explains_itself(monkeypatch):
     assert "Placed freely" in item.lock_tip()
     item.toggle_lock()
     assert "Locked to LaTeX" in item.lock_tip()
+    assert item.lock_tip_html().count("<br>") >= 3     # several lines
     assert "Locked to LaTeX" in w.statusBar().currentMessage()
     w.close()
