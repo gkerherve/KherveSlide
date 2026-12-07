@@ -58,10 +58,18 @@ def _glyph_icon(letter: str, *, bold=False, italic=False, underline=False,
 
 
 def app_icon_pixmap(sz: int) -> QPixmap:
-    """One square of the application icon at *sz* px: the shared
-    Kherve-family "kSlide" mark (see ``kmark``)."""
-    from .kmark import paint
-    return paint(sz, "slide")
+    """One square of the application icon at *sz* px: app_icon.png
+    (1024 px), the Kherve family icon kCAD set — a steel-grey presentation
+    screen with a pie chart and bars on kSlide's orange, the name in bold
+    white beneath. packaging/make_icons.py builds the .ico / .icns from it.
+    Should the picture be missing, the older vector mark in ``kmark``."""
+    import os
+    image = QPixmap(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "app_icon.png"))
+    if image.isNull():
+        from .kmark import paint
+        return paint(sz, "slide")
+    return image.scaled(sz, sz, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
 
 def app_icon() -> QIcon:
