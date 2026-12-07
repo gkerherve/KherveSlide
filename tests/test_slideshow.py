@@ -174,11 +174,19 @@ def test_start_page_shows_in_window_and_leaves_on_a_choice(qapp, tmp_path,
     w.show()
     w.show_welcome()
     assert w.start_page_shown()
-    assert w._nav_stack.currentWidget() is w._recent_panel
-    assert w._nav_title.text() == "Recent"
+    # PowerPoint's start screen covers the window: no left frame
+    assert not w._nav_panel.isVisible()
+    sp = w._start_page
+    assert sp.current_section() == "home"
+    sp.reset_themes()
+    assert sp.themes.item(0).text() == "Blank Presentation"
+    sp.show_section("new")
+    assert sp.current_section() == "new"
+    sp.show_section("home")
     # Continue (or Esc) goes back to the slides
     w._start_page.continueRequested.emit()
     assert not w.start_page_shown()
+    assert w._nav_panel.isVisible()
     # back to the slides: the compiled PDF or the slides list
     assert w._nav_stack.currentWidget() in (w.pdf_nav, w.nav)
     # choosing an example opens it and leaves the start page
@@ -189,6 +197,10 @@ def test_start_page_shows_in_window_and_leaves_on_a_choice(qapp, tmp_path,
     # any other way of opening something also leaves it
     w.show_welcome()
     w._new_deck()
+    assert not w.start_page_shown()
+    # Create on the Blank Presentation card makes a new presentation
+    w.show_welcome()
+    sp.create.click()
     assert not w.start_page_shown()
     w.close()
 

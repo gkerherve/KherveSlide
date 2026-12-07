@@ -2373,15 +2373,9 @@ class SlideWindow(QMainWindow):
         nv.addWidget(self._nav_head)
         # The slides list, or — while the start page shows — recent files.
         from PySide6.QtWidgets import QStackedWidget
-        from .start_page import RecentPanel, StartPage
-        self._recent_panel = RecentPanel()
-        self._recent_panel.chosen.connect(
-            lambda p: self._start_choice(lambda: self.open_path(p)))
-        self._recent_panel.openRequested.connect(
-            lambda: self._start_choice(self._open_deck, ask=False))
+        from .start_page import StartPage
         self._nav_stack = QStackedWidget()
         self._nav_stack.addWidget(self.nav)
-        self._nav_stack.addWidget(self._recent_panel)
         self.pdf_nav = PdfPreview()
         self.pdf_nav.set_page_spacing(8)
         # The pages fill the frame's width: drag the splitter to see the
@@ -2529,6 +2523,8 @@ class SlideWindow(QMainWindow):
             lambda: self._new_from_template(n)))
         sp.exampleChosen.connect(lambda n: self._start_choice(
             lambda: self.open_example(n, ask=False)))
+        sp.recentChosen.connect(lambda path: self._start_choice(
+            lambda: self.open_path(path)))
         sp.continueRequested.connect(self.hide_start_page)
         sp.layoutChosen.connect(self.apply_layout_mode)
         sp.showAtStartChanged.connect(
@@ -6171,13 +6167,12 @@ class SlideWindow(QMainWindow):
         sp.set_layout(self._layout_mode)
         sp.set_show_at_start(QSettings("kherveDOC", "KherveSlide").value(
             "show_welcome", True, type=bool))
-        self._recent_panel.set_files(self._recent_files())
+        sp.set_recent(self._recent_files())
+        sp.show_section("home")
         self.left_tabs.setCurrentIndex(0)
-        self.act_show_nav.setChecked(True)
         self._right_stack.setCurrentWidget(sp)
-        self._nav_stack.setCurrentWidget(self._recent_panel)
-        self._nav_title.setText("Recent")
-        self._nav_head.setVisible(True)
+        # As PowerPoint, the start screen covers the whole window.
+        self._nav_panel.setVisible(False)
         sp.setFocus()
         if not self._start_cards_ready:
             # Thumbnails after the page is up (examples draw their charts
@@ -6191,6 +6186,7 @@ class SlideWindow(QMainWindow):
         if not self.start_page_shown():
             return
         self._right_stack.setCurrentIndex(0)
+        self._nav_panel.setVisible(True)
         self._sync_left_frame()
         if self.view.fit_mode:
             QTimer.singleShot(0, self.view.fit_to_window)
@@ -6224,12 +6220,15 @@ class SlideWindow(QMainWindow):
         from .examples import EXAMPLES, build_example
         sp = self._start_page
         sp.templates.clear()
+        sp.reset_themes()
         for name in self.store.all_names():
             try:
                 pm = self._card_thumb(self.store.instantiate(name))
             except Exception:
                 pm = None
             sp.templates.add_card(name, name, pm)
+            if name.lower() != "blank":
+                sp.add_theme(name, name, pm)
         sp.examples.clear()
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
