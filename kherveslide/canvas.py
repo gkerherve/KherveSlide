@@ -2060,13 +2060,12 @@ class SlideScene(QGraphicsScene):
         # ever calling this, leaving the page unpainted.
         # PowerPoint's light grey desk (near-black on the dark theme), with
         # a soft shadow under the slide.
-        from PySide6.QtGui import QPalette
-        from PySide6.QtWidgets import QApplication
-        dark = QApplication.palette().color(QPalette.Window).lightness() < 128
-        painter.fillRect(rect, QColor("#141414" if dark else "#F5F5F5"))
+        from . import desk
+        painter.fillRect(rect, desk.desk_color())
         r = self.page_rect()
-        painter.fillRect(r.adjusted(-1, -1, 1, 1), QColor(0, 0, 0, 40))
-        painter.fillRect(r.translated(2, 2), QColor(0, 0, 0, 22))
+        views = self.views()
+        zoom = views[0].transform().m11() if views else 1.0
+        desk.paint_shadow(painter, r, 1.0 / zoom if zoom > 0 else 1.0)
         bd = getattr(self, "backdrop", None)
         if bd is not None and not bd.isNull():
             # A pre-rendered image of the themed page sits under the objects.
@@ -2088,8 +2087,6 @@ class SlideScene(QGraphicsScene):
             while y <= self.page_h + 0.5:
                 painter.drawLine(QPointF(0, y), QPointF(self.page_w, y))
                 y += gy
-        painter.setPen(QPen(QColor(150, 150, 150), 0))
-        painter.drawRect(r)
         if self.gap > 0:
             # Dashed guide showing the content "safe area".
             g = self.gap

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QModelIndex, QPointF, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget,
 )
 
 
@@ -58,6 +58,8 @@ class PdfPreview(QWidget):
             self._view.setZoomMode(QPdfView.ZoomMode.Custom)
             self._view.setZoomFactor(1.0)
             self._view.setPageSpacing(18)
+            self._view.setFrameShape(QFrame.NoFrame)   # grey to the edges
+            self._apply_desk()
             self._view.setContextMenuPolicy(Qt.CustomContextMenu)
             self._view.customContextMenuRequested.connect(
                 self._show_context_menu)
@@ -227,6 +229,40 @@ class PdfPreview(QWidget):
         if _QTPDF_AVAILABLE and self._view is not None:
             self._highlight = page
             self._ring.update()
+
+    def _apply_desk(self) -> None:
+        """kTeX's PDF-panel grey behind the pages (QPdfView paints its
+        background with the palette's Dark role); desk.py has the colours."""
+        if not _QTPDF_AVAILABLE or getattr(self, "_view", None) is None:
+            return
+        from PySide6.QtGui import QPalette
+        from . import desk
+        pal = self._view.palette()
+        for role in (QPalette.Dark, QPalette.Window, QPalette.Base):
+            pal.setColor(role, desk.pdf_desk_color())
+        self._view.setPalette(pal)
+        self._view.viewport().setPalette(pal)
+
+    def changeEvent(self, ev) -> None:
+        from PySide6.QtCore import QEvent
+        if ev.type() == QEvent.PaletteChange:     # light / dark app theme
+            self._apply_desk()
+        super().changeEvent(ev)
+
+    def visible_pages(self) -> list:
+        """(page, rect) for every page that shows in the viewport."""
+        if not _QTPDF_AVAILABLE or self._view is None:
+            return []
+        vp = self._view.viewport().rect()
+        out = []
+        for i in range(self._doc.pageCount()):
+            r = self.page_rect(i)
+            if r is not None and r.bottom() + 12 >= vp.top() \
+                    and r.top() - 12 <= vp.bottom():
+                out.append((i, r))
+            elif r is not None and r.top() > vp.bottom():
+                break
+        return out
 
     def page_rect(self, page: int):
         """*page*'s rectangle in viewport coordinates, or None."""
@@ -442,8 +478,9 @@ class PdfPreview(QWidget):
 
 
 class _Ring(QWidget):
-    """A see-through layer over the PDF pages that outlines the page of
-    the slide being edited, in PowerPoint's orange-red."""
+    """A see-through layer over the PDF pages: each page's shadow on the
+    grey desk (drawn outside the page only) and, round the page of the
+    slide being edited, PowerPoint's orange-red outline."""
 
     def __init__(self, viewport, preview) -> None:
         super().__init__(viewport)
@@ -454,14 +491,16 @@ class _Ring(QWidget):
         self.show()
 
     def paintEvent(self, _ev) -> None:
-        page = self._preview._highlight
-        if page < 0:
-            return
-        r = self._preview.page_rect(page)
-        if r is None:
-            return
         from PySide6.QtGui import QColor, QPainter, QPen
+        from . import desk
         p = QPainter(self)
+        for _i, pr in self._preview.visible_pages():
+            desk.paint_pdf_shadow(p, pr)
+        page = self._preview._highlight
+        r = self._preview.page_rect(page) if page >= 0 else None
+        if r is None:
+            p.end()
+            return
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(QPen(QColor("#C43E1C"), 3))
         p.setBrush(Qt.NoBrush)

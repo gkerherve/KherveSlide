@@ -2317,7 +2317,8 @@ class SlideWindow(QMainWindow):
         # button or View ▸ Show slides list).
         self._nav_list_panel = QWidget()
         nv = QVBoxLayout(self._nav_list_panel)
-        nv.setContentsMargins(4, 4, 4, 4)
+        # No margin: the PDF frame's grey desk (desk.py) runs to its edges.
+        nv.setContentsMargins(0, 0, 0, 0)
         nv.setSpacing(2)
         nav_head = QHBoxLayout()
         nav_head.setContentsMargins(2, 0, 0, 0)
