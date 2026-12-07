@@ -985,6 +985,9 @@ class BoxItem(QGraphicsObject):
                 g * self._pw, g * self._ph)
 
     def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemPositionHasChanged and self.scene() \
+                and getattr(self.obj, "group", 0):
+            self.scene().update()
         if change == QGraphicsItem.ItemPositionChange and self.scene():
             sc = self.scene()
             pos = value
@@ -1963,6 +1966,9 @@ class SlideScene(QGraphicsScene):
         self.smart_guides = True
         self._guides: list[tuple[float, float, float, float]] = []
         self._set_rect()
+        # A selected group's frame spans all its objects: repaint it when
+        # the selection changes or a grouped object moves.
+        self.selectionChanged.connect(lambda: self.update())
 
     # ---------------- smart guides ----------------
     _GUIDE_PX = 6.0                   # snap distance, scene px
@@ -2049,6 +2055,7 @@ class SlideScene(QGraphicsScene):
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
+        self._paint_group_frames(painter)
         if not self._guides:
             return
         painter.save()
@@ -2057,6 +2064,44 @@ class SlideScene(QGraphicsScene):
         painter.setPen(pen)
         for x1, y1, x2, y2 in self._guides:
             painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        painter.restore()
+
+    def group_rects(self) -> dict:
+        """{group id: scene rect} for every selected group: the region
+        spanning all its objects, as PowerPoint frames a group."""
+        sel = {getattr(getattr(i, "obj", None), "group", 0)
+               for i in self.selectedItems()} - {0}
+        out = {}
+        if not sel:
+            return out
+        for it in self.items():
+            gid = getattr(getattr(it, "obj", None), "group", 0)
+            if gid not in sel:
+                continue
+            r = getattr(it, "_rect", None)
+            r = it.mapRectToScene(r) if r is not None \
+                else it.sceneBoundingRect()
+            out[gid] = out[gid].united(r) if gid in out else r
+        return out
+
+    def _paint_group_frames(self, painter):
+        rects = self.group_rects()
+        if not rects:
+            return
+        painter.save()
+        pen = QPen(QColor(SEL_FRAME), 0)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        for r in rects.values():
+            r = r.adjusted(-4, -4, 4, 4)
+            painter.drawRect(r)
+            for c in (r.topLeft(), r.topRight(), r.bottomLeft(),
+                      r.bottomRight(), QPointF(r.center().x(), r.top()),
+                      QPointF(r.center().x(), r.bottom()),
+                      QPointF(r.left(), r.center().y()),
+                      QPointF(r.right(), r.center().y())):
+                paint_handle(painter, c)
         painter.restore()
 
     def grid_step(self):

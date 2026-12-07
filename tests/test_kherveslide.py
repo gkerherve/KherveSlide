@@ -819,6 +819,11 @@ def test_group_select_move_and_ungroup(monkeypatch):
     w.scene.clearSelection()
     w._items[0].setSelected(True)
     assert len(w._selected_items()) == 2
+    # The group shows one frame spanning both objects.
+    rects = w.scene.group_rects()
+    assert list(rects) == [gids[0]]
+    for it in w._items[:2]:
+        assert rects[gids[0]].contains(it.mapRectToScene(it._rect))
     w._ungroup_selected()
     assert all(o.group == 0 for o in w.slide.objects)
 
