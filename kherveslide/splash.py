@@ -1,131 +1,70 @@
-"""Startup splash screen, painted with QPainter at runtime (no image file,
-crisp at any DPI, carries the live version) — the same picture-plus-progress
-splash as KherveTeX and KherveSheet, in kSlide's orange."""
+"""Startup splash screen: the Kherve lab robot in kSlide's lecture theatre
+(splash.jpg, 1280 x 720, drawn at half size so it stays sharp on a 2x
+screen), with a dark strip beneath for what is loading, a progress bar in
+the robot's cyan, and the live version — the same robot and strip as
+kTeX, kSheet and kCAD."""
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+import os
+
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import (
-    QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
+    QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPixmap,
 )
 from PySide6.QtWidgets import QApplication, QSplashScreen
 
-WIDTH, HEIGHT = 640, 380
-_TOP = QColor("#D35230")
-_BOTTOM = QColor("#B7472A")
-_INK = QColor("#ffffff")
-_ACCENT = QColor("#0E2841")   # Office Text 2: the slides' title bar
+PICTURE_H = 360                     # the 16:9 picture, 640 x 360
+STRIP_H = 44                        # the strip beneath it
+WIDTH, HEIGHT = 640, PICTURE_H + STRIP_H
+_PICTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "splash.jpg")
+_STRIP = QColor("#160d08")
+_EYE = QColor("#6ff3ff")            # the robot's eyes
 
 #: The steps main() reports, in order; the bar advances through them.
 STEPS = ("Preparing the LaTeX packages", "Loading the designer", "Building the window",
          "Opening the presentation", "Ready")
 
 
-def _slides(p: QPainter, rect: QRectF) -> None:
-    """Two stacked 16:9 slides — a frame-title bar, bullets, a picture and
-    a footline: the beamer slide the app produces."""
-    for k, (dx, dy, alpha) in enumerate(((30, -22, 70), (0, 0, 240))):
-        s = QRectF(rect.left() + dx, rect.top() + dy,
-                   rect.width(), rect.width() * 9 / 16)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(0, 0, 0, 45))
-        p.drawRoundedRect(s.translated(3, 4), 3, 3)
-        p.setBrush(QColor(255, 255, 255, alpha))
-        p.drawRoundedRect(s, 3, 3)
-        if k == 0:
-            continue
-        # frame title bar
-        bar = QRectF(s.left(), s.top() + 8, s.width(), 22)
-        p.setBrush(_ACCENT)
-        p.drawRect(bar)
-        p.setBrush(QColor(255, 255, 255, 220))
-        p.drawRoundedRect(QRectF(bar.left() + 12, bar.center().y() - 3,
-                                 92, 6), 3, 3)
-        # bullets
-        y = bar.bottom() + 16
-        for i in range(4):
-            p.setBrush(_ACCENT)
-            p.drawEllipse(QPointF(s.left() + 16, y + 2), 2.6, 2.6)
-            p.setBrush(QColor(40, 50, 80, 110))
-            w = (s.width() * 0.48) * (0.6 if i == 3 else 1.0)
-            p.drawRoundedRect(QRectF(s.left() + 24, y, w, 4), 2, 2)
-            y += 15
-        # picture box: a little mountain landscape
-        pic = QRectF(s.left() + s.width() * 0.62, bar.bottom() + 10,
-                     s.width() * 0.32, s.height() * 0.42)
-        p.setBrush(QColor("#DCEAF7"))
-        p.drawRect(pic)
-        p.setBrush(QColor("#4EA72E"))
-        path = QPainterPath()
-        path.moveTo(pic.bottomLeft())
-        path.lineTo(pic.left() + pic.width() * 0.35, pic.top() + pic.height() * 0.4)
-        path.lineTo(pic.left() + pic.width() * 0.55, pic.top() + pic.height() * 0.65)
-        path.lineTo(pic.left() + pic.width() * 0.75, pic.top() + pic.height() * 0.3)
-        path.lineTo(pic.bottomRight())
-        path.closeSubpath()
-        p.drawPath(path)
-        p.setBrush(QColor("#FFC000"))
-        p.drawEllipse(QPointF(pic.right() - 10, pic.top() + 9), 4.5, 4.5)
-        # footline
-        foot = QRectF(s.left(), s.bottom() - 9, s.width(), 9)
-        p.setBrush(_ACCENT.lighter(130))
-        p.drawRect(foot)
-        # selection handles round the picture: it's a WYSIWYG designer
-        p.setPen(QPen(QColor("#C43E1C"), 1.2, Qt.DashLine))
-        p.setBrush(Qt.NoBrush)
-        p.drawRect(pic.adjusted(-3, -3, 3, 3))
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#C43E1C"))
-        for c in (pic.topLeft(), pic.topRight(), pic.bottomLeft(),
-                  pic.bottomRight()):
-            p.drawRect(QRectF(c.x() - 5, c.y() - 5, 7, 7).translated(1, 1))
+def _font(size: float, bold: bool = False) -> QFont:
+    font = QFont()
+    font.setPixelSize(int(round(size)))
+    font.setBold(bold)
+    return font
 
 
 def splash_pixmap(dpr: float = 1.0) -> QPixmap:
-    from . import __version__, icons
+    from . import __version__
     pm = QPixmap(int(WIDTH * dpr), int(HEIGHT * dpr))
     pm.setDevicePixelRatio(dpr)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
-    frame = QRectF(0, 0, WIDTH, HEIGHT)
-    bg = QLinearGradient(frame.topLeft(), frame.bottomRight())
-    bg.setColorAt(0.0, _TOP)
-    bg.setColorAt(1.0, _BOTTOM)
+    p.setRenderHint(QPainter.SmoothPixmapTransform)
     clip = QPainterPath()
-    clip.addRoundedRect(frame, 14, 14)
+    clip.addRoundedRect(QRectF(0, 0, WIDTH, HEIGHT), 14, 14)
     p.setClipPath(clip)
-    p.fillRect(frame, bg)
-    p.setPen(QPen(QColor(255, 255, 255, 20), 1))
-    for i in range(0, WIDTH + 160, 32):
-        p.drawLine(QPointF(i, 0), QPointF(i - 120, HEIGHT))
-    _slides(p, QRectF(350, 110, 250, 0))
-
-    mark = icons.app_icon_pixmap(int(96 * dpr))
-    mark.setDevicePixelRatio(dpr)
-    p.setPen(QPen(QColor(255, 255, 255, 120), 2))
-    p.setBrush(Qt.NoBrush)
-    p.drawRoundedRect(QRectF(39, 51, 98, 98), 18, 18)
-    p.drawPixmap(QPointF(40, 52), mark)
-    p.setPen(_INK)
-    title = QFont()
-    title.setPointSizeF(34)
-    title.setBold(True)
-    p.setFont(title)
-    p.drawText(QRectF(40, 170, 330, 54), Qt.AlignLeft | Qt.AlignVCenter,
-               "kSlide")
-    sub = QFont()
-    sub.setPointSizeF(12.5)
-    p.setFont(sub)
-    p.setPen(QColor(255, 255, 255, 225))
-    p.drawText(QRectF(42, 222, 300, 44), Qt.AlignLeft | Qt.TextWordWrap,
-               "Design like in PowerPoint,\npresent in LaTeX")
-    small = QFont()
-    small.setPointSizeF(9.5)
-    p.setFont(small)
-    p.setPen(QColor(255, 255, 255, 170))
-    p.drawText(QRectF(42, HEIGHT - 34, 300, 20),
-               Qt.AlignLeft | Qt.AlignVCenter, f"Version {__version__}")
-    p.drawText(QRectF(WIDTH - 322, HEIGHT - 34, 300, 20),
+    picture = QRectF(0, 0, WIDTH, PICTURE_H)
+    image = QPixmap(_PICTURE)
+    if image.isNull():
+        room = QLinearGradient(picture.topLeft(), picture.bottomRight())
+        room.setColorAt(0.0, QColor("#D35230"))
+        room.setColorAt(1.0, QColor("#5a1d0c"))
+        p.fillRect(picture, room)
+        p.setPen(QColor("#ffffff"))
+        p.setFont(_font(46, bold=True))
+        p.drawText(picture.adjusted(40, 40, 0, 0),
+                   Qt.AlignLeft | Qt.AlignTop, "kSlide")
+    else:
+        p.drawPixmap(picture, image, QRectF(image.rect()))
+    p.fillRect(QRectF(0, PICTURE_H, WIDTH, STRIP_H), _STRIP)
+    p.setPen(QColor(255, 255, 255, 150))
+    p.setFont(_font(12))
+    p.drawText(QRectF(300, PICTURE_H + 5, WIDTH - 320, 18),
+               Qt.AlignRight | Qt.AlignVCenter, f"kSlide v{__version__}")
+    p.setPen(QColor(255, 255, 255, 90))
+    p.setFont(_font(10.5))
+    p.drawText(QRectF(300, PICTURE_H + 22, WIDTH - 320, 16),
                Qt.AlignRight | Qt.AlignVCenter,
                "© 2026 Gwilherm Kerherve · GPL-3.0")
     p.end()
@@ -153,19 +92,17 @@ class Splash(QSplashScreen):
 
     def drawContents(self, p: QPainter) -> None:
         p.setRenderHint(QPainter.Antialiasing)
-        bar = QRectF(42, HEIGHT - 62, 290, 5)
+        p.setPen(QColor(255, 255, 255, 215))
+        p.setFont(_font(12))
+        dots = "" if self.step_text == STEPS[-1] else "…"
+        p.drawText(QRectF(20, PICTURE_H + 5, 280, 18),
+                   Qt.AlignLeft | Qt.AlignVCenter, self.step_text + dots)
+        bar = QRectF(20, PICTURE_H + 28, 260, 4)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 45))
-        p.drawRoundedRect(bar, 2.5, 2.5)
+        p.setBrush(QColor(255, 255, 255, 35))
+        p.drawRoundedRect(bar, 2, 2)
         if self.fraction > 0:
-            p.setBrush(QColor("#ffffff"))
+            p.setBrush(_EYE)
             p.drawRoundedRect(QRectF(bar.x(), bar.y(),
                                      bar.width() * self.fraction,
-                                     bar.height()), 2.5, 2.5)
-        p.setPen(QColor(255, 255, 255, 215))
-        small = QFont()
-        small.setPointSizeF(10.5)
-        p.setFont(small)
-        dots = "" if self.step_text == STEPS[-1] else "…"
-        p.drawText(QRectF(42, HEIGHT - 86, 330, 20),
-                   Qt.AlignLeft | Qt.AlignVCenter, self.step_text + dots)
+                                     bar.height()), 2, 2)
