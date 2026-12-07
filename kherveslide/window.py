@@ -4383,7 +4383,7 @@ class SlideWindow(QMainWindow):
         text doesn't show doubled behind the editor."""
         self._cancel_edit()
         editor = _InlineEditor()
-        f = canvas_font(max(8, int(font_pt * self._font_scale)))
+        f = canvas_font(max(8.0, font_pt * self._font_scale))
         editor.setFont(f)
         editor.setHtml(latex_to_html(initial))
         # Opaque background (matching the box fill if any) so nothing bleeds

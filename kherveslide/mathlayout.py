@@ -123,7 +123,7 @@ _metrics: dict = {}
 
 def glyph_metrics(font: QFont, text: str) -> tuple[float, float, float]:
     """(advance, ink ascent, ink descent, ink right edge) of *text*."""
-    key = (font.pixelSize(), font.family(), font.italic(), font.bold(),
+    key = (font.pixelSize(), font.pointSizeF(), font.family(), font.italic(), font.bold(),
            text)
     m = _metrics.get(key)
     if m is None:

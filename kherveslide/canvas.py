@@ -552,7 +552,7 @@ def style_box_document(doc: QTextDocument, obj, text: str,
     bullets. Shared by the canvas painter and the in-place editor, so
     editing a box doesn't change how it looks. Returns (font_px, bullet
     blocks)."""
-    font = canvas_font(max(6, int(obj.font_pt * font_scale)))
+    font = canvas_font(max(6.0, obj.font_pt * font_scale))
     _apply_font_family(font, getattr(obj, "font_family", ""))
     font.setBold(obj.bold)
     font.setItalic(obj.italic)
@@ -657,13 +657,32 @@ def _draw_bullets(painter, items: list, size_pt: float,
                    baseline - g.top_em * font_px, w, h), img)
 
 
-def canvas_font(pixel_size: int = 0, *, stretch: int = 0) -> QFont:
-    """A QFont using the WYSIWYG body family stack."""
+_PX_PER_PT: float | None = None
+
+
+def set_font_px(font: QFont, px: float) -> None:
+    """Size *font* to exactly *px* pixels, fractions included.
+    QFont.setPixelSize only takes whole pixels, which made canvas text up
+    to a few percent smaller than in the PDF (26.8 px drawn as 26); a
+    fractional point size converted at Qt's own pixels-per-point keeps
+    the size exact, so text wraps and fills its box as it prints."""
+    global _PX_PER_PT
+    if _PX_PER_PT is None:
+        from PySide6.QtGui import QFontInfo
+        probe = QFont()
+        probe.setPointSizeF(720.0)
+        _PX_PER_PT = (QFontInfo(probe).pixelSize() or 720) / 720.0
+    font.setPointSizeF(max(1.0, px / _PX_PER_PT))
+
+
+def canvas_font(pixel_size: float = 0, *, stretch: int = 0) -> QFont:
+    """A QFont using the WYSIWYG body family stack, *pixel_size* pixels
+    high (fractions kept)."""
     fams = SERIF_FONT_FAMILIES if _body_family == "rm" else _sans_families()
     f = QFont(fams[0])
     f.setFamilies(fams)
     if pixel_size:
-        f.setPixelSize(pixel_size)
+        set_font_px(f, pixel_size)
     if stretch:
         f.setStretch(stretch)
     return f
@@ -1635,7 +1654,7 @@ class TableBoxItem(BoxItem):
                 painter.drawLine(self._rect.topLeft(), self._rect.topRight())
                 painter.drawLine(self._rect.bottomLeft(),
                                  self._rect.bottomRight())
-        base_font = canvas_font(max(6, int(obj.font_pt * self._font_scale)))
+        base_font = canvas_font(max(6.0, obj.font_pt * self._font_scale))
         _apply_font_family(base_font, getattr(obj, "font_family", ""))
         for r in range(nrows):
             is_head = obj.header and r == 0
@@ -1977,7 +1996,7 @@ class ShapeBoxItem(BoxItem):
         from .model import shape_text_color
         obj = self.obj
         doc = QTextDocument()
-        f = canvas_font(max(4, int(obj.font_size * self._font_scale)))
+        f = canvas_font(max(4.0, obj.font_size * self._font_scale))
         doc.setDefaultFont(f)
         opt = QTextOption(Qt.AlignHCenter)
         opt.setWrapMode(QTextOption.WordWrap)

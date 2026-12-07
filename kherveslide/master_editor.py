@@ -464,7 +464,7 @@ class MasterSlideEditor(QWidget):
         if commit is None:
             commit = lambda t: self._commit_text(item, t)
         editor = _MasterInlineEditor()
-        editor.setFont(canvas_font(max(8, int(item.obj.font_pt * self._font_scale))))
+        editor.setFont(canvas_font(max(8.0, item.obj.font_pt * self._font_scale)))
         editor.setHtml(latex_to_html(initial))
         bg = getattr(item.obj, "fill", "") or "#ffffff"
         editor.setStyleSheet(
