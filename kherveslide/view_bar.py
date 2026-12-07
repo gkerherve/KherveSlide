@@ -107,6 +107,12 @@ class ViewBar(QWidget):
             lay.addWidget(b)
             return b
 
+        # PowerPoint's Notes button: show / hide the Notes pane.
+        self.notes_btn = button(icons.notes_pane(), "Notes",
+                                tooltips.rich("notes"), checkable=True)
+        self.notes_btn.setChecked(True)
+        lay.addWidget(_sep())
+
         self.views: dict[str, QToolButton] = {}
         group = QButtonGroup(self)
         group.setExclusive(True)

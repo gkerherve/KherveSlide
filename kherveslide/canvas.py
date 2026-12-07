@@ -1999,7 +1999,7 @@ class SlideScene(QGraphicsScene):
         self._set_rect()
         # A selected group's frame spans all its objects: repaint it when
         # the selection changes or a grouped object moves.
-        self.selectionChanged.connect(lambda: self.update())
+        self.selectionChanged.connect(self.update)
 
     # ---------------- smart guides ----------------
     _GUIDE_PX = 6.0                   # snap distance, scene px

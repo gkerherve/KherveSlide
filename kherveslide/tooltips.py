@@ -496,6 +496,16 @@ TIPS = {
          "Click Close master view (or Normal) to go back."],
         "Leave the slide titles and footers to the theme; put branding "
         "on the master."),
+    "notes": (
+        "Notes",
+        "Shows or hides the Notes pane under the slide, as PowerPoint: "
+        "what you want to say on this slide. The audience never sees it.",
+        ["Click Notes, then click in the pane under the slide and type.",
+         "Drag the line above the pane to make it taller.",
+         "Start the presenter view (Slideshow ▾ ▸ Presenter view) to read "
+         "the notes beside the current slide while you talk."],
+        "Notes are saved with the presentation and written in the LaTeX "
+        "as beamer's \\note, which is not printed on the slides."),
     "slideshow": (
         "Slideshow",
         "Presents the compiled PDF full screen from the current slide. "

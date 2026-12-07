@@ -4316,3 +4316,14 @@ def box_remove() -> QIcon:
     for y in (10, 13.5, 17):
         c.line(6, y, 18, y, _ink(), 1.3)
     return c.done()
+
+
+def notes_pane() -> QIcon:
+    """PowerPoint's Notes: a slide with a lined notes strip under it."""
+    c = _W()
+    c.rect(3, 3, 18, 10, fill=_paper(), r=1)
+    c.fillrect(5, 5, 8, 1.6, _blue())
+    c.rect(3, 15, 18, 6.5, color=_blue(), fill=_tint(), r=1, lw=1.2)
+    c.line(5.5, 17.5, 18.5, 17.5, _ink(), 1)
+    c.line(5.5, 19.7, 14, 19.7, _ink(), 1)
+    return c.done()

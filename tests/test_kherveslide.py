@@ -3109,3 +3109,26 @@ def test_ktex_box_round_trips_and_writes_a_tcolorbox():
     assert "title={Recipe}" in tex and "{HTML}{123ABC}" in tex
     assert "tcolorbox" not in serialize_deck(
         Deck(slides=[Slide(objects=[SlideText(text="plain")])]))
+
+
+def test_speaker_notes_round_trip_and_become_beamer_notes(monkeypatch):
+    from kherveslide.model import Deck, Slide, deck_to_json, deck_from_json
+    from kherveslide.serializer import serialize_deck
+    d = Deck(slides=[Slide(title="A", notes="Say 50% more\nthen $ & #")])
+    assert deck_from_json(deck_to_json(d)).slides[0].notes.startswith("Say")
+    tex = serialize_deck(d)
+    assert "\\note{Say 50\\% more\\par then \\$ \\& \\#}" in tex
+    assert "\\note" not in serialize_deck(Deck(slides=[Slide(title="A")]))
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from kherveslide import window
+    monkeypatch.setattr(window, "tectonic_available", lambda: False)
+    w = window.SlideWindow()
+    w.notes_edit.setPlainText("Hello audience")
+    assert w.slide.notes == "Hello audience"
+    w._undo()
+    assert w.slide.notes == ""
+    w.set_notes_visible(False)
+    assert not w.act_notes.isChecked() and not w.view_bar.notes_btn.isChecked()
+    w.set_notes_visible(True)
+    w.close()

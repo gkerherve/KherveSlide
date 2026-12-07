@@ -634,6 +634,14 @@ class PresenterConsole(QWidget):
         self._auto_label = QLabel()
         self._auto_label.setStyleSheet("color:#F2C14E;")
         right.addWidget(self._auto_label)
+        # The speaker notes of the slide on screen, as PowerPoint.
+        from PySide6.QtWidgets import QTextBrowser
+        self._notes = QTextBrowser()
+        self._notes.setFocusPolicy(Qt.NoFocus)
+        self._notes.setStyleSheet("QTextBrowser { background:#1C1C1C;"
+                                  " color:#F0F0F0; border:1px solid #333;"
+                                  " font-size:16pt; padding:6px; }")
+        right.addWidget(self._notes, 1)
         hint = QLabel("→ / Space next · ← back · number + Enter jump · "
                       "B / W blank · Esc end")
         hint.setStyleSheet("color:#888888;")
@@ -658,6 +666,9 @@ class PresenterConsole(QWidget):
         self._now_label.setText(
             f"<span style='font-size:15pt'>Slide <b>{s.index + 1}</b> of "
             f"{len(s.pages)}</span>")
+        notes = getattr(s, "notes", [])
+        text = notes[s.index] if s.index < len(notes) else ""
+        self._notes.setPlainText(text or "No notes for this slide.")
 
     def _tick(self):
         t = int(self.show_.elapsed())
@@ -720,10 +731,13 @@ def screens_for(window) -> tuple:
 
 
 def start(pages: PdfPages, mode: str, start_index: int, window,
-          audience_screen=None, auto: AutoPlay | None = None) -> Slideshow:
+          audience_screen=None, auto: AutoPlay | None = None,
+          notes: list | None = None) -> Slideshow:
     """Open the slideshow windows for *mode*; returns the controller.
-    *auto* makes it advance by itself."""
+    *auto* makes it advance by itself; *notes* are the speaker notes of
+    each page, shown in the presenter view."""
     show = Slideshow(pages, start_index, window, auto=auto)
+    show.notes = list(notes or [])
     here, other = screens_for(window)
     audience = audience_screen or other
     if mode == "presenter":

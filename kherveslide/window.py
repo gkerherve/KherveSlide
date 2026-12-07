@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDockWidget, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QStatusBar, QSplitterHandle,
     QDoubleSpinBox, QFileDialog, QFormLayout, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
-    QPlainTextEdit,
+    QPlainTextEdit, QFrame,
     QPushButton, QSizePolicy, QSpinBox, QSplitter, QTabWidget, QTextBrowser,
     QTextEdit,
     QToolBar, QToolButton, QVBoxLayout, QWidget,
@@ -790,6 +790,9 @@ class SlideWindow(QMainWindow):
             lambda: self.view.zoom_by(1.25))
         self.view_bar.fitRequested.connect(self.view.fit_to_window)
         self.statusBar().addPermanentWidget(self.view_bar)
+        self.view_bar.notes_btn.toggled.connect(self.set_notes_visible)
+        self.set_notes_visible(QSettings("kherveDOC", "KherveSlide").value(
+            "show_notes", True, type=bool))
         self._reload_all()
         self._reset_history()
         # Drop a .kslide / .pptx anywhere on the window to open it. Drags
@@ -930,6 +933,14 @@ class SlideWindow(QMainWindow):
         self.act_show_nav.toggled.connect(self._toggle_navigator)
         self._themed_icons.append((self.act_show_nav, icons.toggle_navigator))
         self.act_show_nav.setIcon(icons.toggle_navigator())
+        self.act_notes = m_view.addAction(icons.notes_pane(), "Notes")
+        self.act_notes.setCheckable(True)
+        self.act_notes.setChecked(True)
+        self.act_notes.setToolTip(
+            "Show / hide the Notes pane under the slide, where you write "
+            "what to say (shown in the presenter view)")
+        self.act_notes.toggled.connect(self.set_notes_visible)
+        self._themed_icons.append((self.act_notes, icons.notes_pane))
         self.act_canvas_theme = m_view.addAction("Show theme")
         self.act_canvas_theme.setToolTip(
             "Show the theme on the slide (as in the PDF)")
@@ -1897,8 +1908,9 @@ class SlideWindow(QMainWindow):
             A(icons.view_master, "Slide Master",
               lambda: self.set_view_mode(VIEW_MASTER))])
         view.add_group("PDF", large=[self.act_pdf_side, self.act_pdf_detach])
-        view.add_group("Show", rows=[[self.act_show_nav], [self.act_grid],
-                                     [self.act_canvas_theme]], text=True)
+        view.add_group("Show", large=[self.act_notes],
+                       rows=[[self.act_show_nav], [self.act_grid],
+                             [self.act_canvas_theme]], text=True)
         view.add_group("Snap", rows=[[self.act_snap_grid],
                                      [self.act_snap_obj]], text=True)
         view.add_group("Zoom", large=[
@@ -2535,7 +2547,28 @@ class SlideWindow(QMainWindow):
         cv.setSpacing(0)
         cv.addWidget(self._master_banner)
         cv.addWidget(header)
-        cv.addWidget(self.view, 1)
+        # PowerPoint's Notes pane under the slide (View ▸ Notes, or Notes
+        # in the status bar); drag the divider to make it taller.
+        self.notes_edit = QPlainTextEdit()
+        self.notes_edit.setPlaceholderText("Click to add notes")
+        self.notes_edit.setFrameShape(QFrame.NoFrame)
+        self.notes_edit.setStyleSheet(
+            "QPlainTextEdit { background:#FFFFFF; color:#262626;"
+            " border-top:1px solid #C8C8C8; padding:6px 10px;"
+            " font-size:12pt; }")
+        self.notes_edit.setToolTip(
+            "Speaker notes for this slide: what to say. You see them in the "
+            "presenter view during the slideshow; the audience does not. In "
+            "the LaTeX they are beamer's \\note.")
+        self.notes_edit.textChanged.connect(self._on_notes_changed)
+        self._notes_split = QSplitter(Qt.Vertical)
+        self._notes_split.setChildrenCollapsible(False)
+        self._notes_split.setHandleWidth(5)
+        self._notes_split.addWidget(self.view)
+        self._notes_split.addWidget(self.notes_edit)
+        self._notes_split.setStretchFactor(0, 1)
+        self._notes_split.setSizes([600, 90])
+        cv.addWidget(self._notes_split, 1)
         cv.addWidget(footer)
         # As in PowerPoint, nothing sits above or below the slide: the date,
         # footer and number are set in Insert > Header & Footer and drawn
@@ -2776,6 +2809,7 @@ class SlideWindow(QMainWindow):
 
     def _reload_scene(self):
         self._cancel_edit()
+        self._load_notes()
         self._loading = True
         self._items = []
         pw, ph, self._font_scale = page_size_px(
@@ -4580,6 +4614,35 @@ class SlideWindow(QMainWindow):
         del self.deck.slides[row]
         self.current = min(row, len(self.deck.slides) - 1)
         self._reload_all()
+
+    def _on_notes_changed(self):
+        if self._loading or getattr(self, "_notes_loading", False):
+            return
+        text = self.notes_edit.toPlainText()
+        if text != self.slide.notes:
+            self.slide.notes = text
+            self._touch_current()
+
+    def _load_notes(self):
+        ed = getattr(self, "notes_edit", None)
+        if ed is None or ed.toPlainText() == self.slide.notes:
+            return
+        self._notes_loading = True
+        try:
+            ed.setPlainText(self.slide.notes)
+        finally:
+            self._notes_loading = False
+
+    def set_notes_visible(self, on: bool):
+        """View ▸ Notes: show or hide the Notes pane under the slide."""
+        on = bool(on)
+        self.notes_edit.setVisible(on)
+        QSettings("kherveDOC", "KherveSlide").setValue("show_notes", on)
+        for w in (getattr(self, "act_notes", None),
+                  getattr(getattr(self, "view_bar", None), "notes_btn",
+                          None)):
+            if w is not None and w.isChecked() != on:
+                w.blockSignals(True); w.setChecked(on); w.blockSignals(False)
 
     def _touch_current(self):
         if self._loading:
@@ -6972,7 +7035,13 @@ class SlideWindow(QMainWindow):
                            if s.name() == self._show_screen_name), None)
         start = (min(self._pdf_page_of(self.current), len(pages) - 1)
                  if from_current else 0)
-        show = slideshow.start(pages, mode, start, self, screen, auto=auto)
+        notes = [""] * len(pages)
+        for i, sl in enumerate(self.deck.slides):
+            p = self._pdf_page_of(i)
+            if not getattr(sl, "hidden", False) and 0 <= p < len(notes):
+                notes[p] = sl.notes
+        show = slideshow.start(pages, mode, start, self, screen, auto=auto,
+                               notes=notes)
         show.finished.connect(self._slideshow_finished)
         self._slideshow = show
 

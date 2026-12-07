@@ -156,6 +156,16 @@ _THEOREM_ENVS = {"theorem", "definition", "corollary", "lemma", "example",
 _ALL_BLOCK_ENVS = _BLOCK_ENVS | _THEOREM_ENVS
 
 
+_NOTE_ESC = {"\\": "\\textbackslash{}", "{": "\\{", "}": "\\}",
+             "$": "\\$", "&": "\\&", "#": "\\#", "%": "\\%",
+             "_": "\\_", "^": "\\^{}", "~": "\\~{}"}
+
+
+def _note_escape(text: str) -> str:
+    """Plain speaker-note text made safe for LaTeX."""
+    return "".join(_NOTE_ESC.get(ch, ch) for ch in text)
+
+
 def _text_inner(obj: SlideText) -> str:
     content = _styled_text(obj)
     if not getattr(obj, "block", ""):
@@ -1022,6 +1032,11 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
         # A PowerPoint section starting here: beamer's \section (the
         # navigation bars and outlines list it).
         parts.append(f"\\section{{{slide.section}}}")
+    # Speaker notes: beamer's \note, left out of the slides themselves.
+    notes = (getattr(slide, "notes", "") or "").strip()
+    if notes:
+        parts.append("\\note{" + "\\par ".join(
+            _note_escape(p) for p in notes.splitlines() if p.strip()) + "}")
     # Review comments stay in the source, never on the slide.
     for c in getattr(slide, "comments", []):
         who = ", ".join(x for x in (c.author, c.date[:10]) if x)

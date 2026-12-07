@@ -3064,3 +3064,13 @@ for _name, _what in (
         "what": f"Adds {_what} to the slide, ready to type in. Change its "
                 "title or colour later from the Box tab.",
         "latex": _BOX_LATEX}
+
+TIPS["Notes|View ▸ Show"] = {
+    "title": "Notes",
+    "what": "Shows or hides the Notes pane under the slide, as PowerPoint. "
+            "Type there what you want to say on each slide; drag the line "
+            "above it to make it taller. The notes show in the presenter "
+            "view during the slideshow, never to the audience. The Notes "
+            "button in the status bar does the same.",
+    "latex": "Each slide's notes become beamer's \\note{…} after the "
+             "slide; they are not printed on the slides."}

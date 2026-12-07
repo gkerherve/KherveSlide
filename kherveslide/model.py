@@ -337,6 +337,9 @@ class Slide:
     # beamer gets as \section.
     layout: str = ""
     section: str = ""
+    # PowerPoint's speaker notes (the Notes pane under the slide): shown in
+    # the presenter view, written as beamer's \note (not printed).
+    notes: str = ""
 
 
 # The slide themes: PowerPoint's own look, light or dark — nothing else.
@@ -725,6 +728,7 @@ def _build_slide(d: dict) -> Slide:
         hidden=bool(d.get("hidden", False)),
         layout=str(d.get("layout", "")),
         section=str(d.get("section", "")),
+        notes=str(d.get("notes", "")),
         comments=[SlideComment(text=str(c.get("text", "")),
                                author=str(c.get("author", "")),
                                date=str(c.get("date", "")))
