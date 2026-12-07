@@ -1932,7 +1932,35 @@ class ShapeBoxItem(BoxItem):
             painter.setPen(pen)
         else:
             painter.setPen(Qt.NoPen)
-        painter.drawPath(_shapes.qt_path(effective_shape(obj), r))
+        fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
+        path = _shapes.qt_path(effective_shape(obj), r)
+        if fh or fv:
+            from PySide6.QtGui import QTransform
+            cx, cy = r.center().x(), r.center().y()
+            t = QTransform().translate(cx, cy).scale(
+                -1 if fh else 1, -1 if fv else 1).translate(-cx, -cy)
+            path = t.map(path)
+        painter.drawPath(path)
+        from .model import accent_band
+        band = accent_band(obj)
+        if band:
+            x0, y0, x1, y1 = band
+            if fh:
+                x0, x1 = 1 - x1, 1 - x0
+            if fv:
+                y0, y1 = 1 - y1, 1 - y0
+            painter.save()
+            painter.setClipPath(path)
+            painter.fillRect(QRectF(r.x() + x0 * r.width(),
+                                    r.y() + y0 * r.height(),
+                                    (x1 - x0) * r.width(),
+                                    (y1 - y0) * r.height()),
+                             QColor(obj.accent))
+            painter.restore()
+            p2 = QPen(painter.pen())
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(p2)
+            painter.drawPath(path)
         if obj.text.strip() and not getattr(self, "_editing", False):
             self._paint_shape_text(painter, r)
         painter.restore()

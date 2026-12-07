@@ -4346,3 +4346,13 @@ def example_gallery(category: str = "") -> QIcon:
     c.line(4.5, 14.5, 13, 14.5, QColor("#999999"), 1)
     c.line(4.5, 16.8, 10, 16.8, QColor("#999999"), 1)
     return c.done()
+
+
+def shape_band() -> QIcon:
+    """Shape Band: a card with a coloured band on top."""
+    c = _W()
+    c.rect(4, 3, 16, 18, fill=_paper(), r=2.5, lw=1.3)
+    c.fillrect(4.7, 3.7, 14.6, 4.3, QColor("#FFB000"))
+    c.line(7, 12, 17, 12, QColor("#999999"), 1)
+    c.line(7, 15, 14, 15, QColor("#999999"), 1)
+    return c.done()

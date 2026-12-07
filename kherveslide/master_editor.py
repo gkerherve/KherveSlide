@@ -354,6 +354,10 @@ class MasterSlideEditor(QWidget):
         self._add(SlideShape(shape="ellipse", w=0.22, h=0.22))
 
     def _add_shape(self, key):
+        card = shapes.card_fields(key)
+        if card:
+            self._add(SlideShape(**card))
+            return
         round_ish = ("circle", "ellipse", "star4", "star5", "star6", "plus",
                      "pentagon", "hexagon", "heptagon", "octagon")
         h = 0.22 if key in round_ish else 0.18

@@ -70,6 +70,12 @@ _POLY: dict[str, list[tuple[float, float]]] = {
 GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
     ("Rectangles", [
         ("rect", "Rectangle"), ("rounded_rect", "Rounded rectangle")]),
+    # Cards: a rounded rectangle with a coloured band (SlideShape.accent).
+    ("Cards", [
+        ("card_top", "Card, band on top"),
+        ("card_left", "Card, band on the left"),
+        ("card_bottom", "Card, band at the bottom"),
+        ("card_right", "Card, band on the right")]),
     ("Basic", [
         ("ellipse", "Ellipse"), ("circle", "Circle"),
         ("triangle", "Triangle"), ("right_triangle", "Right triangle"),
@@ -92,6 +98,20 @@ GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
 # Flat name → label and an ordered list of all keys.
 LABELS: dict[str, str] = {k: lbl for _g, items in GROUPS for k, lbl in items}
 ALL: list[str] = list(LABELS)
+
+
+def card_fields(key: str) -> dict | None:
+    """The SlideShape fields of a "card_<side>" entry of the Cards group: a
+    white rounded rectangle, a soft grey outline and a coloured band on
+    that side. None for any other key."""
+    if not key.startswith("card_"):
+        return None
+    side = key[5:]
+    tall = side in ("top", "bottom")
+    return dict(shape="rounded_rect", w=0.2 if tall else 0.32,
+                h=0.5 if tall else 0.22, fill="#FFFFFF",
+                border_color="#D9D9D9", border_width=1.5, accent="#FFB000",
+                accent_side=side, accent_size=0.1 if tall else 0.06)
 
 
 def outline(shape: str):

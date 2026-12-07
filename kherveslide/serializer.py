@@ -32,6 +32,7 @@ from .model import (
     Deck, Slide, SlideText, SlidePicture, SlideTable, SlideLine, SlideShape,
     SlideVideo, blend_over_white, line_path, TABLE_HEADER_BG, TABLE_HEADER_FG,
     TABLE_RULE, TABLE_CAPTION_FG, theme_colours, callout_kind, callout_color,
+    accent_band,
     callout_title,
 )
 
@@ -753,6 +754,13 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
     normalised outline. *pt(nx, ny)* formats a box-relative point as a tikz
     coordinate; *center*/*xr*/*yr* size the ellipse case."""
     kind = _shapes.outline(_eff_shape(obj))
+    if getattr(obj, "flip_h", False) or getattr(obj, "flip_v", False):
+        # A mirror image: every outline point reflected in the box.
+        _pt0 = pt
+        fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
+
+        def pt(nx, ny):  # noqa: F811
+            return _pt0(1 - nx if fh else nx, 1 - ny if fv else ny)
     defs, opts = "", []
     if obj.fill:
         defs += (f"\\definecolor{{ksfill{idx}}}{{HTML}}"
@@ -789,6 +797,27 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
         body = f"{pt(0, 0)} rectangle {pt(1, 1)}"
     else:
         body = " -- ".join(pt(nx, ny) for nx, ny in kind[1]) + " -- cycle"
+    band = accent_band(obj)
+    if band:
+        # The accent band: filled inside the shape's outline, then the
+        # outline drawn again on top of it.
+        defs += (f"\\definecolor{{ksaccent{idx}}}{{HTML}}"
+                 f"{{{_hex_to_rgb_arg(obj.accent) or 'FFB000'}}}%\n")
+        rot = ([o for o in opts if o.startswith("rotate around")]
+               + [o for o in opts if o.startswith("opacity")])
+        rnd = [o for o in opts if o.startswith("rounded")]
+        x0, y0, x1, y1 = band
+        draw = [o for o in opts if o.startswith(("draw=", "line width"))
+                or o in ("dashed", "dotted")]
+        tail = (f";\n\\begin{{scope}}[{', '.join(rot)}]"
+                f"\\clip[{', '.join(rnd)}] {body};"
+                f"\\fill[ksaccent{idx}] {pt(x0, y0)} rectangle {pt(x1, y1)};"
+                "\\end{scope}")
+        if draw:
+            tail += f"\n\\path[{', '.join(draw + rot + rnd)}] {body}"
+        else:
+            tail += f"\\path {pt(0, 0)}"    # the caller's closing ";"
+        body += tail
     return defs, ", ".join(opts), body
 
 

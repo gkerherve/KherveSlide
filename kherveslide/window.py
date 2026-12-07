@@ -1818,12 +1818,16 @@ class SlideWindow(QMainWindow):
             A(icons.shape_text, "Edit Shape Text", self._edit_selected_shape_text)])
         drw.add_group("Shape Styles", large=[
             menu_action(icons.quick_styles(), "Quick Styles",
-                        self._quick_styles_menu(), self)],
+                        self._quick_styles_menu(), self),
+            menu_action(icons.shape_band(), "Shape Band",
+                        self._accent_menu(), self)],
             rows=[[self.act_fill], [outline]], text=True)
         drw.add_group("Arrange", large=[
             A(icons.group_objects, "Group", self._group_selected),
             A(icons.ungroup_objects, "Ungroup", self._ungroup_selected),
-            menu_action(icons.arrange_icon(), "Arrange", zorder_menu(), self)],
+            menu_action(icons.arrange_icon(), "Arrange", zorder_menu(), self),
+            menu_action(icons.pic_rotate(), "Rotate", self._rotate_menu(),
+                        self)],
             rows=[[A(icons.raise_box, "Bring Forward",
                      lambda: self._zorder("raise"))],
                   [A(icons.lower_box, "Send Backward",
@@ -1934,10 +1938,18 @@ class SlideWindow(QMainWindow):
         sf.add_group("Shape Styles", large=[quick, self.act_fill,
                                             self.act_textcolor],
                      rows=[[outline]], text=True)
+        band = menu_action(icons.shape_band(), "Shape Band",
+                           self._accent_menu(), self)
+        band.setToolTip("A band of a second colour along one side of the "
+                        "shape: top, bottom, left or right")
+        rotate = menu_action(icons.pic_rotate(), "Rotate",
+                             self._rotate_menu(), self)
+        rotate.setToolTip("Turn the shape by 90° or flip it")
+        sf.add_group("Band", large=[band])
         sf.add_group("Arrange", large=[
             A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
             A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
-            arrange_btn])
+            arrange_btn, rotate])
         pf = rb.add_contextual_tab("Picture Format", "picture")
         self._build_picture_tab(pf, A, arrange_btn)
         self._build_box_tab(rb, A)
@@ -2334,6 +2346,11 @@ class SlideWindow(QMainWindow):
                          offset=True)
 
     def _add_shape(self, key):
+        card = shapes.card_fields(key)
+        if card:
+            # Shape Format ▸ Shape Band changes the band afterwards.
+            self._add_object(SlideShape(**card), offset=True)
+            return
         w = 0.22 if key not in ("circle", "ellipse") else 0.22
         h = 0.22 if key in ("circle", "ellipse", "star4", "star5", "star6",
                             "plus", "pentagon", "hexagon", "heptagon",
@@ -4129,6 +4146,61 @@ class SlideWindow(QMainWindow):
             setattr(item.obj, k, v)
         self._pic_changed(item)
 
+    # ── shapes: rotate / flip and the accent band ────────────────────
+    def _shape_set(self, **fields):
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideShape):
+            return
+        for k, v in fields.items():
+            setattr(item.obj, k, v)
+        if fields.get("accent_side") and not item.obj.accent:
+            item.obj.accent = "#FFB000"
+        item.update()
+        self._touch_current()
+
+    def _flip_selected(self, name):
+        """Flip Vertical / Horizontal: the selected shape or picture."""
+        item = self._selected_item()
+        if item is None or not hasattr(item.obj, name):
+            return
+        setattr(item.obj, name, not getattr(item.obj, name))
+        if isinstance(item.obj, SlidePicture):
+            self._pic_changed(item)
+        else:
+            item.update()
+            self._touch_current()
+
+    def _rotate_menu(self):
+        m = QMenu(self)
+        m.addAction("Rotate Right 90°", lambda: self._rotate_selected(90))
+        m.addAction("Rotate Left 90°", lambda: self._rotate_selected(-90))
+        m.addSeparator()
+        m.addAction("Flip Vertical", lambda: self._flip_selected("flip_v"))
+        m.addAction("Flip Horizontal", lambda: self._flip_selected("flip_h"))
+        m.addSeparator()
+        m.addAction("No Rotation", lambda: self._shape_set(rotation=0.0))
+        return m
+
+    def _accent_menu(self):
+        from .ppt_colors import color_menu
+        m = QMenu(self)
+        m.addAction("No Band", lambda: self._shape_set(accent=""))
+        m.addSeparator()
+        for side, text in (("top", "Band on Top"), ("bottom",
+                           "Band at the Bottom"), ("left", "Band on the Left"),
+                           ("right", "Band on the Right")):
+            m.addAction(text, lambda s=side: self._shape_set(accent_side=s))
+        m.addSeparator()
+        size = m.addMenu("Band Thickness")
+        for text, v in (("Thin", 0.06), ("Medium", 0.12), ("Thick", 0.22),
+                        ("Half", 0.5)):
+            size.addAction(text, lambda v=v: self._shape_set(accent_size=v))
+        col = color_menu(self, lambda c: self._shape_set(accent=c or ""),
+                         no_color="No Band")
+        col.setTitle("Band Colour")
+        m.addMenu(col)
+        return m
+
     def _pic_toggle(self, name):
         item = self._sel_picture()
         if item is not None:
@@ -4206,7 +4278,8 @@ class SlideWindow(QMainWindow):
 
     def _rotate_selected(self, delta):
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlidePicture):
+        if item is None or not isinstance(item.obj,
+                                          (SlidePicture, SlideShape)):
             return
         a = (getattr(item.obj, "rotation", 0.0) + delta) % 360
         item.obj.rotation = a - 360 if a > 180 else a

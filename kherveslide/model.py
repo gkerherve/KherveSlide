@@ -169,6 +169,20 @@ def callout_title(obj) -> str:
         k, CALLOUT_KINDS["custom"])[0]
 
 
+ACCENT_SIDES = ("top", "bottom", "left", "right")
+
+
+def accent_band(obj) -> tuple[float, float, float, float] | None:
+    """The accent band of a shape as (x0, y0, x1, y1) in the shape's own
+    0..1 box, before any flip; None when it has none."""
+    if not getattr(obj, "accent", ""):
+        return None
+    s = max(0.01, min(1.0, float(getattr(obj, "accent_size", 0.12))))
+    return {"top": (0, 0, 1, s), "bottom": (0, 1 - s, 1, 1),
+            "left": (0, 0, s, 1), "right": (1 - s, 0, 1, 1)}.get(
+        getattr(obj, "accent_side", "top"), (0, 0, 1, s))
+
+
 def _default_rows() -> list[list[str]]:
     return [["", ""], ["", ""]]
 
@@ -271,6 +285,13 @@ class SlideShape:
     corner: str = "sharp"       # sharp | rounded (rectangles only)
     opacity: float = 1.0        # 0..1
     rotation: float = 0.0       # degrees, clockwise, about the centre
+    flip_h: bool = False        # mirrored left-right
+    flip_v: bool = False        # mirrored top-bottom
+    # A band of a second colour along one side, clipped to the shape (a
+    # card with a coloured top, a tab down the side…). "" = none.
+    accent: str = ""
+    accent_side: str = "top"    # top | bottom | left | right
+    accent_size: float = 0.12   # share of the height (top/bottom) or width
     locked: bool = False        # freely draggable by default
     group: int = 0
     # PowerPoint: every shape holds text, centred in it (LaTeX, as a text
@@ -679,6 +700,11 @@ def _build_object(d: dict) -> SlideObject:
             corner=str(d.get("corner", "sharp")),
             opacity=float(d.get("opacity", 1.0)),
             rotation=float(d.get("rotation", 0.0)),
+            flip_h=bool(d.get("flip_h", False)),
+            flip_v=bool(d.get("flip_v", False)),
+            accent=str(d.get("accent", "")),
+            accent_side=str(d.get("accent_side", "top")),
+            accent_size=float(d.get("accent_size", 0.12)),
             locked=bool(d.get("locked", False)),
             group=int(d.get("group", 0)),
             text=str(d.get("text", "")),

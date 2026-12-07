@@ -3141,3 +3141,23 @@ def test_example_categories_hold_every_example_once():
     assert sorted(flat) == sorted(example_names())
     assert len(flat) == len(set(flat))
     assert cats[0][0] == "Business"
+
+
+def test_shape_band_and_flip_reach_latex_and_round_trip():
+    from kherveslide.model import (Deck, Slide, SlideShape, deck_to_json,
+                                   deck_from_json, accent_band)
+    from kherveslide.serializer import serialize_deck
+    from kherveslide import shapes
+    card = SlideShape(**shapes.card_fields("card_top"))
+    assert card.accent and accent_band(card) == (0, 0, 1, 0.1)
+    tri = SlideShape(shape="right_triangle", flip_h=True, fill="#00FF00")
+    d = Deck(slides=[Slide(objects=[card, tri])])
+    back = deck_from_json(deck_to_json(d)).slides[0].objects
+    assert back[0].accent_side == "top" and back[1].flip_h
+    tex = serialize_deck(d)
+    assert "\\clip[rounded corners" in tex and "{HTML}{FFB000}" in tex
+    plain = serialize_deck(Deck(slides=[Slide(objects=[SlideShape(
+        shape="right_triangle", fill="#00FF00")])]))
+    flipped = serialize_deck(Deck(slides=[Slide(objects=[tri])]))
+    assert plain != flipped and "\\clip" not in plain
+    assert accent_band(SlideShape()) is None

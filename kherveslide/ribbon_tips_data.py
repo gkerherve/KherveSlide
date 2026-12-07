@@ -3241,3 +3241,25 @@ def _example_tips():
 
 
 _example_tips()
+
+# Shapes: the band and turning / flipping.
+TIPS["Shape Band|Draw ▸ Shape Styles"] = {
+    "title": "Shape Band",
+    "what": "Gives the selected shape a band of a second colour along one "
+            "side — top, bottom, left or right — like a card with a "
+            "coloured header or a tab down its side. Band Thickness sets how "
+            "wide it is, Band Colour its colour; No Band removes it. The "
+            "band stays inside the shape's outline, follows its rounded "
+            "corners, and turns and flips with it. Insert ▸ Shapes ▸ Cards "
+            "adds a ready-made card.",
+    "latex": "The band is a \\fill clipped to the shape's TikZ path "
+             "(\\begin{scope}\\clip …), drawn before the outline."}
+TIPS["Rotate|Draw ▸ Arrange"] = {
+    "title": "Rotate",
+    "what": "Turns the selected shape or picture 90° right or left, or "
+            "flips it vertically or horizontally (a mirror image) — a right "
+            "triangle pointing the other way, a card with its band at the "
+            "bottom. No Rotation puts it back upright.",
+    "latex": "A shape's points are mirrored in its box and turned with "
+             "TikZ's rotate around; a picture uses \\reflectbox / "
+             "\\scalebox and \\rotatebox."}
