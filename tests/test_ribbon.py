@@ -275,7 +275,8 @@ def test_home_tab_has_powerpoints_buttons(monkeypatch):
     for b in w._ribbon.tab("Home").findChildren(QToolButton):
         a = b.defaultAction()
         tips.add((a.text() if a is not None else b.text())
-                 .replace("\n", " ").replace("&&", "&").strip())
+                 .replace("\n", " ").replace("&&", "&").replace("▾", "")
+                 .strip())
     for name in ("Paste", "Cut", "Copy", "Format Painter", "New Slide",
                  "Layout", "Reset", "Section", "Increase Font Size",
                  "Decrease Font Size", "Clear All Formatting", "Bold",
