@@ -874,7 +874,7 @@ class SlideWindow(QMainWindow):
         self._layout_actions[LAYOUT_VISUAL].setShortcut("Ctrl+6")
         # Toolbar button: the PDF on (side by side) or off (Visual only).
         self.act_pdf_side = QAction(icons.pdf_side_panel(),
-                                    "Visual + PDF side by side", self)
+                                    "Visual +\nPDF", self)
         self.act_pdf_side.setCheckable(True)
         self.act_pdf_side.setChecked(True)
         self.act_pdf_side.setToolTip(
@@ -929,7 +929,8 @@ class SlideWindow(QMainWindow):
         self.act_show_nav.toggled.connect(self._toggle_navigator)
         self._themed_icons.append((self.act_show_nav, icons.toggle_navigator))
         self.act_show_nav.setIcon(icons.toggle_navigator())
-        self.act_canvas_theme = m_view.addAction(
+        self.act_canvas_theme = m_view.addAction("Show theme")
+        self.act_canvas_theme.setToolTip(
             "Show the theme on the slide (as in the PDF)")
         self.act_canvas_theme.setCheckable(True)
         self.act_canvas_theme.setChecked(self._show_theme)
@@ -2533,6 +2534,7 @@ class SlideWindow(QMainWindow):
             lambda on: QSettings("kherveDOC", "KherveSlide").setValue(
                 "show_welcome", bool(on)))
         self._start_cards_ready = False
+        self._start_thumbs = {}
         self._right_stack = QStackedWidget()
         self._right_stack.addWidget(canvas_box)
         self._right_stack.addWidget(sp)
@@ -3529,7 +3531,8 @@ class SlideWindow(QMainWindow):
                            templates=self.store.all_names,
                            examples=example_names, info=self._backstage_info,
                            accent="#ED6C47" if self._dark else "#C43E1C",
-                           dark=self._dark, parent=self)
+                           dark=self._dark, thumbs=self._start_thumb,
+                           parent=self)
             self._backstage = bs
         self._place_backstage()
         bs.open_view(page)
@@ -6218,7 +6221,15 @@ class SlideWindow(QMainWindow):
         slide = deck.slides[0] if deck.slides else Slide()
         return render_thumbnail(slide, deck, CARD_W, backdrop=bd)
 
+    def _start_thumb(self, kind: str, name: str):
+        """The picture of a template's / example's first slide (File ▸
+        New's cards), drawn once with the start page's cards."""
+        if not self._start_cards_ready:
+            self._fill_start_cards()
+        return self._start_thumbs.get((kind, name))
+
     def _fill_start_cards(self) -> None:
+        self._start_thumbs = {}
         from .examples import EXAMPLES, build_example
         from .start_page import EXAMPLE
         sp = self._start_page
@@ -6230,6 +6241,7 @@ class SlideWindow(QMainWindow):
             except Exception:
                 pm = None
             sp.templates.add_card(name, name, pm)
+            self._start_thumbs[("template", name)] = pm
             if name.lower() != "blank":
                 sp.add_theme(name, name, pm)
         sp.examples.clear()
@@ -6242,6 +6254,7 @@ class SlideWindow(QMainWindow):
                 except Exception:
                     pm = None
                 sp.examples.add_card(name, name, pm, desc)
+                self._start_thumbs[("example", name)] = pm
                 sp.add_theme(EXAMPLE + name, name, pm, desc)
         finally:
             QApplication.restoreOverrideCursor()

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QIcon, QColor, QPainter
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
     QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout,
@@ -59,7 +59,7 @@ def _big(icon, text: str, slot, tip: str = "") -> QToolButton:
     b.setIconSize(QSize(40, 40))
     b.setText(text)
     b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-    b.setFixedSize(QSize(150, 104))
+    b.setFixedSize(QSize(150, 118))
     b.setCursor(Qt.PointingHandCursor)
     b.setToolTip(tip or text)
     b.clicked.connect(slot)
@@ -105,6 +105,7 @@ class Backstage(QWidget):
                  examples: Callable[[], list[str]],
                  info: Callable[[], list[tuple[str, str]]],
                  accent: str = "#C43E1C", dark: bool = False,
+                 thumbs: Callable | None = None,
                  parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("Backstage")
@@ -112,6 +113,9 @@ class Backstage(QWidget):
         self.cmd = cmd
         self._recent, self._templates = recent, templates
         self._examples, self._info = examples, info
+        # thumbs(kind, name) -> a picture of that template / example's
+        # first slide (or None), for the New page's cards.
+        self._thumbs = thumbs or (lambda kind, name: None)
         page_bg = "#1f1f1f" if dark else "#ffffff"
         text = "#f0f0f0" if dark else "#242424"
         self.setStyleSheet(f"""
@@ -259,10 +263,24 @@ class Backstage(QWidget):
                     self._run("new"))]
         names = [n for n in self._templates() if n != "Blank"]
         for n in names[:limit]:
-            out.append(_big(icons.slide_add(), n,
-                            lambda _=False, n_=n: self._start(
-                                "template", n_)))
+            out.append(self._card("template", n) or _big(
+                icons.slide_add(), n,
+                lambda _=False, n_=n: self._start("template", n_)))
         return out
+
+    def _card(self, kind: str, name: str):
+        """A card with a picture of the presentation's first slide, as
+        PowerPoint's New page; None when there is no picture."""
+        try:
+            pm = self._thumbs(kind, name)
+        except Exception:
+            pm = None
+        if pm is None or pm.isNull():
+            return None
+        b = _big(QIcon(pm), name,
+                 lambda _=False: self._start(kind, name))
+        b.setIconSize(QSize(136, 77))
+        return b
 
     def _start(self, kind: str, name: str) -> None:
         self.close_view()
@@ -302,6 +320,7 @@ class Backstage(QWidget):
         if ex:
             lay.addWidget(_sub("Example presentations"))
             lay.addWidget(_Grid([
+                self._card("example", n) or
                 _big(icons.view_overview(), n,
                      lambda _=False, n_=n: self._start("example", n_))
                 for n in ex]))

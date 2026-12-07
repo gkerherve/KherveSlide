@@ -65,6 +65,8 @@ class PdfPreview(QWidget):
                 self._show_context_menu)
             self._press = None
             self._view.viewport().installEventFilter(self)
+            from .smooth_scroll import install
+            self._smooth = install(self._view)
             # PowerPoint's selected-slide outline, drawn over the page
             # being edited (only when set_highlight is used).
             self._highlight = -1

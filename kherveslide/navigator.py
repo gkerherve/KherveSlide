@@ -60,6 +60,9 @@ class SlideNavigator(QListWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setViewMode(QListWidget.ListMode)
+        self.setVerticalScrollMode(QListWidget.ScrollPerPixel)
+        from .smooth_scroll import install
+        self._smooth = install(self)
         self.setIconSize(QSize(THUMB_W, THUMB_W * 9 // 16))
         self.setSpacing(6)
         # Dragging a slide up / down is done here, not by Qt's item drag
