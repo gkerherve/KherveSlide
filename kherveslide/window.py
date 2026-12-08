@@ -5004,7 +5004,8 @@ class SlideWindow(QMainWindow):
         obj.y = round(new_y, 4)
 
     def _add_text(self):
-        obj = SlideText()
+        # As PowerPoint: a new text box holds its text in the middle.
+        obj = SlideText(valign="middle")
         self._place_stacked(obj)
         self.slide.objects.append(obj)
         self._reload_scene()

@@ -1225,7 +1225,7 @@ class TextBoxItem(BoxItem):
             self._paint_columns(painter, doc, inner, cols, font_px)
             self._paint_selection(painter)
             return
-        self._wrap_like_tex(doc, inner.width())
+        self._wrap_like_tex(doc, inner.width(), font_px)
         shift = _first_baseline_shift(doc)
         valign = getattr(obj, "valign", "top")
         if valign in ("middle", "bottom") and not getattr(obj, "block", ""):
@@ -1250,7 +1250,8 @@ class TextBoxItem(BoxItem):
         self._paint_pdf_flags(painter, doc)
         self._paint_selection(painter)
 
-    def _wrap_like_tex(self, doc, width: float) -> None:
+    def _wrap_like_tex(self, doc, width: float,
+                       font_px: float = 0.0) -> None:
         """Wrap as TeX does. TeX may shrink the spaces of a line (up to a
         third of each) to keep a word on it, which Qt cannot; so a line
         that just fits in the PDF wrapped on the canvas (and TeX's line
@@ -1260,6 +1261,16 @@ class TextBoxItem(BoxItem):
         doc.setTextWidth(width)
         c = self._pdf_check
         if c is None or not c.count:
+            # No PDF to compare with yet (or Visual only): allow what TeX
+            # allows — each space of a line shrinking by up to 1/9 em —
+            # so a line that just fits in the PDF is not wrapped here.
+            n = self.canvas_line_count(doc)
+            spaces = doc.toPlainText().count(" ")
+            if n > 1 and spaces and font_px > 0:
+                give = min(spaces * font_px / 9.0, width * 0.04)
+                doc.setTextWidth(width + give)
+                if self.canvas_line_count(doc) >= n:
+                    doc.setTextWidth(width)
             return
         n = self.canvas_line_count(doc)
         step = width * 0.01
@@ -1336,6 +1347,7 @@ class TextBoxItem(BoxItem):
         return dy if abs(dy) <= 0.8 * font_px else 0.0
 
     def canvas_line_count(self, doc) -> int:
+        doc.documentLayout().documentSize()     # lay out before counting
         n, block = 0, doc.begin()
         while block.isValid():
             lay = block.layout()

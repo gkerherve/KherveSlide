@@ -24,7 +24,8 @@ from .model import (Deck, Slide, SlideText, SlidePicture, _build_slide,
 def _title(text, *, x=0.1, y=0.32, w=0.8, h=0.18, pt=40, align="center",
            bold=True, color=""):
     return SlideText(x=x, y=y, w=w, h=h, text=text, font_pt=pt,
-                     align=align, bold=bold, color=color)
+                     align=align, bold=bold, color=color,
+                     valign="middle")     # PowerPoint centres titles
 
 
 def _body(text, *, x=0.08, y=0.28, w=0.84, h=0.5, pt=22, align="left"):
@@ -230,7 +231,8 @@ def _lay_quote() -> Slide:
 # row of beamer columns.
 def _free_heading() -> SlideText:
     return SlideText(x=0.06, y=0.05, w=0.88, h=0.1, text="Heading",
-                     font_pt=30, bold=True, align="left", locked=False)
+                     font_pt=30, bold=True, align="left", locked=False,
+                     valign="middle")
 
 
 def _lay_two_images_left() -> Slide:
