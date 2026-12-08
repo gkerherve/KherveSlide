@@ -47,6 +47,7 @@ class PdfPreview(QWidget):
         self._numbers = False      # slide numbers in a left margin
         self._radius = 0.0         # rounded page corners (px)
         self.page_label = None     # page -> its number's text (hidden slides)
+        self._gutter = None        # the numbers' strip left of the pages
         # PowerPoint's thumbnails: several pages selected (Ctrl/Cmd-click,
         # Shift-click) and dragged to reorder — only when the host allows.
         self.multi_select = False
@@ -374,11 +375,33 @@ class PdfPreview(QWidget):
         if _QTPDF_AVAILABLE and self._view is not None:
             from PySide6.QtCore import QMargins
             m = self._view.documentMargins()
-            side = 24 if numbers else m.right()
-            # QPdfView centres the pages, so the gutter is on both sides.
+            # QPdfView centres the pages, so a gutter inside it would be on
+            # both sides. The numbers get a strip of their own left of the
+            # pages instead (viewport margin), and the pages an even, small
+            # margin — no empty space at the right (the user's request).
+            gutter = self.NUMBER_GUTTER if numbers else 0
+            side = 8 if numbers else m.right()
             self._view.setDocumentMargins(QMargins(side, m.top(), side,
                                                    m.bottom()))
+            self._view.setViewportMargins(gutter, 0, 0, 0)
+            if numbers and self._gutter is None:
+                self._gutter = _Gutter(self._view, self)
+                self._view.verticalScrollBar().valueChanged.connect(
+                    self._gutter.update)
+            if self._gutter is not None:
+                self._gutter.setVisible(numbers)
+                self._place_gutter()
             self._ring.update()
+
+    NUMBER_GUTTER = 18
+
+    def _place_gutter(self) -> None:
+        if self._gutter is not None:
+            vp = self._view.viewport().geometry()
+            self._gutter.setGeometry(vp.left() - self.NUMBER_GUTTER,
+                                     vp.top(), self.NUMBER_GUTTER,
+                                     vp.height())
+            self._gutter.update()
 
     def set_page_spacing(self, px: int) -> None:
         if _QTPDF_AVAILABLE and self._view is not None:
@@ -389,6 +412,7 @@ class PdfPreview(QWidget):
             t = ev.type()
             if t == QEvent.Resize:
                 self._ring.setGeometry(obj.rect())
+                self._place_gutter()
             if t == QEvent.MouseButtonPress and \
                     ev.button() == Qt.LeftButton:
                 self._press = ev.position()
@@ -636,6 +660,34 @@ class PdfPreview(QWidget):
         menu.exec(global_pos)
 
 
+class _Gutter(QWidget):
+    """The strip left of the pages holding each page's slide number, on
+    the desk's grey, level with the page's top."""
+
+    def __init__(self, parent, preview) -> None:
+        super().__init__(parent)
+        self._preview = preview
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.show()
+
+    def paintEvent(self, _ev) -> None:
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QColor, QPainter
+        from . import desk
+        p = QPainter(self)
+        p.fillRect(self.rect(), desk.pdf_desk_color())
+        f = p.font()
+        f.setPixelSize(12)
+        p.setFont(f)
+        p.setPen(QColor("#F2F2F2"))
+        pv = self._preview
+        for i, pr in pv.visible_pages():
+            lab = pv.page_label(i) if pv.page_label else str(i + 1)
+            p.drawText(QRectF(0, pr.top() + 2, self.width() - 3, 18),
+                       int(Qt.AlignRight | Qt.AlignTop), lab)
+        p.end()
+
+
 class _Ring(QWidget):
     """A see-through layer over the PDF pages: each page's shadow on the
     grey desk (drawn outside the page only) and, round the page of the
@@ -682,6 +734,8 @@ class _Ring(QWidget):
     def paintEvent(self, _ev) -> None:
         from PySide6.QtGui import QColor, QPainter, QPen
         from . import desk
+        if self._preview._gutter is not None:
+            self._preview._gutter.update()
         p = QPainter(self)
         pages = self._preview.visible_pages()
         for _i, pr in pages:
@@ -697,7 +751,7 @@ class _Ring(QWidget):
                 inner = QPainterPath()
                 inner.addRoundedRect(pr, rad, rad)
                 p.fillPath(outer.subtracted(inner), desk.pdf_desk_color())
-        if self._preview._numbers:
+        if False:                       # numbers: drawn by _Gutter
             from PySide6.QtCore import QRectF
             f = p.font()
             f.setPixelSize(12)
