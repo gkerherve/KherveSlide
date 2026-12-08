@@ -3715,6 +3715,19 @@ def _dropped_image(mime) -> str | None:
     return None
 
 
+_VIDEO_EXTS = (".mp4", ".m4v", ".mov", ".avi", ".mkv", ".webm", ".wmv")
+
+
+def _dropped_video(mime) -> str | None:
+    """A dropped video file's path."""
+    if mime is not None and mime.hasUrls():
+        for url in mime.urls():
+            if url.isLocalFile() and \
+                    url.toLocalFile().lower().endswith(_VIDEO_EXTS):
+                return url.toLocalFile()
+    return None
+
+
 # The header band along the top of the slide (beamer's headline, about
 # 3.8ex of beamer's 11 pt on the page) — fraction of the slide height.
 HEADER_BAND = 0.06
@@ -3747,6 +3760,7 @@ class SlideView(QGraphicsView):
     _MAX = 12.0
 
     imageDropped = Signal(str, QPointF)   # (local path, scene position)
+    videoDropped = Signal(str, QPointF)
     deleteRequested = Signal()            # Delete pressed with a selection
     # Arrow keys with a selection: (dx, dy, fine) — Alt / Ctrl for a hair.
     nudgeRequested = Signal(int, int, bool)
@@ -3947,18 +3961,26 @@ class SlideView(QGraphicsView):
         super().keyPressEvent(event)
 
     def dragEnterEvent(self, event):
-        if _dropped_image(event.mimeData()):
+        md = event.mimeData()
+        if _dropped_video(md) or _dropped_image(md):
             event.acceptProposedAction()
         else:
             super().dragEnterEvent(event)
 
     def dragMoveEvent(self, event):
-        if _dropped_image(event.mimeData()):
+        md = event.mimeData()
+        if _dropped_video(md) or _dropped_image(md):
             event.acceptProposedAction()
         else:
             super().dragMoveEvent(event)
 
     def dropEvent(self, event):
+        video = _dropped_video(event.mimeData())
+        if video:
+            self.videoDropped.emit(
+                video, self.mapToScene(event.position().toPoint()))
+            event.acceptProposedAction()
+            return
         path = _dropped_image(event.mimeData())
         if path:
             scene_pos = self.mapToScene(event.position().toPoint())

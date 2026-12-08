@@ -1086,3 +1086,26 @@ def test_grid_spacing_in_cm_is_square(monkeypatch):
     assert gx == gy and w.act_grid.isChecked()
     assert abs(w.scene.page_w / gx - w._page_w_cm()) < 0.01
     w.close()
+
+
+def test_dropping_a_video_puts_it_on_the_slide(monkeypatch, tmp_path):
+    from PySide6.QtCore import QPointF
+    from kherveslide import video_player
+    from kherveslide.model import SlideVideo
+    monkeypatch.setattr(video_player, "first_frame", lambda p, t=0: (None, 0))
+    w = _window(monkeypatch)
+    w.slide.objects = []
+    w._reload_all()
+    f = tmp_path / "clip.mp4"
+    f.write_bytes(b"x")
+    w._on_video_dropped(str(f), QPointF(w.scene.page_w / 2,
+                                        w.scene.page_h / 2))
+    v = w.slide.objects[-1]
+    assert isinstance(v, SlideVideo) and v.path == str(f)
+    assert abs((v.x + v.w / 2) - 0.5) < 0.01       # centred on the drop
+    g = tmp_path / "other.mov"
+    g.write_bytes(b"x")
+    w._on_video_dropped(str(g), QPointF(w.scene.page_w / 2,
+                                        w.scene.page_h / 2))
+    assert len(w.slide.objects) == 1 and w.slide.objects[0].path == str(g)
+    w.close()

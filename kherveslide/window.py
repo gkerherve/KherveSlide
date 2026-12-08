@@ -2679,6 +2679,7 @@ class SlideWindow(QMainWindow):
         # Rubber-band selection on empty canvas; drag on an item moves it.
         self.view.setDragMode(QGraphicsView.RubberBandDrag)
         self.view.imageDropped.connect(self._on_image_dropped)
+        self.view.videoDropped.connect(self._on_video_dropped)
         self.view.deleteRequested.connect(self._delete_selected)
         self.view.nudgeRequested.connect(self._nudge)
         self.view.strokeDrawn.connect(self._stroke_drawn)
@@ -5692,6 +5693,52 @@ class SlideWindow(QMainWindow):
         self._reload_scene()
         self._touch_current()
 
+    def _on_video_dropped(self, path, scene_pos):
+        """A video file dragged onto the slide: dropped on a video it
+        replaces that video's file; elsewhere a new video is placed centred
+        on the drop point, in the video's own proportions (its first frame
+        as the poster the PDF shows)."""
+        for it in self.scene.items(scene_pos):
+            if isinstance(it, VideoBoxItem) and it in self._items:
+                it.stop_play()
+                it.obj.path = path
+                it.update()
+                self._touch_current()
+                return
+        ratio = 16 / 9
+        poster = ""
+        try:
+            from .video_player import first_frame
+            png, _dur = first_frame(path, 3000)
+            if png:
+                from PySide6.QtGui import QImage
+                img = QImage.fromData(png)
+                if img.width() > 0 and img.height() > 0:
+                    ratio = img.width() / img.height()
+                d = self._figures_dir()
+                n = 1
+                while (d / f"poster_{n:03d}.png").exists():
+                    n += 1
+                (d / f"poster_{n:03d}.png").write_bytes(png)
+                poster = str(d / f"poster_{n:03d}.png")
+        except Exception:
+            pass
+        g = self.scene.gap
+        cw = (1 - 2 * g) * self.scene.page_w
+        ch = (1 - 2 * g) * self.scene.page_h
+        ox, oy = g * self.scene.page_w, g * self.scene.page_h
+        w = 0.5
+        h = min(0.85, w * (cw / ch) / ratio)
+        w = h * ratio * ch / cw
+        x = max(0.0, min(1 - w, (scene_pos.x() - ox) / cw - w / 2))
+        y = max(0.0, min(1 - h, (scene_pos.y() - oy) / ch - h / 2))
+        self.slide.objects.append(SlideVideo(
+            path=path, poster=poster, x=round(x, 4), y=round(y, 4),
+            w=round(w, 4), h=round(h, 4)))
+        self._reload_scene()
+        self._select_last()
+        self._touch_current()
+
     def _on_image_dropped(self, path, scene_pos):
         """An image file was dragged onto the canvas: dropped on a picture
         (an empty placeholder or not), it goes into that picture, fitted
@@ -8028,6 +8075,12 @@ class SlideWindow(QMainWindow):
         """A video's Playback setting (Start Automatically / Loop)."""
         for k, v in kw.items():
             setattr(video, k, v)
+        # A video playing on the slide follows Loop at once.
+        for it in getattr(self, "_items", []):
+            if it.obj is video and getattr(it, "_player", None):
+                from PySide6.QtMultimedia import QMediaPlayer
+                it._player.setLoops(QMediaPlayer.Infinite if video.loop
+                                    else 1)
         self._touch_current()
 
     def _set_selected_locked(self, locked: bool):
