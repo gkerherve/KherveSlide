@@ -417,6 +417,7 @@ class PdfPreview(QWidget):
                     ev.button() == Qt.LeftButton:
                 self._press = ev.position()
                 self._press_mods = ev.modifiers()
+                self._view.setFocus(Qt.MouseFocusReason)   # arrow keys
                 self._drag_pages = None
             elif t == QEvent.MouseMove and self._press is not None \
                     and self.multi_select and ev.buttons() & Qt.LeftButton:

@@ -667,3 +667,22 @@ def test_dragged_pdf_pages_follow_the_mouse(tmp_path):
     assert len(p._ghost) == 2 and p._drag_pos is not None
     QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, end)
     assert moved == [([1, 2], 4)] and not p._ghost
+
+
+def test_pdf_frame_arrow_keys_change_slide(monkeypatch):
+    from kherveslide.model import Slide
+    w = _window(monkeypatch)
+    w.deck.slides[:] = [Slide(title=t) for t in "abcd"]
+    w.current = 0
+    w._reload_all()
+    w._step_slide(1)
+    w._step_slide(1)
+    assert w.current == 2 and w.pdf_nav.selected == {2}
+    w._step_slide(-1)
+    assert w.current == 1
+    w._step_slide(1, extend=True)
+    assert w.current == 2 and w.pdf_nav.selected == {1, 2}
+    w._step_slide(10**6)
+    assert w.current == 3
+    w._step_slide(-10**6)
+    assert w.current == 0

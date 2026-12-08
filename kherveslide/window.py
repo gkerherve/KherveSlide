@@ -2505,6 +2505,18 @@ class SlideWindow(QMainWindow):
             sc = QShortcut(QKeySequence(key), self.pdf_nav)
             sc.setContext(Qt.WidgetWithChildrenShortcut)
             sc.activated.connect(self._delete_current_slide_from_pdf)
+        # Up / Down (Page Up / Down, Home / End) go from slide to slide,
+        # as PowerPoint's thumbnails; Shift extends the selection.
+        for key, step in ((Qt.Key_Up, -1), (Qt.Key_Down, 1),
+                          (Qt.Key_PageUp, -1), (Qt.Key_PageDown, 1),
+                          (Qt.Key_Home, -10**6), (Qt.Key_End, 10**6)):
+            for shift in (False, True):
+                seq = QKeySequence((Qt.ShiftModifier | key) if shift
+                                   else key)
+                sc = QShortcut(seq, self.pdf_nav)
+                sc.setContext(Qt.WidgetWithChildrenShortcut)
+                sc.activated.connect(
+                    lambda st=step, sh=shift: self._step_slide(st, sh))
         # Cut / Copy / Paste / Select All on the PDF frame act on slides.
         for keys, fn in ((QKeySequence.Cut, lambda: self._cut_slides()),
                          (QKeySequence.Copy, lambda: self._copy_slides()),
@@ -5044,6 +5056,24 @@ class SlideWindow(QMainWindow):
         if not shown:
             return -1
         return shown[min(max(page, 0), len(shown) - 1)]
+
+    def _step_slide(self, step: int, extend: bool = False) -> None:
+        """The PDF frame's arrow keys: the previous / next slide (Shift:
+        the selection grows to it)."""
+        if self._master_mode or not self.deck.slides:
+            return
+        row = max(0, min(len(self.deck.slides) - 1, self.current + step))
+        anchor = self.pdf_nav._anchor if self.pdf_nav._anchor >= 0 \
+            else self.current
+        if row != self.current:
+            self.nav.setCurrentRow(row)      # → _on_slide_changed
+        if extend:
+            a, b = sorted((anchor, row))
+            self.pdf_nav._anchor = anchor
+            self.pdf_nav.select_pages(range(a, b + 1))
+        else:
+            self.pdf_nav._anchor = row
+            self.pdf_nav.select_pages({row})
 
     def _frame_row(self, page: int) -> int:
         """The slide of the PDF frame's page *page* (one page a slide)."""
