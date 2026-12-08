@@ -10,6 +10,7 @@ the compiler console, kept live as you edit.
 """
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import subprocess
@@ -6955,9 +6956,7 @@ class SlideWindow(QMainWindow):
         if not self.act_painter.isChecked():
             self._painter_fmt = None
             return
-        self._painter_fmt = {k: getattr(item.obj, k)
-                             for k in self._PAINT_FIELDS
-                             if hasattr(item.obj, k)}
+        self._painter_fmt = self._format_of(item.obj)
         self._painter_src = item
         self.statusBar().showMessage(
             "Format Painter: click the box to apply this formatting to", 5000)
@@ -6968,14 +6967,51 @@ class SlideWindow(QMainWindow):
             return False
         self._painter_fmt = None
         self.act_painter.setChecked(False)
-        changed = False
-        for k, v in fmt.items():
-            if hasattr(item.obj, k) and getattr(item.obj, k) != v:
-                setattr(item.obj, k, v)
-                changed = True
+        changed = self._paint_format(item.obj, fmt)
         if changed:
             item.update()
             self._touch_current()
+        return changed
+
+    # Not formatting: where the object is, what it holds, what it is.
+    _NOT_FORMAT = {"x", "y", "w", "h", "text", "path", "poster", "rows",
+                   "cells", "curve", "locked", "group", "type", "title",
+                   "crop_l", "crop_t", "crop_r", "crop_b", "rotation",
+                   "keep_aspect", "shape", "caption", "data", "latex",
+                   "kind", "items", "comments", "notes", "id"}
+    # A line's settings ⇄ a shape's outline (PowerPoint paints across).
+    _LINE_TO_SHAPE = {"color": "border_color", "width_pt": "border_width"}
+
+    def _format_of(self, o) -> dict:
+        """Every formatting setting of *o* (Format Painter), tagged with
+        the kind of object it came from."""
+        from dataclasses import fields, is_dataclass
+        if not is_dataclass(o):
+            return {}
+        fmt = {f.name: copy.deepcopy(getattr(o, f.name)) for f in fields(o)
+               if f.name not in self._NOT_FORMAT}
+        fmt["__line__"] = isinstance(o, SlideLine)
+        return fmt
+
+    def _paint_format(self, o, fmt: dict) -> bool:
+        """Give *o* the painted settings it has; True if anything changed."""
+        fmt = dict(fmt)
+        from_line = fmt.pop("__line__", False)
+        to_line = isinstance(o, SlideLine)
+        if from_line and not to_line:
+            fmt = {self._LINE_TO_SHAPE.get(k, k): v for k, v in fmt.items()
+                   if k != "color" or hasattr(o, "border_color")}
+        elif to_line and not from_line:
+            back = {v: k for k, v in self._LINE_TO_SHAPE.items()}
+            fmt = {back.get(k, k): v for k, v in fmt.items()
+                   if k != "color"}
+            if not fmt.get("color"):
+                fmt.pop("color", None)
+        changed = False
+        for k, v in fmt.items():
+            if hasattr(o, k) and getattr(o, k) != v:
+                setattr(o, k, copy.deepcopy(v))
+                changed = True
         return changed
 
     # ---------------- Home > Slides: Reset and Section ----------------

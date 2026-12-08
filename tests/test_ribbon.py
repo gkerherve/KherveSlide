@@ -820,3 +820,41 @@ def test_shape_format_sets_an_arrows_weight_dashes_heads_and_colour(
     names = [a.text() for a in w.findChildren(type(w.act_fill))]
     assert {"Weight", "Dashes", "Arrows", "Arrow Size"} <= set(names)
     w.close()
+
+
+def test_format_painter_copies_a_lines_look_to_lines_and_shapes(monkeypatch):
+    from kherveslide.model import SlideLine, SlideShape
+    w = _window(monkeypatch)
+    src = SlideLine(color="#C00000", width_pt=4.5, style="dashed",
+                    arrow_end=True, head_size=1.5)
+    dst, sh = SlideLine(x=0.1, y=0.1), SlideShape(x=0.5)
+    w.slide.objects += [src, dst, sh]
+    w._reload_scene()
+    items = {id(it.obj): it for it in w.scene.items() if hasattr(it, "obj")}
+    items[id(src)].setSelected(True)
+    w.act_painter.setChecked(True)
+    w._format_painter()
+    w.scene.clearSelection()
+    items[id(dst)].setSelected(True)          # the click applies it
+    assert (dst.color, dst.width_pt, dst.style, dst.arrow_end,
+            dst.head_size) == ("#C00000", 4.5, "dashed", True, 1.5)
+    assert (dst.x, dst.y) == (0.1, 0.1)       # stays where it is
+    # A line's look onto a shape becomes its outline.
+    assert w._paint_format(sh, w._format_of(src))
+    assert (sh.border_color, sh.border_width, sh.style) == ("#C00000", 4.5,
+                                                            "dashed")
+    assert sh.x == 0.5
+    w.close()
+
+
+def test_format_painter_shape_to_shape_takes_the_colours(monkeypatch):
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    blue = SlideShape(shape="rect", fill="#4472C4", border_color="#2F528F",
+                      border_width=3.0, accent="#FFB000", accent_side="top")
+    other = SlideShape(shape="rounded_rect", fill="", x=0.6, w=0.2)
+    assert w._paint_format(other, w._format_of(blue))
+    assert (other.fill, other.border_color, other.border_width,
+            other.accent) == ("#4472C4", "#2F528F", 3.0, "#FFB000")
+    assert (other.shape, other.x, other.w) == ("rounded_rect", 0.6, 0.2)
+    w.close()
