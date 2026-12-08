@@ -2240,6 +2240,32 @@ class LineBoxItem(BoxItem):
                 -m, -m, m, m))
         return r
 
+    def shape(self) -> QPainterPath:
+        """Only the line itself is hit (a band a few px wide round it, and
+        its end handles when selected) — never its bounding box, so two
+        lines side by side can each be clicked."""
+        from PySide6.QtGui import QPainterPathStroker
+        o = self.obj
+        if getattr(o, "route", "straight") == "elbow":
+            from .model import elbow_points
+            cw, ch, _, _ = self._content()
+            left, top = min(o.x, o.x + o.w), min(o.y, o.y + o.h)
+            pts = [QPointF((px - left) * cw, (py - top) * ch)
+                   for px, py in elbow_points(o, cw / max(ch, 1e-6))]
+            path = QPainterPath(pts[0])
+            for q in pts[1:]:
+                path.lineTo(q)
+        else:
+            path = self._curve_path()
+        st = QPainterPathStroker()
+        st.setWidth(max(10.0, o.width_pt * self._font_scale * 2 + 6))
+        st.setCapStyle(Qt.RoundCap)
+        out = st.createStroke(path)
+        if self.isSelected():
+            for rect in self._end_handles().values():
+                out.addRect(rect)
+        return out
+
     def _end_handles(self):
         p1, p2 = self._endpoints_local()
         h = HANDLE + 1
