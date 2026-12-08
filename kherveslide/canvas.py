@@ -1257,13 +1257,22 @@ class BoxItem(QGraphicsObject):
         self.update()
 
     # -- painting helpers -----------------------------------------
+    def _shows_empty_frame(self) -> bool:
+        from .model import SlideText
+        o = self.obj
+        return isinstance(o, SlideText) and not (o.text or "").strip() \
+            and not getattr(self, "_editing", False)
+
     def _paint_selection(self, painter):
         if not self.isSelected():
             # An unselected box shows no chrome at all — the slide reads like
             # the PDF. Hovering reveals a faint hairline + lock badge so empty
             # boxes are still discoverable and the lock stays clickable.
-            if getattr(self, "_hover", False):
-                pen = QPen(QColor(0, 0, 0, 55), 1)
+            # As PowerPoint: a box with something in it shows no frame
+            # until clicked; only an EMPTY text box shows its outline (so it
+            # can be found and typed into).
+            if self._shows_empty_frame():
+                pen = QPen(QColor(0, 0, 0, 70), 1, Qt.DashLine)
                 pen.setCosmetic(True)
                 painter.save()
                 if self._angle():          # turned with the object

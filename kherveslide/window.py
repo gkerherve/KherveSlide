@@ -124,7 +124,8 @@ class _CompileWorker(QThread):
         result = compile_tex(self._tex, self._workdir, "slides",
                              source_dir=self._src_dir,
                              skip_images=self._skip_images,
-                             on_line=lambda s: self.line.emit(s))
+                             on_line=lambda s: self.line.emit(s),
+                             fast=True)
         self.done.emit(result)
 
 
@@ -170,7 +171,8 @@ class _BackdropWorker(QThread):
     def run(self):
         data, glyphs = None, {}
         try:
-            result = compile_tex(self._tex, self._workdir, "backdrop")
+            result = compile_tex(self._tex, self._workdir, "backdrop",
+                                 fast=True)
             if result.ok and result.pdf_path:
                 data = Path(result.pdf_path).read_bytes()
                 # Cut the theme's bullets out of the probe pages here, off

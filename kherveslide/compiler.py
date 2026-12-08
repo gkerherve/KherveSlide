@@ -72,6 +72,76 @@ def _empty_image_box(opts: str) -> str:
             + h + r"}}}")
 
 
+_RERUN_RE = re.compile(
+    r"Rerun to get|undefined references|Label\(s\) may have changed|"
+    r"Rerun LaTeX|There were undefined")
+
+
+def wants_rerun(log: str) -> bool:
+    """LaTeX says one more pass would settle references / labels."""
+    return bool(_RERUN_RE.search(log or ""))
+
+
+def _picture_cache() -> Path:
+    home = Path.home()
+    if sys.platform == "darwin":
+        base = home / "Library" / "Caches"
+    elif os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local"))
+    else:
+        base = Path(os.environ.get("XDG_CACHE_HOME", home / ".cache"))
+    return base / "KherveSlide" / "pictures"
+
+
+def pdf_copy(png: Path) -> Path | None:
+    """A lossless PDF copy of *png* (the same pixels), made once and kept:
+    xdvipdfmx embeds a PDF without decoding and re-compressing the image,
+    which is what made big / transparent PNGs slow (kTeX v591: 26 s →
+    0.3 s). The page is the PNG's own size at its DPI, so a sized
+    \\includegraphics draws it exactly as the PNG."""
+    import hashlib
+    try:
+        st = png.stat()
+    except OSError:
+        return None
+    key = hashlib.sha1(f"{png.resolve()}|{st.st_mtime_ns}|{st.st_size}"
+                       .encode()).hexdigest()[:20]
+    out = _picture_cache() / f"{key}.pdf"
+    if out.is_file():
+        return out
+    try:
+        import pymupdf
+        img = pymupdf.open(str(png))
+        data = img.convert_to_pdf()
+        img.close()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, out)
+        return out
+    except Exception:
+        return None
+
+
+def lossless_pictures(tex_source: str) -> str:
+    """Every sized PNG \\includegraphics (absolute path) drawn from its
+    lossless PDF copy instead."""
+    def _sub(m: re.Match) -> str:
+        star, opts, path = m.group(1), m.group(2) or "", m.group(3)
+        if not path.lower().endswith(".png") or not (
+                "width" in opts or "height" in opts or "scale" in opts):
+            return m.group(0)
+        p = Path(path)
+        if not p.is_absolute() or not p.is_file():
+            return m.group(0)
+        c = pdf_copy(p)
+        if c is None:
+            return m.group(0)
+        return (f"\\includegraphics{star}{opts}"
+                f"{{{str(c).replace(chr(92), '/')}}}")
+    return _INCLUDEGRAPHICS_RE.sub(_sub, tex_source)
+
+
 def _rewrite_includegraphics(tex_source: str, source_dir: Path | None) -> str:
     r"""Resolve every `\includegraphics{path}` so the .tex compiles from a
     temp build dir. Three cases:
@@ -490,6 +560,7 @@ def compile_tex(
     on_line=None,
     only_cached: bool = False,
     prefer_cached: bool = True,
+    fast: bool = False,
 ) -> CompileResult:
     """Write `tex_source` to `workdir/basename.tex` and compile with tectonic.
 
@@ -557,6 +628,8 @@ def compile_tex(
         tex_source = _strip_images(tex_source)
     else:
         tex_source = _rewrite_includegraphics(tex_source, source_dir)
+        if fast:
+            tex_source = lossless_pictures(tex_source)
     if use_compile_range:
         tex_source = _apply_compile_range(tex_source)
         tex_source = _apply_not_compile_ranges(tex_source)
@@ -602,6 +675,10 @@ def compile_tex(
         if cache_only:
             # Compile using ONLY tectonic's local cache — never the network.
             cmd.append("--only-cached")
+        if fast:
+            # As kTeX: one pass, reusing the last compile's .aux kept in the
+            # (persistent) workdir; a second pass only when LaTeX asks.
+            cmd += ["-r", "0", "--keep-intermediates"]
         cmd.append(str(tex_path))
         if on_line is not None:
             # Streaming mode: read tectonic's output line by line so the caller
@@ -670,6 +747,17 @@ def compile_tex(
             log=log,
             error=f"tectonic exited with code {proc.returncode}",
         )
+
+    if fast:
+        _plain_attempt = _attempt
+
+        def _attempt(cache_only: bool) -> CompileResult:  # noqa: F811
+            r = _plain_attempt(cache_only)
+            for _ in range(2):              # as kTeX: at most two reruns
+                if not wants_rerun(r.log):
+                    break
+                r = _plain_attempt(cache_only)
+            return r
 
     # Strict offline: cache only, no network fallback (cache-warmth probes).
     if only_cached:
