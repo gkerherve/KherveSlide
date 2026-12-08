@@ -418,6 +418,12 @@ class SlideScreen(QWidget):
             self._title()
         self.setFocusPolicy(Qt.StrongFocus)
         show.changed.connect(self.update)
+        # The current slide's videos play over the page (video_player.py).
+        self._videos: list = []
+        self._video_page = None
+        if offset == 0:
+            show.changed.connect(self._place_videos)
+            QTimer.singleShot(0, self._place_videos)
         if windowed:
             self.bar = _ControlBar(self)
             # In full screen the bar hides, and comes back when the mouse
@@ -440,6 +446,8 @@ class SlideScreen(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if getattr(self, "_videos", None):
+            self._place_videos()
         if self.bar is not None:
             self.bar.setGeometry(0, self.height() - _ControlBar.HEIGHT,
                                  self.width(), _ControlBar.HEIGHT)
@@ -499,6 +507,46 @@ class SlideScreen(QWidget):
         p.drawPixmap(int(area.x() + (area.width() - w) / 2),
                      int(area.y() + (area.height() - h) / 2), pm)
 
+    def _page_rect(self):
+        """Where the page is drawn (letterboxed in the slide area)."""
+        from PySide6.QtCore import QRect
+        area = self._slide_rect() if self.bar is not None else self.rect()
+        a = self.show_.pages.aspect() if len(self.show_.pages) else 16 / 9
+        w = min(area.width(), area.height() * a)
+        h = w / a
+        return QRect(round(area.x() + (area.width() - w) / 2),
+                     round(area.y() + (area.height() - h) / 2),
+                     round(w), round(h))
+
+    def _place_videos(self):
+        """Players for this page's videos, over their boxes; the last
+        page's stop."""
+        from . import video_player
+        show = self.show_
+        page = None if show.blank else show.index
+        vids = getattr(show, "videos", [])
+        if page != self._video_page:
+            for v in self._videos:
+                v.stop()
+                v.deleteLater()
+            self._videos = []
+            self._video_page = page
+            if page is not None and 0 <= page < len(vids) and vids[page] \
+                    and video_player.available():
+                for info in vids[page]:
+                    try:
+                        ov = video_player.VideoOverlay(info, self)
+                    except Exception:
+                        continue
+                    ov.show()
+                    self._videos.append(ov)
+        pr = self._page_rect()
+        for ov in self._videos:
+            ov.setGeometry(video_player.place(ov.info["rect"], pr))
+            ov.raise_()
+        if self.bar is not None:
+            self.bar.raise_()
+
     def _title(self):
         s = self.show_
         self.setWindowTitle(f"Slideshow — slide {s.index + 1} of "
@@ -528,6 +576,8 @@ class SlideScreen(QWidget):
             self.show_.prev()
 
     def closeEvent(self, event):
+        for v in getattr(self, "_videos", []):
+            v.stop()
         super().closeEvent(event)
         if self in self.show_.views:
             self.show_.end()
@@ -732,12 +782,14 @@ def screens_for(window) -> tuple:
 
 def start(pages: PdfPages, mode: str, start_index: int, window,
           audience_screen=None, auto: AutoPlay | None = None,
-          notes: list | None = None) -> Slideshow:
+          notes: list | None = None,
+          videos: list | None = None) -> Slideshow:
     """Open the slideshow windows for *mode*; returns the controller.
     *auto* makes it advance by itself; *notes* are the speaker notes of
     each page, shown in the presenter view."""
     show = Slideshow(pages, start_index, window, auto=auto)
     show.notes = list(notes or [])
+    show.videos = list(videos or [])
     here, other = screens_for(window)
     audience = audience_screen or other
     if mode == "presenter":

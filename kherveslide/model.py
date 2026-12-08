@@ -352,6 +352,10 @@ class SlideVideo:
     # placed absolutely in the PDF); locked only governs canvas dragging.
     locked: bool = False
     group: int = 0
+    # PowerPoint's Playback: Start Automatically (else on click) and Loop
+    # until Stopped — kSlide's Slideshow plays the video over the PDF page.
+    autoplay: bool = False
+    loop: bool = False
     type: str = "SlideVideo"
 
 
@@ -854,6 +858,8 @@ def _build_object(d: dict) -> SlideObject:
             poster=str(d.get("poster", "")),
             locked=bool(d.get("locked", False)),
             group=int(d.get("group", 0)),
+            autoplay=bool(d.get("autoplay", False)),
+            loop=bool(d.get("loop", False)),
         )
     raise ValueError(f"Unknown slide object type: {t!r}")
 

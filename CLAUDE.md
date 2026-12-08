@@ -177,7 +177,12 @@ other screen; current + next slide, timer and clock here) or as current
 ones (`examples_designed.py`: pitch, company overview, marketing plan,
 thesis defence, workshop, dark QBR) come first and carry their design on
 the slide itself — full-bleed colour, cards, no beamer bars or nav icons.
-As kTeX, the status bar's left end is a "Recent files" combo.
+As kTeX, the status bar's left end is a "Recent files" combo. Videos never go through
+LaTeX for playback: the PDF keeps a poster + file link, and
+`video_player.py` (QtMultimedia — so it is NOT excluded from the
+installers) plays them over the PDF page in the Slideshow
+(`VideoOverlay`, from `SlideVideo.autoplay` / `loop`) and in place on the
+Visual canvas (the play button, `canvas_player`).
 
 The canvas is drawn to look like the PDF: text uses beamer's Latin
 Modern faces from tectonic's cache (`latex_fonts.py`), and the theme's

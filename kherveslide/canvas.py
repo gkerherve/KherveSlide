@@ -1977,6 +1977,38 @@ class VideoBoxItem(BoxItem):
         super().__init__(obj, page_w, page_h, gap, font_scale)
         self._pix: QPixmap | None = None
         self._pix_path = None
+        self._player = None
+        self._video_item = None
+
+    def _badge(self) -> tuple[QPointF, float]:
+        r = min(self._rect.width(), self._rect.height()) * 0.18
+        return self._rect.center(), r
+
+    def toggle_play(self) -> bool:
+        """Play the video here on the slide (or stop it)."""
+        try:
+            from . import video_player
+            return video_player.canvas_player(self)
+        except Exception:
+            return False
+
+    def mousePressEvent(self, event):
+        c, r = self._badge()
+        d = event.pos() - c
+        if event.button() == Qt.LeftButton and self.obj.path and \
+                (d.x() ** 2 + d.y() ** 2) ** 0.5 <= max(r, 14):
+            self.toggle_play()            # the play button plays it here
+            self.setSelected(True)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemSceneHasChanged and value is None \
+                and self._player is not None:
+            from . import video_player
+            video_player.stop_canvas_player(self)
+        return super().itemChange(change, value)
 
     def _poster(self) -> QPixmap | None:
         if self.obj.poster != self._pix_path:

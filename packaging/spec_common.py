@@ -24,7 +24,7 @@ EXCLUDES = [
     "IPython", "jedi", "notebook", "jupyter_client",
     "pytest", "_pytest", "setuptools", "pip",
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
-    "PySide6.QtQuick", "PySide6.QtMultimedia",
+    "PySide6.QtQuick",
     "PySide6.QtBluetooth", "PySide6.QtPositioning", "PySide6.QtSql",
 ]
 
@@ -124,6 +124,8 @@ def analysis_inputs():
         "PySide6.QtPdf", "PySide6.QtPdfWidgets",
         # QJSEngine runs kTeX's elements (ktex_elements.py).
         "PySide6.QtQml",
+        # Videos play over the slides (video_player.py).
+        "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets",
         "matplotlib.backends.backend_agg",
         "matplotlib.backends.backend_qtagg",
         "matplotlib.mathtext",

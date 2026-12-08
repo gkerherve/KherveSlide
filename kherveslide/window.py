@@ -6605,6 +6605,20 @@ class SlideWindow(QMainWindow):
                 menu.addSeparator()
             positioned = isinstance(item.obj, (SlideLine, SlideShape,
                                                SlideVideo))
+            if isinstance(item.obj, SlideVideo) and len(sel) <= 1:
+                v = item.obj
+                menu.addAction("Stop" if getattr(item, "_player", None)
+                               else "Play", item.toggle_play)
+                auto = menu.addAction("Start Automatically")
+                auto.setCheckable(True)
+                auto.setChecked(v.autoplay)
+                auto.toggled.connect(
+                    lambda on, v=v: self._video_set(v, autoplay=on))
+                lp = menu.addAction("Loop until Stopped")
+                lp.setCheckable(True)
+                lp.setChecked(v.loop)
+                lp.toggled.connect(lambda on, v=v: self._video_set(v, loop=on))
+                menu.addSeparator()
             if not positioned:     # shapes / lines are always placed
                 menu.addMenu(self._role_menu(sel or [item]))
                 lay = menu.addAction(icons.latex_layout(),
@@ -7974,6 +7988,12 @@ class SlideWindow(QMainWindow):
             self._reload_all()
             self._touch_current()
 
+    def _video_set(self, video, **kw) -> None:
+        """A video's Playback setting (Start Automatically / Loop)."""
+        for k, v in kw.items():
+            setattr(video, k, v)
+        self._touch_current()
+
     def _set_selected_locked(self, locked: bool):
         item = self._selected_item()
         if item is not None and getattr(item.obj, "locked", True) != locked:
@@ -8547,13 +8567,16 @@ class SlideWindow(QMainWindow):
                            if s.name() == self._show_screen_name), None)
         start = (min(self._pdf_page_of(self.current), len(pages) - 1)
                  if from_current else 0)
+        from .video_player import page_videos
         notes = [""] * len(pages)
+        videos: list = [[] for _ in range(len(pages))]
         for i, sl in enumerate(self.deck.slides):
             p = self._pdf_page_of(i)
             if not getattr(sl, "hidden", False) and 0 <= p < len(notes):
                 notes[p] = sl.notes
+                videos[p] = page_videos(sl)
         show = slideshow.start(pages, mode, start, self, screen, auto=auto,
-                               notes=notes)
+                               notes=notes, videos=videos)
         show.finished.connect(self._slideshow_finished)
         self._slideshow = show
 
