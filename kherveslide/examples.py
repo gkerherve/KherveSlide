@@ -1312,12 +1312,35 @@ def with_master(deck: Deck) -> Deck:
     return deck
 
 
+def _fit_boxes(name: str, deck: Deck) -> Deck:
+    """Make the text boxes TeX overflows tall enough for their text: the
+    heights measured from the compiled PDF by packaging/fit_examples.py
+    (kherveslide/examples_fit.json), so the PDF check flags none."""
+    import json
+    try:
+        fits = json.loads((Path(__file__).parent / "examples_fit.json")
+                          .read_text(encoding="utf-8")).get(name, {})
+    except (OSError, ValueError):
+        return deck
+    for si, objs in fits.items():
+        si = int(si)
+        if si >= len(deck.slides):
+            continue
+        for oi, h in objs.items():
+            oi = int(oi)
+            objects = deck.slides[si].objects
+            if oi < len(objects) and isinstance(objects[oi], SlideText):
+                objects[oi].h = max(objects[oi].h, float(h))
+    return deck
+
+
 def build_example(name: str, assets: Path) -> Deck:
     for n, _desc, factory in EXAMPLES:
         if n == name:
             from .examples_elements import add_elements
             deck = factory(Path(assets))
-            return with_master(add_elements(name, deck, Path(assets)))
+            deck = with_master(add_elements(name, deck, Path(assets)))
+            return _fit_boxes(name, deck)
     raise KeyError(name)
 
 

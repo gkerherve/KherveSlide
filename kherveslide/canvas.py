@@ -262,6 +262,13 @@ def _math_only(text: str) -> str | None:
     return None
 
 
+def _ce_sans(latex: str) -> str:
+    """mhchem sets formulas in the text font (beamer's sans) with a long
+    arrow; the canvas draws them the same way."""
+    return (latex.replace("\\mathrm{", "\\mathsf{")
+            .replace("\\rightarrow", "\\longrightarrow"))
+
+
 def rewrap_math(original: str, latex: str) -> str:
     """Put *latex* back inside whichever delimiters *original* used, so
     re-editing a display equation doesn't silently demote it to inline."""
@@ -1191,21 +1198,9 @@ class TextBoxItem(BoxItem):
 
         # A pure math box ($…$, \[…\]) is rendered as real maths, like the
         # equation editor's preview, rather than shown as raw LaTeX.
-        inner = _math_only(obj.text)
-        if inner is not None:
-            from . import chemistry, equations
-            body = chemistry.unwrap_ce(inner)
-            pm = (chemistry.render_live_preview(body, 24) if body is not None
-                  else equations.render_live_preview(inner, 24))
-            if pm is not None and not pm.isNull():
-                area = self._rect.adjusted(4, 2, -4, -2)
-                scaled = pm.scaled(area.size().toSize(), Qt.KeepAspectRatio,
-                                   Qt.SmoothTransformation)
-                x = self._rect.x() + (self._rect.width() - scaled.width()) / 2
-                y = self._rect.y() + (self._rect.height() - scaled.height()) / 2
-                painter.drawPixmap(QPointF(x, y), scaled)
-                self._paint_selection(painter)
-                return
+        if self._paint_math_box(painter):
+            self._paint_selection(painter)
+            return
 
         # A beamer block: coloured title bar + tinted body, text sits below.
         body_top = self._rect.y()
@@ -1246,6 +1241,48 @@ class TextBoxItem(BoxItem):
         painter.restore()
         self._paint_pdf_flags(painter, doc)
         self._paint_selection(painter)
+
+    def _paint_math_box(self, painter) -> bool:
+        """A box that is one equation ($…$, \\[…\\]) or one \\ce{…}
+        reaction: drawn with kTeX's maths engine (Latin Modern Math, as
+        the PDF) at the box's own font size and colour, placed as TeX
+        places it — not a black picture stretched to the box."""
+        obj = self.obj
+        t = (obj.text or "").strip()
+        from . import chemistry
+        body = chemistry.unwrap_ce(t)
+        display = t.startswith("\\[")
+        if body is not None:
+            latex = _ce_sans(chemistry.ce_to_mathtext(body))
+        else:
+            latex = _math_only(t)
+            if latex is None:
+                return False
+            body = chemistry.unwrap_ce(latex)
+            if body is not None:
+                latex = _ce_sans(chemistry.ce_to_mathtext(body))
+        try:
+            from . import mathbox, mathlayout
+            px = obj.font_pt * self._font_scale
+            img = mathlayout.render_image(
+                mathbox.parse_latex(latex), px, display, dpr=2.0, pad=0.0,
+                ink=QColor(text_color(obj.color)), sans=True)
+        except Exception:
+            return False
+        if img.isNull():
+            return False
+        w = img.width() / img.devicePixelRatio()
+        h = img.height() / img.devicePixelRatio()
+        r = self._text_rect()
+        if display or getattr(obj, "align", "left") == "center":
+            x = r.x() + (r.width() - w) / 2
+        elif getattr(obj, "align", "left") == "right":
+            x = r.right() - w
+        else:
+            x = r.x()
+        y = r.y()
+        painter.drawImage(QRectF(x, y, w, h), img)
+        return True
 
     def _pdf_baseline_fix(self, doc, inner, shift, font_px) -> float:
         """How far to move the text so its first baseline sits exactly
@@ -1652,18 +1689,60 @@ class TableBoxItem(BoxItem):
         ncols = max((len(r) for r in rows), default=1)
         return rows, nrows, ncols
 
+    def _cell_width(self, text: str, font: QFont) -> float:
+        if "$" in text or "\\" in text:
+            doc = QTextDocument()
+            doc.setDocumentMargin(0)
+            doc.setDefaultFont(font)
+            doc.setHtml(_pretty_inline_html(text))
+            return doc.idealWidth()
+        return QFontMetricsF(font).horizontalAdvance(text)
+
+    def _edges(self):
+        """Column x edges and row y edges (item coordinates) as TeX's
+        tabular lays the table out: each column as wide as its widest cell
+        plus \\tabcolsep (6 pt) on both sides, each row one baselineskip
+        (1.2 x the font size) high — not stretched to fill the box, so the
+        canvas table is the PDF's."""
+        obj = self.obj
+        rows, nrows, ncols = self._dims()
+        key = (repr(rows), obj.font_pt, self._font_scale, getattr(obj, "grid", ""),
+               getattr(obj, "font_family", ""), obj.header)
+        if getattr(self, "_edges_key", None) == key:
+            return self._edges_val
+        base = canvas_font(max(6.0, obj.font_pt * self._font_scale))
+        _apply_font_family(base, getattr(obj, "font_family", ""))
+        bold = QFont(base)
+        bold.setBold(True)
+        pad = 6.0 * self._font_scale
+        widths = [0.0] * ncols
+        for r in range(nrows):
+            f = bold if (obj.header and r == 0) else base
+            for c in range(ncols):
+                t = rows[r][c] if c < len(rows[r]) else ""
+                widths[c] = max(widths[c], self._cell_width(t, f))
+        xs = [self._rect.x()]
+        for w in widths:
+            xs.append(xs[-1] + w + 2 * pad)
+        row_h = round(obj.font_pt * 1.2) * self._font_scale
+        grid = getattr(obj, "grid", "all")
+        if grid in ("all", "horizontal") and getattr(obj, "border", True):
+            row_h += getattr(obj, "rule_width", 0.8) * self._font_scale
+        ys = [self._rect.y() + i * row_h for i in range(nrows + 1)]
+        self._edges_key, self._edges_val = key, (xs, ys)
+        return xs, ys
+
     def cell_scene_rect(self, r: int, c: int) -> QRectF:
-        _, nrows, ncols = self._dims()
-        cw = self._rect.width() / ncols
-        ch = self._rect.height() / nrows
-        return QRectF(self.pos().x() + c * cw, self.pos().y() + r * ch, cw, ch)
+        xs, ys = self._edges()
+        return QRectF(self.pos().x() + xs[c], self.pos().y() + ys[r],
+                      xs[c + 1] - xs[c], ys[r + 1] - ys[r])
 
     def _cell_at(self, pos: QPointF):
-        _, nrows, ncols = self._dims()
-        cw = self._rect.width() / ncols
-        ch = self._rect.height() / nrows
-        c = min(ncols - 1, max(0, int(pos.x() // cw)))
-        r = min(nrows - 1, max(0, int(pos.y() // ch)))
+        xs, ys = self._edges()
+        c = max(0, min(len(xs) - 2,
+                       sum(1 for x in xs[1:-1] if pos.x() >= x)))
+        r = max(0, min(len(ys) - 2,
+                       sum(1 for y in ys[1:-1] if pos.y() >= y)))
         return r, c
 
     def mouseDoubleClickEvent(self, event):
@@ -1674,8 +1753,8 @@ class TableBoxItem(BoxItem):
     def paint(self, painter, option, widget=None):
         obj: SlideTable = self.obj
         rows, nrows, ncols = self._dims()
-        cw = self._rect.width() / ncols
-        ch = self._rect.height() / nrows
+        xs, ys = self._edges()
+        table = QRectF(xs[0], ys[0], xs[-1] - xs[0], ys[-1] - ys[0])
         grid = getattr(obj, "grid", "all")
         if not getattr(obj, "border", True) and grid == "all":
             grid = "none"
@@ -1687,11 +1766,12 @@ class TableBoxItem(BoxItem):
         align = {"left": Qt.AlignLeft, "center": Qt.AlignHCenter,
                  "right": Qt.AlignRight}.get(getattr(obj, "align", "left"),
                                              Qt.AlignLeft)
-        painter.fillRect(self._rect, QColor(getattr(obj, "fill", "") or "#FFFFFF"))
+        if getattr(obj, "fill", ""):
+            painter.fillRect(table, QColor(obj.fill))
         # Row backgrounds: coloured header, optional zebra striping.
         for r in range(nrows):
-            row_rect = QRectF(self._rect.x(), self._rect.y() + r * ch,
-                              self._rect.width(), ch)
+            row_rect = QRectF(table.x(), ys[r], table.width(),
+                              ys[r + 1] - ys[r])
             if obj.header and r == 0:
                 painter.fillRect(row_rect, header_bg)
             elif striped and (r - (1 if obj.header else 0)) % 2 == 1:
@@ -1702,19 +1782,16 @@ class TableBoxItem(BoxItem):
                                 max(0.6, getattr(obj, "rule_width", 0.8)
                                     * self._font_scale * 0.6)))
             if grid == "all":
-                for i in range(ncols + 1):
-                    x = self._rect.x() + i * cw
-                    painter.drawLine(QPointF(x, self._rect.y()),
-                                     QPointF(x, self._rect.bottom()))
+                for x in xs:
+                    painter.drawLine(QPointF(x, table.top()),
+                                     QPointF(x, table.bottom()))
             if grid in ("all", "horizontal"):
-                for j in range(nrows + 1):
-                    y = self._rect.y() + j * ch
-                    painter.drawLine(QPointF(self._rect.x(), y),
-                                     QPointF(self._rect.right(), y))
+                for y in ys:
+                    painter.drawLine(QPointF(table.left(), y),
+                                     QPointF(table.right(), y))
             elif grid == "outer":
-                painter.drawLine(self._rect.topLeft(), self._rect.topRight())
-                painter.drawLine(self._rect.bottomLeft(),
-                                 self._rect.bottomRight())
+                painter.drawLine(table.topLeft(), table.topRight())
+                painter.drawLine(table.bottomLeft(), table.bottomRight())
         base_font = canvas_font(max(6.0, obj.font_pt * self._font_scale))
         _apply_font_family(base_font, getattr(obj, "font_family", ""))
         for r in range(nrows):
@@ -1726,14 +1803,14 @@ class TableBoxItem(BoxItem):
                                 else QColor(text_color(obj.color))))
             for c in range(ncols):
                 text = rows[r][c] if c < len(rows[r]) else ""
-                cell = QRectF(self._rect.x() + c * cw, self._rect.y() + r * ch,
-                              cw, ch)
+                cell = QRectF(xs[c], ys[r], xs[c + 1] - xs[c],
+                              ys[r + 1] - ys[r])
                 if "$" in text or "\\" in text:
-                    _draw_rich_cell(painter, cell.adjusted(5, 1, -5, -1),
+                    _draw_rich_cell(painter, cell.adjusted(6 * self._font_scale, 0, -6 * self._font_scale, 0),
                                     text, font, painter.pen().color(), align)
                 else:
                     painter.drawText(
-                        cell.adjusted(5, 1, -5, -1),
+                        cell.adjusted(6 * self._font_scale, 0, -6 * self._font_scale, 0),
                         int(Qt.AlignVCenter | align | Qt.TextWordWrap), text)
         self._paint_decoration(painter, border_only=True)
         self._paint_selection(painter)
@@ -1754,7 +1831,7 @@ def _draw_rich_cell(painter, rect: QRectF, text: str, font: QFont,
     dy = max(0.0, (rect.height() - doc.size().height()) / 2)
     painter.save()
     painter.translate(rect.x(), rect.y() + dy)
-    doc.drawContents(painter, QRectF(0, 0, rect.width(), rect.height()))
+    doc.drawContents(painter)      # no clip: descenders may dip below
     painter.restore()
 
 

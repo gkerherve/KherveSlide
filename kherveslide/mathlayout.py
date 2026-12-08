@@ -171,10 +171,22 @@ _GREEK_IT = {"ϵ": 0x1D716, "ϑ": 0x1D717, "ϰ": 0x1D718, "ϕ": 0x1D719,
              "ϱ": 0x1D71A, "ϖ": 0x1D71B, "∂": 0x1D715}
 
 
+# beamer typesets maths with sans letters and digits (its "sansmath"
+# default); kSlide's canvas sets this while drawing a slide's maths so it
+# looks as the PDF. \\mathrm stays roman, as in beamer.
+SANS = False
+_SANS_IT = (0x1D608, 0x1D622, None, None)
+
+
 def styled_char(ch: str, variant: str | None, italic_default: bool):
     """(text, font kind) for one character under a style variant."""
     uni = font_info()["unicode_math"]
     v = variant
+    if SANS and uni and v in (None, "it") and ch.isascii() and ch.isalnum():
+        if ch.isdigit():
+            return _alpha(ch, *_VARIANTS["sf"]), "rm"
+        want_it = italic_default if v is None else True
+        return _alpha(ch, *(_SANS_IT if want_it else _VARIANTS["sf"])), "rm"
     if v in (None, "it"):
         want_it = italic_default if v is None else ch.isalpha()
         if not want_it:
@@ -1076,9 +1088,15 @@ def _paint(p: QPainter, box: Box, x: float, y: float, ctx: PaintCtx):
 
 def render_image(row: mb.Row, px: float = 20.0, display: bool = False,
                  dpr: float = 2.0, pad: float = 4.0,
-                 ink: QColor = INK) -> QImage:
-    """Rasterise *row* tightly (transparent background)."""
-    box = Layout(px, display).layout(row)
+                 ink: QColor = INK, sans: bool = False) -> QImage:
+    """Rasterise *row* tightly (transparent background). *sans*: beamer's
+    sans letters and digits."""
+    global SANS
+    old, SANS = SANS, sans
+    try:
+        box = Layout(px, display).layout(row)
+    finally:
+        SANS = old
     w = int(math.ceil((box.w + 2 * pad) * dpr))
     h = int(math.ceil((box.asc + box.desc + 2 * pad) * dpr))
     img = QImage(max(w, 1), max(h, 1), QImage.Format_ARGB32_Premultiplied)
