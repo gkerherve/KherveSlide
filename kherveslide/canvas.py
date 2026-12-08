@@ -1863,7 +1863,8 @@ class TableBoxItem(BoxItem):
                 else:
                     painter.drawText(
                         cell.adjusted(6 * self._font_scale, 0, -6 * self._font_scale, 0),
-                        int(Qt.AlignVCenter | align | Qt.TextWordWrap), text)
+                        int(Qt.AlignVCenter | align | Qt.TextDontClip),
+                        text)
         self._paint_decoration(painter, border_only=True)
         self._paint_selection(painter)
 
@@ -1879,7 +1880,10 @@ def _draw_rich_cell(painter, rect: QRectF, text: str, font: QFont,
         align, "left")
     doc.setHtml(f'<div align="{h_align}" style="color:{colour.name()}">'
                 f'{_pretty_inline_html(text)}</div>')
-    doc.setTextWidth(rect.width())
+    # A tabular l/c/r column never wraps: never narrower than the text
+    # (a rounding hair must not push a word onto the next row).
+    doc.setTextWidth(-1)
+    doc.setTextWidth(max(rect.width(), doc.idealWidth() + 1))
     dy = max(0.0, (rect.height() - doc.size().height()) / 2)
     painter.save()
     painter.translate(rect.x(), rect.y() + dy)

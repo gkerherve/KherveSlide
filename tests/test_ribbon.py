@@ -285,7 +285,7 @@ def test_home_tab_has_powerpoints_buttons(monkeypatch):
                  .replace("\n", " ").replace("&&", "&").replace("▾", "")
                  .strip())
     for name in ("Paste", "Cut", "Copy", "Format Painter", "New Slide",
-                 "Layout", "Reset", "Section", "Increase Font Size",
+                 "Layout", "Reset", "Increase Font Size",
                  "Decrease Font Size", "Clear All Formatting", "Bold",
                  "Italic", "Underline", "Strikethrough", "Character Spacing",
                  "Change Case", "Text Highlight Color", "Font Color",
@@ -542,3 +542,12 @@ def test_export_as_zip_packs_the_presentation(monkeypatch, tmp_path):
     names = zipfile.ZipFile(out).namelist()
     assert any(n.endswith(".kslide") for n in names)
     assert any(n.endswith(".tex") for n in names)
+
+
+def test_no_section_button(monkeypatch):
+    # The user asked to remove Section (it only made PDF bookmarks).
+    from PySide6.QtWidgets import QToolButton
+    w = _window(monkeypatch)
+    names = {(b.defaultAction().text() if b.defaultAction() else b.text())
+             for b in w._ribbon.tab("Home").findChildren(QToolButton)}
+    assert not any("Section" in n for n in names)

@@ -1733,8 +1733,6 @@ class SlideWindow(QMainWindow):
         smart = menu_action(icons.smartart(), "Convert to SmartArt",
                             self._smartart_menu(), self)
         reset = A(icons.slide_reset, "Reset", self._reset_slide)
-        section = menu_action(icons.section_icon(), "Section",
-                              self._section_menu(), self)
         quick = menu_action(icons.quick_styles(), "Quick Styles",
                             self._quick_styles_menu(), self)
         shapes_btn = menu_action(icons.shapes_icon(), "Shapes",
@@ -1751,7 +1749,7 @@ class SlideWindow(QMainWindow):
             [A(icons.copy, "Copy", self._copy_selected)],
             [self.act_painter]], text=True)
         home.add_group("Slides", large=[new_slide], rows=[
-            [layout_btn], [reset], [section]], text=True)
+            [layout_btn], [reset]], text=True)
         home.add_group("Font", rows=[
             [box(self.fmt_family), box(self.fmt_font), grow, shrink,
              clear_fmt],
