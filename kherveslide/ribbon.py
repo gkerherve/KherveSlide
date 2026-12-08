@@ -347,9 +347,10 @@ class Ribbon(QTabWidget):
 
 def menu_action(icon, text: str, menu, parent) -> QAction:
     """A ribbon button that only opens `menu` (PowerPoint's Shapes ▾,
-    Themes ▾); in a menu bar it is a plain submenu entry."""
+    Themes ▾): one click shows the menu's own items."""
     a = QAction(icon, text, parent)
-    a.setMenu(menu)
+    # Not a.setMenu(menu): the button then showed a menu holding the action
+    # again, its real items one level further in ("Slide Size ▸ …").
     a.setProperty("ribbon_menu", menu)
     a.setProperty("ribbon_instant", True)
     return a

@@ -6691,7 +6691,10 @@ class SlideWindow(QMainWindow):
         from .ribbon import menu_action
         m = QMenu(self)
         m.setStyleSheet("QMenu { icon-size: 36px; }"
-                        " QMenu::item { padding: 6px 18px 6px 6px; }")
+                        " QMenu::item { padding: 6px 18px 6px 6px; }"
+                        " QMenu::item:checked { background: #FBE3DA;"
+                        " color: #8A2A12; }"
+                        " QMenu::item:selected { background: #F4C7B6; }")
         m.setToolTipsVisible(True)
         self._size_actions = {}
         for code in ("169", "43", "1610", "32", "54", "141"):
@@ -6713,7 +6716,11 @@ class SlideWindow(QMainWindow):
     def _sync_size_menu(self):
         custom = self.deck.page_w_cm > 0 and self.deck.page_h_cm > 0
         for code, a in self._size_actions.items():
-            a.setChecked(not custom and self.deck.aspect == code)
+            on = not custom and self.deck.aspect == code
+            a.setChecked(on)
+            f = a.font()
+            f.setBold(on)        # the size in use stands out
+            a.setFont(f)
 
     def set_slide_size(self, code: str):
         """Slide Size ▸ one of the usual shapes (clears a custom size)."""
