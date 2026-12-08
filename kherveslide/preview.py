@@ -32,6 +32,8 @@ class PdfPreview(QWidget):
 
     # A click (not a drag) on a page: its 0-based index.
     pageClicked = Signal(int)
+    # Pages dragged to a new place: (pages, the index they go before).
+    pagesMoved = Signal(list, int)
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -45,6 +47,13 @@ class PdfPreview(QWidget):
         self._numbers = False      # slide numbers in a left margin
         self._radius = 0.0         # rounded page corners (px)
         self.page_label = None     # page -> its number's text (hidden slides)
+        # PowerPoint's thumbnails: several pages selected (Ctrl/Cmd-click,
+        # Shift-click) and dragged to reorder — only when the host allows.
+        self.multi_select = False
+        self.selected: set[int] = set()
+        self._anchor = -1
+        self._drag_pages: list[int] | None = None
+        self._drop_at = -1
 
         self._status = QLabel(self)
         self._status.hide()
@@ -257,6 +266,21 @@ class PdfPreview(QWidget):
                 return i
         return 0
 
+    def drop_index(self, y: float) -> int:
+        """Where dropped pages would go: before the page under *y*, or
+        after it when *y* is in its lower half."""
+        page = self.page_at(y)
+        if page < 0:
+            return -1
+        r = self.page_rect(page)
+        if r is not None and y > r.center().y():
+            return page + 1
+        return page
+
+    def select_pages(self, pages) -> None:
+        self.selected = set(pages)
+        self._ring.update()
+
     def set_highlight(self, page: int) -> None:
         """Outline *page* (the slide being edited); -1 for none."""
         if _QTPDF_AVAILABLE and self._view is not None:
@@ -341,12 +365,51 @@ class PdfPreview(QWidget):
             if t == QEvent.MouseButtonPress and \
                     ev.button() == Qt.LeftButton:
                 self._press = ev.position()
+                self._press_mods = ev.modifiers()
+                self._drag_pages = None
+            elif t == QEvent.MouseMove and self._press is not None \
+                    and self.multi_select and ev.buttons() & Qt.LeftButton:
+                if self._drag_pages is None and (
+                        ev.position() - self._press).manhattanLength() > 10:
+                    page = self.page_at(self._press.y())
+                    if page >= 0:
+                        self._drag_pages = (sorted(self.selected)
+                                            if page in self.selected
+                                            else [page])
+                if self._drag_pages is not None:
+                    self._drop_at = self.drop_index(ev.position().y())
+                    self._ring.update()
+                    return True
             elif t == QEvent.MouseButtonRelease and self._press is not None:
                 moved = (ev.position() - self._press).manhattanLength()
                 self._press = None
+                if self._drag_pages is not None:
+                    pages, at = self._drag_pages, self._drop_at
+                    self._drag_pages, self._drop_at = None, -1
+                    self._ring.update()
+                    if at >= 0 and not (pages[0] <= at <= pages[-1] + 1
+                                        and pages == list(range(
+                                            pages[0], pages[-1] + 1))):
+                        self.pagesMoved.emit(pages, at)
+                    return True
                 if moved < 6:
                     page = self.page_at(ev.position().y())
+                    self.click_pos = ev.position()
+                    mods = getattr(self, "_press_mods", Qt.NoModifier)
+                    if page >= 0 and self.multi_select and mods & (
+                            Qt.ControlModifier | Qt.MetaModifier
+                            | Qt.ShiftModifier):
+                        if mods & Qt.ShiftModifier and self._anchor >= 0:
+                            a, b = sorted((self._anchor, page))
+                            self.selected = set(range(a, b + 1))
+                        else:
+                            self.selected ^= {page}
+                            self._anchor = page
+                        self._ring.update()
+                        return True
                     if page >= 0:
+                        self.selected = {page}
+                        self._anchor = page
                         # The word under the click, for the host to
                         # open that place (Code shows it in the source).
                         try:
@@ -583,6 +646,24 @@ class _Ring(QWidget):
                        if self._preview.page_label else str(i + 1))
                 p.drawText(QRectF(pr.left() - 24, pr.top() + 2, 19, 18),
                            int(Qt.AlignRight | Qt.AlignTop), lab)
+        pv = self._preview
+        p.setRenderHint(QPainter.Antialiasing)
+        if len(pv.selected) > 1:           # the other selected pages
+            p.setPen(QPen(QColor("#E8A08C"), 3))
+            p.setBrush(Qt.NoBrush)
+            for i, pr in pages:
+                if i in pv.selected and i != pv._highlight:
+                    p.drawRoundedRect(pr.adjusted(-2.5, -2.5, 2.5, 2.5),
+                                      pv._radius + 2.5, pv._radius + 2.5)
+        if pv._drag_pages is not None and pv._drop_at >= 0:
+            n = pv.page_count()
+            ref = pv.page_rect(min(pv._drop_at, n - 1))
+            if ref is not None:
+                gap = pv._view.pageSpacing() / 2
+                y = ref.top() - gap if pv._drop_at < n else \
+                    ref.bottom() + gap
+                p.setPen(QPen(QColor("#C43E1C"), 3))
+                p.drawLine(QPointF(ref.left(), y), QPointF(ref.right(), y))
         page = self._preview._highlight
         r = self._preview.page_rect(page) if page >= 0 else None
         if r is None:

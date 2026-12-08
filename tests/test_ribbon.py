@@ -613,3 +613,20 @@ def test_pdf_frame_right_click_opens_the_page_menu(tmp_path, monkeypatch):
     r = p.page_rect(0)
     p._show_context_menu(QPoint(int(r.center().x()), int(r.center().y())))
     assert seen == [0] and shown == [["Delete Slide"]]
+
+
+def test_pdf_frame_moves_and_deletes_several_slides(monkeypatch):
+    # The user: select several PDF pages, drag them, delete them — the
+    # presentation (and so its LaTeX) changes; the next compile follows.
+    from kherveslide.model import Slide
+    w = _window(monkeypatch)
+    w.deck.slides[:] = [Slide(title=t) for t in "abcde"]
+    w.current = 3
+    w._reload_all()
+    w._move_slides([3, 4], 1)                 # d, e dragged before b
+    assert [s.title for s in w.deck.slides] == list("adebc")
+    assert w.pdf_nav.selected == {1, 2} and w.current == 1
+    w._delete_current_slide_from_pdf()        # both selected go
+    assert [s.title for s in w.deck.slides] == list("abc")
+    w._set_hidden([1], True)
+    assert w.deck.slides[1].hidden

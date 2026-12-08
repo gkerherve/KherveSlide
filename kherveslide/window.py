@@ -14,6 +14,7 @@ import json
 import shutil
 import subprocess
 import sys
+import os
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -2493,8 +2494,11 @@ class SlideWindow(QMainWindow):
         # in front (Visual or Code): no Show in Visual / Code items there.
         self.pdf_nav.page_menu_hook = self._pdf_page_menu
         self.pdf_nav.set_slide_frame_style(numbers=True, radius=5.0)
-        self.pdf_nav.page_label = (
-            lambda page: str(self._slide_of_pdf_page(page) + 1))
+        # The frame shows its own PDF, one page per slide (pdf_frame.py):
+        # page i is slide i, hidden ones greyed.
+        self.pdf_nav.page_label = lambda page: str(page + 1)
+        self.pdf_nav.multi_select = True
+        self.pdf_nav.pagesMoved.connect(self._move_slides)
         # Delete / Backspace on the PDF frame deletes the slide being edited
         # (undoable with Ctrl+Z, so no "Are you sure?").
         for key in (Qt.Key_Delete, Qt.Key_Backspace):
@@ -2889,6 +2893,7 @@ class SlideWindow(QMainWindow):
         self.nav.refresh(self.deck, self.current)
         self._refresh_overviews()
         self._reload_scene()
+        self._refresh_pdf_frame()
 
     def _reload_scene(self):
         self._cancel_edit()
@@ -3385,6 +3390,8 @@ class SlideWindow(QMainWindow):
         worker = _CompileWorker(tex, workdir, src_dir, self._skip_images)
         # What this PDF was made from, so a slideshow can reuse it.
         self._compiling = (tex, self._skip_images)
+        from .pdf_frame import PageSource
+        self._compiling_source = PageSource(None, list(self.deck.slides))
         self._compile_gen = getattr(self, "_pdf_gen", 0)
         worker.done.connect(self._on_compiled)
         worker.line.connect(self._on_compile_line)
@@ -3421,6 +3428,7 @@ class SlideWindow(QMainWindow):
         still running for the previous one is ignored when it ends."""
         self._pdf_gen = getattr(self, "_pdf_gen", 0) + 1
         self._last_pdf = None
+        self._frame_source = None
         for v in (getattr(self, "pdf_view", None),
                   getattr(self, "pdf_nav", None)):
             if v is not None and hasattr(v, "clear"):
@@ -3431,6 +3439,52 @@ class SlideWindow(QMainWindow):
             old[0].close()
             old[0].deleteLater()
             old[1].deleteLater()
+
+    def _keep_frame_source(self, pdf: Path) -> None:
+        """Keep this compile's pages for the PDF frame (a copy: the next
+        compile overwrites the file), the previous ones behind them for
+        slides it left out (hidden)."""
+        import shutil
+        src = getattr(self, "_compiling_source", None)
+        if src is None:
+            return
+        self._frame_n = getattr(self, "_frame_n", 0) + 1
+        keep = Path(tempfile.gettempdir()) / "kherveslide_frame" / \
+            f"src_{os.getpid()}_{self._frame_n % 3}.pdf"
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copyfile(pdf, keep)
+        except OSError:
+            return
+        src.pdf = keep
+        old = getattr(self, "_frame_source", None)
+        if old is not None:
+            old.older = None              # two compiles deep is enough
+        src.older = old
+        self._frame_source = src
+
+    def _refresh_pdf_frame(self) -> None:
+        """Show the presentation as it is now in the PDF frame, from the
+        pages already compiled (pdf_frame.py) — at once, before the next
+        compile makes the real pages."""
+        src = getattr(self, "_frame_source", None)
+        if src is None or self._master_mode or not hasattr(self, "pdf_nav"):
+            return
+        from . import pdf_frame
+        self._frame_out = getattr(self, "_frame_out", 0) + 1
+        out = Path(tempfile.gettempdir()) / "kherveslide_frame" / \
+            f"frame_{os.getpid()}_{self._frame_out % 2}.pdf"
+        try:
+            made = pdf_frame.build(self.deck.slides, src, out)
+        except Exception:
+            made = None
+        if made is None:
+            return
+        self.pdf_nav.show_pdf(made)
+        keep = {r for r in self.pdf_nav.selected
+                if 0 <= r < len(self.deck.slides)}
+        self.pdf_nav.select_pages(keep or {self.current})
+        self.pdf_nav.set_highlight(self.current)
 
     def _on_compiled(self, result):
         if getattr(self, "_compile_gen", 0) != getattr(self, "_pdf_gen", 0):
@@ -3443,8 +3497,8 @@ class SlideWindow(QMainWindow):
             self.scene.update()
         if result.ok and result.pdf_path:
             self.pdf_view.show_pdf(Path(result.pdf_path))
-            self.pdf_nav.show_pdf(Path(result.pdf_path))
-            self.pdf_nav.set_highlight(self._pdf_page_of(self.current))
+            self._keep_frame_source(Path(result.pdf_path))
+            self._refresh_pdf_frame()
             self._load_thumb_pdf(Path(result.pdf_path))
             self._check_text_against_pdf()
             if self._downloaded_this_run:
@@ -4683,11 +4737,11 @@ class SlideWindow(QMainWindow):
         self._reload_scene()
         # Jump the PDF previews to the matching page (each slide is one
         # page), unless the click came from that page.
-        page = self._pdf_page_of(row)
-        self.pdf_view.go_to_page(page)
+        self.pdf_view.go_to_page(self._pdf_page_of(row))
         if not getattr(self, "_from_pdf_click", False):
-            self.pdf_nav.go_to_page(page)
-        self.pdf_nav.set_highlight(page)
+            self.pdf_nav.go_to_page(row)
+            self.pdf_nav.select_pages({row})
+        self.pdf_nav.set_highlight(row)
 
     def _on_reorder(self, order):
         if self._master_mode:
@@ -4773,12 +4827,40 @@ class SlideWindow(QMainWindow):
     def _pdf_page_menu(self, menu, page: int) -> None:
         """Right-click a page of the PDF frame: that slide's own menu, as
         a thumbnail's (Delete slide included — undoable, so no question)."""
-        row = self._slide_of_pdf_page(page)
+        row = self._frame_row(page)
         if row < 0 or self._master_mode:
             return
+        if row not in self.pdf_nav.selected:
+            self.pdf_nav.select_pages({row})
         if row != self.current:
             self.nav.setCurrentRow(row)
         self._fill_pdf_slide_menu(menu, row)
+
+    def _on_hidden_badge(self, page: int) -> bool:
+        from .pdf_frame import BADGE
+        pos = getattr(self.pdf_nav, "click_pos", None)
+        r = self.pdf_nav.page_rect(page)
+        if pos is None or r is None or r.width() <= 0:
+            return False
+        fx = (pos.x() - r.left()) / r.width()
+        fy = (pos.y() - r.top()) / r.height()
+        return BADGE[0] <= fx <= BADGE[2] and BADGE[1] <= fy <= BADGE[3]
+
+    def _move_slides(self, rows, at) -> None:
+        """Pages dragged in the PDF frame: move those slides before *at*
+        (the LaTeX follows; the next compile makes the real pages)."""
+        if self._master_mode:
+            return
+        rows = sorted(r for r in rows if 0 <= r < len(self.deck.slides))
+        if not rows:
+            return
+        moving = [self.deck.slides[r] for r in rows]
+        rest = [s for i, s in enumerate(self.deck.slides) if i not in rows]
+        at -= sum(1 for r in rows if r < at)
+        self.deck.slides = rest[:at] + moving + rest[at:]
+        self.current = at
+        self.pdf_nav.selected = set(range(at, at + len(moving)))
+        self._reload_all()
 
     _SLIDES_MIME = "application/x-kslide-slides"
 
@@ -4805,10 +4887,13 @@ class SlideWindow(QMainWindow):
             "Ctrl+Shift+N")
         add("Duplicate Slide", lambda: self._duplicate_slide(row),
             "Ctrl+Shift+D")
-        add("Delete Slide", lambda: self._delete_slide_at(row),
-            enabled=len(self.deck.slides) > 1)
-        add("Show Slide" if self.deck.slides[row].hidden else "Hide Slide",
-            lambda: self._toggle_hidden(row))
+        many = len(self._clip_rows()) > 1
+        add("Delete Slides" if many else "Delete Slide",
+            self._delete_current_slide_from_pdf,
+            enabled=len(self.deck.slides) > len(self._clip_rows()))
+        hidden = self.deck.slides[row].hidden
+        add(("Show" if hidden else "Hide") + (" Slides" if many else " Slide"),
+            lambda: self._set_hidden(self._clip_rows(), not hidden))
         menu.addSeparator()
         self._fill_layout_menu(menu.addMenu("Layout"),
                                lambda n: self._apply_layout(row, n))
@@ -4825,6 +4910,10 @@ class SlideWindow(QMainWindow):
     def _clip_rows(self) -> list[int]:
         if getattr(self, "_all_slides_selected", False):
             return list(range(len(self.deck.slides)))
+        sel = sorted(r for r in self.pdf_nav.selected
+                     if 0 <= r < len(self.deck.slides))
+        if len(sel) > 1 and self.current in sel:
+            return sel
         return [self.current] if 0 <= self.current < len(self.deck.slides) \
             else []
 
@@ -4878,6 +4967,7 @@ class SlideWindow(QMainWindow):
 
     def _select_all_slides(self) -> None:
         self._all_slides_selected = True
+        self.pdf_nav.select_pages(range(len(self.deck.slides)))
         self.statusBar().showMessage(
             f"All {len(self.deck.slides)} slides selected — Cut / Copy "
             "act on all of them", 4000)
@@ -4888,8 +4978,18 @@ class SlideWindow(QMainWindow):
             self.statusBar().showMessage(
                 "A presentation keeps at least one slide.", 4000)
             return
-        if not self._master_mode and 0 <= self.current < len(self.deck.slides):
-            self._delete_slide_at(self.current)
+        rows = self._clip_rows()
+        if self._master_mode or not rows:
+            return
+        if len(rows) >= len(self.deck.slides):
+            self.statusBar().showMessage(
+                "A presentation keeps at least one slide.", 4000)
+            return
+        for r in sorted(rows, reverse=True):
+            del self.deck.slides[r]
+        self.current = min(rows[0], len(self.deck.slides) - 1)
+        self.pdf_nav.selected = {self.current}
+        self._reload_all()
 
     def _fill_slide_menu(self, menu, row) -> None:
         self._fill_layout_menu(menu.addMenu("Apply layout to this slide"),
@@ -4911,6 +5011,20 @@ class SlideWindow(QMainWindow):
                         "PDF and the slideshow")
         menu.addAction("Delete slide", lambda: self._delete_slide_at(row))
 
+    def _set_hidden(self, rows, on: bool) -> None:
+        if self._master_mode:
+            return
+        for r in rows:
+            if 0 <= r < len(self.deck.slides):
+                self.deck.slides[r].hidden = on
+        self._reload_all()
+        n = len(rows)
+        self.statusBar().showMessage(
+            (f"{n} slides" if n > 1 else "Slide")
+            + (" hidden — greyed in the PDF frame, left out of the PDF and "
+               "the slideshow; click its Hidden badge to show it"
+               if on else " shown again"), 5000)
+
     def _toggle_hidden(self, row):
         """PowerPoint's Hide slide: kept in the presentation, left out of
         the PDF and the slideshow."""
@@ -4931,10 +5045,20 @@ class SlideWindow(QMainWindow):
             return -1
         return shown[min(max(page, 0), len(shown) - 1)]
 
+    def _frame_row(self, page: int) -> int:
+        """The slide of the PDF frame's page *page* (one page a slide)."""
+        if getattr(self, "_frame_source", None) is None:
+            return self._slide_of_pdf_page(page)   # the plain compiled PDF
+        return page if 0 <= page < len(self.deck.slides) else -1
+
     def _on_pdf_page_clicked(self, page: int) -> None:
-        """Click a page of the PDF in the left frame: edit that slide."""
-        row = self._slide_of_pdf_page(page)
+        """Click a page of the PDF in the left frame: edit that slide —
+        or, on a hidden slide's Hidden badge, show it again."""
+        row = self._frame_row(page)
         if row < 0 or self._master_mode:
+            return
+        if self.deck.slides[row].hidden and self._on_hidden_badge(page):
+            self._toggle_hidden(row)
             return
         if self.start_page_shown():
             self.hide_start_page()
@@ -4943,6 +5067,8 @@ class SlideWindow(QMainWindow):
             # staying beside it (no "Show in Code" needed).
             from .show_in import place_of_word
             pg, word = getattr(self.pdf_nav, "click_place", (page, ""))
+            if self.deck.slides[row].hidden:
+                word = ""          # not in the source: just the slide
             if row != self.current:
                 self.nav.setCurrentRow(row)
             self._show_place_in_code(place_of_word(
@@ -4978,7 +5104,7 @@ class SlideWindow(QMainWindow):
         self._nav_head.setVisible(not pdf)
         if pdf:
             QTimer.singleShot(0, lambda: self.pdf_nav.go_to_page(
-                self._pdf_page_of(self.current)))
+                self.current))
 
     def _pdf_page_of(self, row: int) -> int:
         """The PDF page of slide *row*: hidden slides have none, so count
@@ -6009,6 +6135,9 @@ class SlideWindow(QMainWindow):
             self.statusBar().showMessage(
                 "Compile the PDF first (Ctrl+R).", 4000)
             return
+        if target is self.pdf_nav and \
+                getattr(self, "_frame_source", None) is not None:
+            page = place.slide           # the frame: one page a slide
         target.find_on_page(pdf_words(self.deck, place), page)
 
     def _box_style_dialog(self):
