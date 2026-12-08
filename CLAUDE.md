@@ -249,7 +249,7 @@ A .kslide is a zip (`kslide_file.py`): `presentation.json` (the deck),
 `<name>.tex` (pointing at `media/`) and `media/` with every picture,
 video, poster and kTeX element (+ its .ktex.json). Opening extracts the
 media to the user's KherveSlide/open folder; old plain-JSON .kslide files
-still open. Save also writes the .tex beside it for Git history.
+still open. The .kslide is the only file Save writes (no .tex beside it).
 
 ## Fonts (Home > Font)
 

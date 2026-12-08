@@ -220,7 +220,7 @@ def test_autosave_writes_presentation_and_tex(monkeypatch, tmp_path):
     with zipfile.ZipFile(w.path) as zf:         # a .kslide is a zip
         assert "Autosaved" in zf.read("presentation.json").decode()
         assert "talk.tex" in zf.namelist()
-    assert list(tmp_path.glob("*.tex"))
+    assert not list(tmp_path.glob("*.tex"))     # one file: the .kslide
     w._autosave_on = False
     w.close()
 

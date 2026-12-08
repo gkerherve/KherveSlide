@@ -2255,10 +2255,7 @@ class SlideWindow(QMainWindow):
         if snapshot == getattr(self, "_saved_snapshot", None):
             return
         try:
-            tex = serialize_deck(self.deck)
             kslide_file.save(self.deck, self.path, serialize_deck)
-            (self.path.parent / f"{self._deck_stem(self.path)}.tex"
-             ).write_text(tex, encoding="utf-8")
         except OSError as e:
             self.statusBar().showMessage(f"AutoSave failed: {e}", 6000)
             return
@@ -8343,13 +8340,8 @@ class SlideWindow(QMainWindow):
         slow / dead remote can't freeze the window on every save."""
         snapshot = deck_to_json(self.deck)
         stem = self._deck_stem(path)
-        try:
-            tex = serialize_deck(self.deck)
-        except Exception:
-            tex = ""  # a .tex failure must never block saving the model
-        # The .kslide is one zip: presentation.json, the .tex and every
-        # picture it uses (kslide_file.py). The .tex beside it keeps the
-        # Git history readable.
+        # The .kslide is the one file: a zip of presentation.json, the .tex
+        # and every picture it uses (kslide_file.py).
         try:
             kslide_file.save(self.deck, path, serialize_deck,
                              getattr(self, "_save_src", None) or path.parent)
@@ -8357,12 +8349,6 @@ class SlideWindow(QMainWindow):
             QMessageBox.warning(self, "Save", f"Could not save:\n{e}")
             return
         self._saved_snapshot = snapshot
-        if tex:
-            try:
-                (path.parent / f"{stem}.tex").write_text(tex,
-                                                         encoding="utf-8")
-            except OSError:
-                pass
         self._add_recent(path)
 
         commit_msg = self._pending_commit_msg or (
