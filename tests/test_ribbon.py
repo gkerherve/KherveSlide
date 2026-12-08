@@ -630,3 +630,40 @@ def test_pdf_frame_moves_and_deletes_several_slides(monkeypatch):
     assert [s.title for s in w.deck.slides] == list("abc")
     w._set_hidden([1], True)
     assert w.deck.slides[1].hidden
+
+
+def test_dragged_pdf_pages_follow_the_mouse(tmp_path):
+    # PowerPoint: the dragged slides follow the mouse as a little stack.
+    import time
+    import pymupdf
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    from kherveslide.preview import PdfPreview
+    _app = QApplication.instance() or QApplication([])  # noqa: F841
+    doc = pymupdf.open()
+    for _ in range(4):
+        doc.new_page(width=400, height=225)
+    pdf = tmp_path / "p.pdf"
+    doc.save(str(pdf))
+    p = PdfPreview()
+    p.multi_select = True
+    p.resize(300, 900)
+    p.show()
+    p.show_pdf(pdf)
+    for _ in range(20):
+        QApplication.processEvents()
+        time.sleep(0.02)
+    moved = []
+    p.pagesMoved.connect(lambda pages, at: moved.append((pages, at)))
+    p.select_pages({1, 2})
+    vp = p._view.viewport()
+    r1, r3 = p.page_rect(1), p.page_rect(3)
+    start = QPoint(int(r1.center().x()), int(r1.center().y()))
+    end = QPoint(start.x(), int(r3.bottom() - 5))
+    QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, start)
+    for k in range(1, 6):
+        QTest.mouseMove(vp, start + (end - start) * k / 5)
+    assert len(p._ghost) == 2 and p._drag_pos is not None
+    QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, end)
+    assert moved == [([1, 2], 4)] and not p._ghost

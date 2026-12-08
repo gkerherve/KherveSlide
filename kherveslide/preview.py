@@ -54,6 +54,8 @@ class PdfPreview(QWidget):
         self._anchor = -1
         self._drag_pages: list[int] | None = None
         self._drop_at = -1
+        self._ghost: list = []          # the dragged pages' pictures
+        self._drag_pos = None
 
         self._status = QLabel(self)
         self._status.hide()
@@ -266,6 +268,31 @@ class PdfPreview(QWidget):
                 return i
         return 0
 
+    def _ghost_images(self, pages) -> list:
+        """Small pictures of the dragged pages (at most three, as
+        PowerPoint stacks them) to follow the mouse."""
+        from PySide6.QtCore import QSize
+        out = []
+        r = self.page_rect(pages[0]) if pages else None
+        w = max(60, int((r.width() if r is not None else 200) * 0.55))
+        for pg in pages[:3]:
+            pt = self._doc.pagePointSize(pg)
+            if pt.width() <= 0:
+                continue
+            out.append(self._doc.render(
+                pg, QSize(w, round(w * pt.height() / pt.width()))))
+        return out
+
+    def _autoscroll(self, y: float) -> None:
+        """Dragging near the top / bottom edge scrolls the pages."""
+        bar = self._view.verticalScrollBar()
+        h = self._view.viewport().height()
+        edge = 40
+        if y < edge:
+            bar.setValue(bar.value() - int((edge - y) / 2) - 2)
+        elif y > h - edge:
+            bar.setValue(bar.value() + int((y - h + edge) / 2) + 2)
+
     def drop_index(self, y: float) -> int:
         """Where dropped pages would go: before the page under *y*, or
         after it when *y* is in its lower half."""
@@ -376,7 +403,11 @@ class PdfPreview(QWidget):
                         self._drag_pages = (sorted(self.selected)
                                             if page in self.selected
                                             else [page])
+                    if self._drag_pages is not None:
+                        self._ghost = self._ghost_images(self._drag_pages)
                 if self._drag_pages is not None:
+                    self._drag_pos = ev.position()
+                    self._autoscroll(ev.position().y())
                     self._drop_at = self.drop_index(ev.position().y())
                     self._ring.update()
                     return True
@@ -386,6 +417,7 @@ class PdfPreview(QWidget):
                 if self._drag_pages is not None:
                     pages, at = self._drag_pages, self._drop_at
                     self._drag_pages, self._drop_at = None, -1
+                    self._ghost, self._drag_pos = [], None
                     self._ring.update()
                     if at >= 0 and not (pages[0] <= at <= pages[-1] + 1
                                         and pages == list(range(
@@ -617,6 +649,36 @@ class _Ring(QWidget):
         self.setGeometry(viewport.rect())
         self.show()
 
+    @staticmethod
+    def _paint_ghost(p, pv) -> None:
+        """The dragged pages under the mouse: a little stack, slightly
+        see-through, with their count, as PowerPoint shows them."""
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QColor, QPen
+        pos = pv._drag_pos
+        p.save()
+        p.setOpacity(0.85)
+        n = len(pv._ghost)
+        for k, img in reversed(list(enumerate(pv._ghost))):
+            off = 5 * k
+            r = QRectF(pos.x() + 10 + off, pos.y() + 8 + off,
+                       img.width(), img.height())
+            p.fillRect(r.translated(2, 3), QColor(0, 0, 0, 60))
+            p.drawImage(r, img)
+            p.setPen(QPen(QColor("#C43E1C"), 1.5))
+            p.drawRect(r)
+        p.setOpacity(1.0)
+        count = len(pv._drag_pages or [])
+        if count > 1:
+            c = QRectF(pos.x() + 2, pos.y(), 20, 20)
+            p.setBrush(QColor("#C43E1C"))
+            p.setPen(Qt.NoPen)
+            p.drawEllipse(c)
+            p.setPen(QColor("white"))
+            f = p.font(); f.setPixelSize(11); f.setBold(True); p.setFont(f)
+            p.drawText(c, int(Qt.AlignCenter), str(count))
+        p.restore()
+
     def paintEvent(self, _ev) -> None:
         from PySide6.QtGui import QColor, QPainter, QPen
         from . import desk
@@ -664,6 +726,8 @@ class _Ring(QWidget):
                     ref.bottom() + gap
                 p.setPen(QPen(QColor("#C43E1C"), 3))
                 p.drawLine(QPointF(ref.left(), y), QPointF(ref.right(), y))
+        if pv._ghost and pv._drag_pos is not None:
+            self._paint_ghost(p, pv)
         page = self._preview._highlight
         r = self._preview.page_rect(page) if page >= 0 else None
         if r is None:
