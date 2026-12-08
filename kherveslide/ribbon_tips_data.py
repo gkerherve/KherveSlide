@@ -3595,3 +3595,14 @@ for _where in ("Draw ▸ Arrange ▸ Align", "Shape Format ▸ Arrange ▸ Align
         TIPS[f"{_label}|{_where}"] = {
             "title": _label, "what": _what,
             "latex": "Only the boxes' textpos positions change."}
+
+for _where in ("Shape Format ▸ Size", "Picture Format ▸ Size"):
+    TIPS[f"Size & Position|{_where}"] = TIPS[f"Size & Position…|{_where}"] = {
+        "title": "Size & Position",
+        "what": "Type the selected object's exact width and height, its "
+                "distance from the slide's left and top edges (in cm) and "
+                "its angle. Height and Width beside it change the size "
+                "directly; a picture with its aspect ratio locked keeps "
+                "its proportions.",
+        "latex": "The textpos box's width and position, from the slide's "
+                 "real size (beamer's paper: 16 × 9 cm at 16:9)."}

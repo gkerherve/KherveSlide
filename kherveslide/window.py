@@ -1981,6 +1981,7 @@ class SlideWindow(QMainWindow):
                                 "ends of a line")
         line_btns[3].setToolTip("How big the arrowheads are")
         sf.add_group("Line", large=line_btns)
+        sf.add_group("Size", rows=self._size_rows("sf"), text=True)
         sf.add_group("Band", large=[band])
         align_btn = menu_action(icons.align_objects("left"), "Align",
                                 self._align_menu(), self)
@@ -4482,7 +4483,7 @@ class SlideWindow(QMainWindow):
             crop,
             M(icons.pic_size, "Size", size,
               "The picture's size on the slide, as a share of its width"),
-            edit])
+            edit], rows=self._size_rows("pf"), text=True)
 
     def _sel_picture(self):
         item = self._selected_item()
@@ -6063,6 +6064,133 @@ class SlideWindow(QMainWindow):
         if arrange.nudge(objs, dx * step, dy * step):
             self._arranged(objs)
 
+    # ── Size: Height / Width in cm, and Size & Position… (PowerPoint) ──
+    def _size_rows(self, tag: str) -> list:
+        """Height and Width boxes (cm) for a Size group, plus a button for
+        the exact place and angle."""
+        from PySide6.QtWidgets import QDoubleSpinBox, QLabel
+        boxes = getattr(self, "_size_boxes", [])
+        self._size_boxes = boxes
+        rows = []
+        for key, label in (("h", "Height"), ("w", "Width")):
+            sb = QDoubleSpinBox()
+            sb.setRange(0.05, 100.0)
+            sb.setDecimals(2)
+            sb.setSingleStep(0.1)
+            sb.setSuffix(" cm")
+            sb.setKeyboardTracking(False)
+            sb.setFixedWidth(92)
+            sb.setToolTip(f"The selected object's {label.lower()}, as "
+                          "PowerPoint's Size group")
+            sb.valueChanged.connect(lambda v, k=key: self._set_size_cm(k, v))
+            boxes.append((key, sb))
+            w = QWidget()
+            lay = QHBoxLayout(w)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lab = QLabel(label)
+            lab.setFixedWidth(44)
+            lay.addWidget(lab)
+            lay.addWidget(sb)
+            rows.append([w])
+        pos = QAction(icons.pic_size(), "Size && Position…", self)
+        pos.setToolTip("Type the exact size, place on the slide and angle")
+        pos.triggered.connect(self._size_position_dialog)
+        rows.append([pos])
+        return rows
+
+    def _sync_size_boxes(self) -> None:
+        from .canvas import content_cm
+        objs = self._sel_objs() if hasattr(self, "scene") else []
+        o = objs[0] if len(objs) == 1 else None
+        cw, ch = content_cm(self.deck)
+        for key, sb in getattr(self, "_size_boxes", []):
+            sb.blockSignals(True)
+            sb.setEnabled(o is not None)
+            if o is not None:
+                sb.setValue(abs(o.h) * ch if key == "h" else abs(o.w) * cw)
+            sb.blockSignals(False)
+
+    def _set_size_cm(self, key: str, cm: float) -> None:
+        """Set the selected object's height or width in cm (keeping its
+        proportions when it is a picture with its aspect locked)."""
+        from .canvas import content_cm
+        objs = self._sel_objs()
+        if len(objs) != 1:
+            return
+        o = objs[0]
+        cw, ch = content_cm(self.deck)
+        new = cm / (ch if key == "h" else cw)
+        old = abs(o.h if key == "h" else o.w)
+        if old <= 0 or abs(new - old) < 1e-5:
+            return
+        sign = -1 if (o.h if key == "h" else o.w) < 0 else 1
+        if key == "h":
+            o.h = round(sign * new, 4)
+        else:
+            o.w = round(sign * new, 4)
+        if getattr(o, "keep_aspect", False):
+            k = new / old
+            if key == "h":
+                o.w = round(o.w * k, 4)
+            else:
+                o.h = round(o.h * k, 4)
+        self._arranged([o])
+        self._sync_size_boxes()
+
+    def _size_position_dialog(self) -> None:
+        """PowerPoint's Size & Position: exact width, height, distance from
+        the slide's top-left corner (cm) and angle."""
+        from PySide6.QtWidgets import (QDialog, QDialogButtonBox,
+                                       QDoubleSpinBox, QFormLayout)
+        from .canvas import content_cm
+        objs = self._sel_objs()
+        if len(objs) != 1:
+            self.statusBar().showMessage("Select one object", 3000)
+            return
+        o = objs[0]
+        cw, ch = content_cm(self.deck)
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Size & Position")
+        form = QFormLayout(dlg)
+
+        def spin(v, lo, hi, suffix):
+            sb = QDoubleSpinBox()
+            sb.setRange(lo, hi)
+            sb.setDecimals(2)
+            sb.setSuffix(suffix)
+            sb.setValue(v)
+            return sb
+        x0, x1 = sorted((o.x, o.x + o.w))
+        y0, y1 = sorted((o.y, o.y + o.h))
+        sw = spin((x1 - x0) * cw, 0.0, 100, " cm")
+        sh = spin((y1 - y0) * ch, 0.0, 100, " cm")
+        sx = spin(x0 * cw, -100, 100, " cm")
+        sy = spin(y0 * ch, -100, 100, " cm")
+        form.addRow("Width", sw)
+        form.addRow("Height", sh)
+        form.addRow("From the left edge", sx)
+        form.addRow("From the top edge", sy)
+        rot = None
+        if hasattr(o, "rotation"):
+            rot = spin(o.rotation, -180, 180, "°")
+            form.addRow("Rotation", rot)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        form.addRow(bb)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        sx_, sy_ = (1 if o.w >= 0 else -1), (1 if o.h >= 0 else -1)
+        w, h = sw.value() / cw, sh.value() / ch
+        o.w, o.h = round(sx_ * w, 4), round(sy_ * h, 4)
+        left, top = sx.value() / cw, sy.value() / ch
+        o.x = round(left if sx_ > 0 else left + w, 4)
+        o.y = round(top if sy_ > 0 else top + h, 4)
+        if rot is not None:
+            o.rotation = rot.value()
+        self._arranged([o])
+        self._sync_size_boxes()
+
     def _duplicate_dragged(self, moved) -> None:
         """Ctrl / Cmd-drag (or Alt-drag): the dragged objects are copies,
         the originals stay where they were — as PowerPoint. The copies go
@@ -6642,6 +6770,7 @@ class SlideWindow(QMainWindow):
         item = selected[0] if selected else None
         if item is not None:
             self._apply_painter(item)
+        self._sync_size_boxes()
         # Lines and shapes have no editable "type"; everything else uses combo.
         no_type = item is not None and isinstance(item.obj,
                                                   (SlideLine, SlideShape))
@@ -6683,6 +6812,7 @@ class SlideWindow(QMainWindow):
         # An object was dragged or resized on the canvas — keep the
         # thumbnail and live LaTeX in step.
         self._touch_current()
+        self._sync_size_boxes()
 
     def _apply_text_format(self):
         # Font-size only; bold/italic go through _on_bold / _on_italic so

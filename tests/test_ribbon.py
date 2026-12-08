@@ -907,3 +907,30 @@ def test_shift_line_end_snaps_to_45_degrees():
     assert abs(p.y()) < 1e-6 and p.x() > 99
     p = snap_45(QPointF(0, 0), QPointF(50, 46))
     assert abs(p.x() - p.y()) < 1e-6
+
+
+def test_size_boxes_show_and_set_centimetres(monkeypatch):
+    from kherveslide.canvas import content_cm
+    from kherveslide.model import SlidePicture, SlideShape
+    w = _window(monkeypatch)
+    cw, ch = content_cm(w.deck)
+    assert (round(cw, 2), round(ch, 2)) == (16.0, 9.0)
+    s = SlideShape(x=0.1, y=0.1, w=0.25, h=0.5)
+    w.slide.objects.append(s)
+    w._reload_scene()
+    for it in w.scene.items():
+        if getattr(it, "obj", None) is s:
+            it.setSelected(True)
+    boxes = dict(w._size_boxes[:2])
+    assert boxes["w"].value() == 4.0 and boxes["h"].value() == 4.5
+    boxes["w"].setValue(8.0)
+    assert s.w == 0.5 and s.h == 0.5
+    # A picture with its aspect locked keeps its proportions.
+    p = SlidePicture(x=0.5, y=0.1, w=0.2, h=0.4, keep_aspect=True)
+    w.slide.objects.append(p)
+    w._reload_scene()
+    for it in w.scene.items():
+        it.setSelected(getattr(it, "obj", None) is p)
+    w._set_size_cm("w", 6.4)
+    assert (p.w, p.h) == (0.4, 0.8)
+    w.close()

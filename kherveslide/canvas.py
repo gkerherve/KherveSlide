@@ -774,6 +774,18 @@ _BEAMER_H_CM = {"169": 9.0, "1610": 10.0, "43": 9.6, "32": 9.0,
                 "54": 10.0, "141": 10.5}
 
 
+def content_cm(deck) -> tuple[float, float]:
+    """The width and height (cm) that an object's 0..1 fractions span:
+    the slide's real size (beamer's paper) less the presentation's gap."""
+    if deck.page_w_cm > 0 and deck.page_h_cm > 0:
+        w, h = deck.page_w_cm, deck.page_h_cm
+    else:
+        h = _BEAMER_H_CM.get(deck.aspect, 9.0)
+        w = h * _ASPECT_RATIO.get(deck.aspect, 16 / 9)
+    g = getattr(deck, "gap", 0.0) or 0.0
+    return w * (1 - 2 * g), h * (1 - 2 * g)
+
+
 def page_size_px(aspect: str, w_cm: float = 0.0, h_cm: float = 0.0):
     """Return (page_w_px, page_h_px, font_scale). Height is fixed at
     SCENE_H; width follows the aspect or custom cm size. font_scale turns
