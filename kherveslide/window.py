@@ -2857,12 +2857,11 @@ class SlideWindow(QMainWindow):
         self._canvas_box = canvas_box
         self._overview_center = self._make_overview()
         self._right_stack.addWidget(self._overview_center)
-        wysiwyg.addWidget(self._right_stack)
-        wysiwyg.setStretchFactor(1, 1)
+        # The PDF frame stays at the left whatever the view (Visual, Code,
+        # Console): the splitter holds it and the view tabs, filled below.
         wysiwyg.setCollapsible(0, True)
         wysiwyg.foldChanged.connect(
             lambda f: self.act_show_nav.setChecked(not f))
-        wysiwyg.setSizes([220, 760])
         self._wysiwyg_split = wysiwyg
 
         # LEFT tabs: the WYSIWYG (default) and the live, editable LaTeX.
@@ -2880,8 +2879,8 @@ class SlideWindow(QMainWindow):
         self.latex_view.regenerateRequested.connect(
             self._regenerate_latex_from_slides)
         self.left_tabs = QTabWidget()
-        self._wysiwyg_page = wysiwyg
-        self.left_tabs.addTab(wysiwyg, "Visual")
+        self._wysiwyg_page = self._right_stack
+        self.left_tabs.addTab(self._right_stack, "Visual")
         self.left_tabs.addTab(self.latex_view, "Code")
         self.left_tabs.setCurrentIndex(0)
 
@@ -2915,7 +2914,10 @@ class SlideWindow(QMainWindow):
         # (which are the PDF's pages too), and the Visual editor keeps
         # nearly all the width (drag the divider to widen the PDF).
         main.addWidget(self.right_tabs)
-        main.addWidget(self.left_tabs)
+        wysiwyg.addWidget(self.left_tabs)
+        wysiwyg.setStretchFactor(1, 1)
+        wysiwyg.setSizes([220, 760])
+        main.addWidget(wysiwyg)
         main.setStretchFactor(0, 1); main.setStretchFactor(1, 6)
         main.setSizes([240, 1100])
         # Hidden: the slides list is the PDF; the viewer shows only in its

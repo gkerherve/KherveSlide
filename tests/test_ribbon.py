@@ -1109,3 +1109,13 @@ def test_dropping_a_video_puts_it_on_the_slide(monkeypatch, tmp_path):
                                         w.scene.page_h / 2))
     assert len(w.slide.objects) == 1 and w.slide.objects[0].path == str(g)
     w.close()
+
+
+def test_pdf_frame_stays_in_code_and_console(monkeypatch):
+    w = _window(monkeypatch)
+    w.show()
+    nav = w._nav_panel
+    for page in (w.latex_view, w.console, w._wysiwyg_page):
+        w.left_tabs.setCurrentWidget(page)
+        assert not nav.isHidden() and nav.isVisibleTo(w)
+    w.close()
