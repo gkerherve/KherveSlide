@@ -255,11 +255,18 @@ def test_left_frame_is_the_pdf_and_a_click_opens_the_slide(monkeypatch):
     w.deck.slides[1:1] = [Slide(hidden=True)] if hasattr(Slide(), "hidden") \
         else []
     w._reload_all()
-    w.act_page_code.trigger()
     w.pdf_nav.pageClicked.emit(1)
     assert w.current == w._slide_of_pdf_page(1)
     assert not w.deck.slides[w.current].hidden
     assert w.left_tabs.currentWidget() is w._wysiwyg_page
+    # In Code the click opens the place in the source instead, the PDF
+    # staying beside it (the user asked: no Show in Code / Visual items).
+    w.act_page_code.trigger()
+    w.pdf_nav.pageClicked.emit(0)
+    assert w.left_tabs.currentWidget() is w.latex_view
+    assert w.current == w._slide_of_pdf_page(0)
+    assert "Show in Code" not in [t for t, _f in
+                                  w.pdf_nav._extra_context_actions]
     # Visual only (no compiles) falls back to the slides list.
     w.apply_layout_mode(LAYOUT_VISUAL)
     assert w._nav_stack.currentWidget() is w.nav
@@ -500,3 +507,28 @@ def test_empty_picture_double_click_and_drop_fit_the_image(monkeypatch,
     it = w._items[0]
     w._on_image_dropped(str(img), it.scene_rect().center())
     assert len(w.slide.objects) == 1 and w.slide.objects[0].path
+
+
+def test_home_font_reads_and_sets_a_shapes_text(monkeypatch):
+    # The user: on an example's shape holding "11" the Font group was
+    # greyed out — a shape's own text must be readable and changeable.
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    sh = SlideShape(shape="rect", x=0.1, y=0.1, w=0.3, h=0.3, text="11",
+                    font_size=40, text_bold=False)
+    w.deck.slides[w.current].objects.append(sh)
+    w._reload_scene()
+    item = next(i for i in w._items if i.obj is sh)
+    w.scene.clearSelection()
+    item.setSelected(True)
+    w._on_selection()
+    assert w.fmt_font.isEnabled() and w.fmt_family.isEnabled()
+    assert w.act_bold.isEnabled()
+    assert w.fmt_font.value() == 40
+    w.fmt_font.setValue(54)
+    assert sh.font_size == 54
+    w.act_bold.setChecked(True)
+    w._on_bold()
+    assert sh.text_bold
+    w._set_align("left")
+    assert sh.text_align == "left"

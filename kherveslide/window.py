@@ -2378,16 +2378,46 @@ class SlideWindow(QMainWindow):
             self.fmt_family.setEnabled(True)
         self.act_pic.setEnabled(on and is_pic)
 
+    # A shape's own text keeps its format under other names.
+    _SHAPE_FMT = {"font_pt": "font_size", "font_family": "text_font",
+                  "bold": "text_bold", "italic": "text_italic",
+                  "align": "text_align"}
+
+    @staticmethod
+    def _has_shape_text(obj) -> bool:
+        return isinstance(obj, SlideShape) and bool(
+            (getattr(obj, "text", "") or "").strip())
+
+    def _fmt_get(self, obj, key, default=None):
+        if isinstance(obj, SlideShape):
+            return getattr(obj, self._SHAPE_FMT[key], default)
+        return getattr(obj, key, default)
+
+    def _fmt_set(self, obj, key, value) -> bool:
+        """Set a font setting on a text box, table or shape's text."""
+        if isinstance(obj, SlideShape):
+            if not self._has_shape_text(obj):
+                return False
+            setattr(obj, self._SHAPE_FMT[key], value)
+            return True
+        if isinstance(obj, (SlideText, SlideTable)) or (
+                key in ("bold", "italic", "align")
+                and isinstance(obj, SlideText)):
+            setattr(obj, key, value)
+            return True
+        return False
+
     def _set_font_family(self):
         if self._loading:
             return
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, (SlideText, SlideTable)):
+        if item is None:
             return
         name = self.fmt_family.current_font()
-        if name == getattr(item.obj, "font_family", ""):
+        if name == self._fmt_get(item.obj, "font_family", ""):
             return
-        item.obj.font_family = name
+        if not self._fmt_set(item.obj, "font_family", name):
+            return
         item.update()
         self._touch_current()
         # A LaTeX font not in tectonic's cache yet: fetch it, so the
@@ -2455,7 +2485,8 @@ class SlideWindow(QMainWindow):
         self.pdf_nav.set_fit_to_width(True)
         self.pdf_nav.show_message("The PDF appears here once compiled")
         self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
-        self._add_show_in_pdf_menu(self.pdf_nav)
+        # A click on the frame's PDF already opens the place in the view
+        # in front (Visual or Code): no Show in Visual / Code items there.
         self.pdf_nav.page_menu_hook = self._pdf_page_menu
         self.pdf_nav.set_slide_frame_style(numbers=True, radius=5.0)
         self.pdf_nav.page_label = (
@@ -4783,6 +4814,16 @@ class SlideWindow(QMainWindow):
             return
         if self.start_page_shown():
             self.hide_start_page()
+        if self.left_tabs.currentWidget() is self.latex_view:
+            # In Code the click opens that place in the source, the PDF
+            # staying beside it (no "Show in Code" needed).
+            from .show_in import place_of_word
+            pg, word = getattr(self.pdf_nav, "click_place", (page, ""))
+            if row != self.current:
+                self.nav.setCurrentRow(row)
+            self._show_place_in_code(place_of_word(
+                self.deck, row, word if pg == page else ""))
+            return
         self.left_tabs.setCurrentWidget(self._wysiwyg_page)
         if self._view_mode != VIEW_NORMAL:
             self.set_view_mode(VIEW_NORMAL)
@@ -6016,7 +6057,7 @@ class SlideWindow(QMainWindow):
                 self.type_combo.setCurrentIndex(i)
                 break
         self._loading = False
-        is_text = isinstance(obj, SlideText)
+        is_text = isinstance(obj, SlideText) or self._has_shape_text(obj)
         is_table = isinstance(obj, SlideTable)
         self._enable_format(True, is_text=is_text,
                             is_pic=isinstance(obj, SlidePicture),
@@ -6027,12 +6068,14 @@ class SlideWindow(QMainWindow):
             self.fmt_family.select(getattr(obj, "font_family", ""))
             self._loading = False
         if is_text:
+            g = self._fmt_get
             self._loading = True
-            self.fmt_font.setValue(obj.font_pt)
-            self.fmt_family.select(getattr(obj, "font_family", ""))
-            self.act_bold.setChecked(obj.bold)
-            self.act_italic.setChecked(obj.italic)
-            self._align_actions.get(obj.align, self._align_actions["left"]).setChecked(True)
+            self.fmt_font.setValue(int(round(g(obj, "font_pt", 18))))
+            self.fmt_family.select(g(obj, "font_family", "") or "")
+            self.act_bold.setChecked(bool(g(obj, "bold", False)))
+            self.act_italic.setChecked(bool(g(obj, "italic", False)))
+            self._align_actions.get(g(obj, "align", "left"),
+                                    self._align_actions["left"]).setChecked(True)
             self._loading = False
 
     def _on_item_geometry(self):
@@ -6046,9 +6089,9 @@ class SlideWindow(QMainWindow):
         if self._loading:
             return
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, (SlideText, SlideTable)):
+        if item is None or not self._fmt_set(item.obj, "font_pt",
+                                             self.fmt_font.value()):
             return
-        item.obj.font_pt = self.fmt_font.value()
         item.update()
         self._touch_current()
 
@@ -6096,12 +6139,11 @@ class SlideWindow(QMainWindow):
             return
         # Otherwise toggle the style for the whole box.
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or isinstance(item.obj, SlideTable):
             return
-        if kind == "bold":
-            item.obj.bold = self.act_bold.isChecked()
-        else:
-            item.obj.italic = self.act_italic.isChecked()
+        act = self.act_bold if kind == "bold" else self.act_italic
+        if not self._fmt_set(item.obj, kind, act.isChecked()):
+            return
         item.update()
         self._touch_current()
 
@@ -6109,9 +6151,9 @@ class SlideWindow(QMainWindow):
         if self._loading:
             return
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or isinstance(item.obj, SlideTable) \
+                or not self._fmt_set(item.obj, "align", key):
             return
-        item.obj.align = key
         item.update()
         self._touch_current()
 

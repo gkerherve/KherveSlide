@@ -347,6 +347,12 @@ class PdfPreview(QWidget):
                 if moved < 6:
                     page = self.page_at(ev.position().y())
                     if page >= 0:
+                        # The word under the click, for the host to
+                        # open that place (Code shows it in the source).
+                        try:
+                            self.click_place = self.word_at(ev.position())
+                        except Exception:
+                            self.click_place = (page, "")
                         self.pageClicked.emit(page)
         return super().eventFilter(obj, ev)
 

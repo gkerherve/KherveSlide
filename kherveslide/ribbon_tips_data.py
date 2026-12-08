@@ -3299,7 +3299,7 @@ TIPS["Hide Background Graphics|Design ▸ Customise"] = {
     "latex": "The master's textpos blocks are not written into this frame."}
 
 # Items of the drop-down menus that a doubled menu level used to hide.
-TIPS['Add Section|Home ▸ Slides ▸ Section'] = {'title': 'Add Section', 'what': "Starts a new section at this slide, named as you choose; sections group slides in the slide list and the PDF's outline.", 'latex': "\\section{name} before this slide's frame."}
+TIPS['Add Section|Home ▸ Slides ▸ Section'] = {'title': 'Add Section', 'what': "Starts a new section at this slide, named as you choose. In the PDF a section is a bookmark in the reader's outline (the sidebar of Acrobat or Preview), grouping the slides that follow it.", 'latex': "\\section{name} before this slide's frame."}
 TIPS['Rename Section|Home ▸ Slides ▸ Section'] = {'title': 'Rename Section', 'what': 'Renames the section this slide begins.', 'latex': 'Changes the \\section{…} title.'}
 TIPS['Remove Section|Home ▸ Slides ▸ Section'] = {'title': 'Remove Section', 'what': 'Removes the section break at this slide; the slides stay where they are.', 'latex': 'Drops the \\section{…} line.'}
 TIPS['Very Tight|Home ▸ Font ▸ Character Spacing'] = {'title': 'Very Tight', 'what': 'Squeezes the letters of the selected text much closer together.', 'latex': 'Letter spacing −1.5 pt (fontspec LetterSpace / \\addfontfeature).'}
