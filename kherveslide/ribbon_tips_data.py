@@ -3148,13 +3148,21 @@ for _k, _title, _what, _latex in (
      "\\rotatebox[origin=c]{…} for the turn, \\reflectbox for a "
      "horizontal flip and \\scalebox{1}[-1] for a vertical one."),
     ("Crop|" + _PF + "Size", "Crop",
-     "Cuts off the edges of the picture: click to open Edit Picture and "
-     "drag the crop handles on each side, then OK. The arrow also offers "
+     "Cuts off the edges of the picture, on the slide itself as "
+     "PowerPoint: black crop handles appear on its edges and the cut-off "
+     "part shows faded. Drag them, then press Enter, double-click or click "
+     "elsewhere to keep the crop; Esc takes it back. The arrow also offers "
      "Remove Crop, which shows the whole picture again.",
      "\\adjincludegraphics[trim=… ,clip] with each side a share of the "
      "picture's width or height."),
-    ("Crop…|" + _PF + "Size ▸ Crop", "Crop…",
-     "Opens Edit Picture to cut the edges off with the mouse.",
+    ("Crop|" + _PF + "Size ▸ Crop", "Crop",
+     "Black crop handles on the picture's edges, on the slide: drag them, "
+     "then Enter (or a click elsewhere) keeps the crop, Esc cancels.",
+     "trim=… ,clip on the picture."),
+    ("Crop in the Picture Editor…|" + _PF + "Size ▸ Crop",
+     "Crop in the Picture Editor…",
+     "Opens Edit Picture to cut the edges off with the mouse, with its "
+     "other tools at hand.",
      "trim=… ,clip on the picture."),
     ("Remove Crop|" + _PF + "Size ▸ Crop", "Remove Crop",
      "Shows the whole picture again, with nothing cut off. The box keeps "

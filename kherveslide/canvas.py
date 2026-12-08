@@ -428,6 +428,24 @@ def paint_handle(painter, c, radius: float = 5.0) -> None:
     painter.drawEllipse(c, radius, radius)
     painter.restore()
 MIN_PX = 24.0                   # smallest box dimension
+ROT_OFF = 26.0                  # the rotate handle's distance above the box
+
+
+def snap_angle(deg: float, fine: bool = False) -> float:
+    """A dragged angle as PowerPoint gives it: in (-180, 180], whole
+    degrees, held at 0 / 90 / 180 / -90 within 3°; *fine* (Shift) snaps to
+    15° steps."""
+    a = (deg + 180.0) % 360.0 - 180.0
+    if fine:
+        a = round(a / 15.0) * 15.0
+    else:
+        for t in (-180.0, -90.0, 0.0, 90.0, 180.0):
+            if abs(a - t) <= 3.0:
+                a = t
+        a = round(a)
+    if a <= -180.0:
+        a += 360.0
+    return float(a)
 
 # WYSIWYG body font: beamer's own Latin Modern Sans (loaded from tectonic's
 # cache by latex_fonts), so the canvas text has the PDF's shapes and widths.
@@ -784,7 +802,21 @@ class BoxItem(QGraphicsObject):
         self._press_scene = QPointF()
         self._start_rect = QRectF()
         self._start_pos = QPointF()
+        self._rotating = False
         self._apply_lock()
+
+    # Pictures and shapes turn with a handle above them, as PowerPoint.
+    ROTATABLE = False
+
+    def _rot_handle(self) -> QPointF | None:
+        if not (self.ROTATABLE and self.isSelected()
+                and getattr(self, "_crop", None) is None):
+            return None
+        return QPointF(self._rect.center().x(), self._rect.top() - ROT_OFF)
+
+    def _on_rot_handle(self, pos: QPointF) -> bool:
+        c = self._rot_handle()
+        return c is not None and (pos - c).manhattanLength() <= HANDLE * 1.6
 
     def _aspect_locked(self) -> bool:
         return False
@@ -806,7 +838,8 @@ class BoxItem(QGraphicsObject):
     # -- geometry --------------------------------------------------
     def boundingRect(self) -> QRectF:
         m = HANDLE + 1
-        return self._rect.adjusted(-m, -m, m, m)
+        top = ROT_OFF + m if self.ROTATABLE else m
+        return self._rect.adjusted(-m, -top, m, m)
 
     def _handle_rects(self) -> dict[int, QRectF]:
         r = self._rect
@@ -845,6 +878,11 @@ class BoxItem(QGraphicsObject):
             super().hoverMoveEvent(event)
             return
         self.setToolTip("")
+        if self._on_rot_handle(event.pos()):
+            self.setCursor(Qt.CrossCursor)
+            self.setToolTip("Drag to turn (Shift: 15° steps)")
+            super().hoverMoveEvent(event)
+            return
         h = self._handle_at(event.pos()) if self.isSelected() else None
         cursors = {
             TL: Qt.SizeFDiagCursor, BR: Qt.SizeFDiagCursor,
@@ -911,6 +949,10 @@ class BoxItem(QGraphicsObject):
             self.toggle_lock()
             event.accept()
             return
+        if self._on_rot_handle(event.pos()):
+            self._rotating = True
+            event.accept()
+            return
         h = self._handle_at(event.pos()) if self.isSelected() else None
         if h is not None:
             self._resize_handle = h
@@ -922,6 +964,15 @@ class BoxItem(QGraphicsObject):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        if self._rotating:
+            c = self.mapToScene(self._rect.center())
+            v = event.scenePos() - c
+            if v.manhattanLength() > 1:
+                ang = math.degrees(math.atan2(v.x(), -v.y()))
+                self.obj.rotation = snap_angle(
+                    ang, bool(event.modifiers() & Qt.ShiftModifier))
+                self.update()
+            return
         if self._resize_handle is None:
             super().mouseMoveEvent(event)
             return
@@ -971,6 +1022,11 @@ class BoxItem(QGraphicsObject):
         self.geometryChanged.emit()
 
     def mouseReleaseEvent(self, event):
+        if self._rotating:
+            self._rotating = False
+            self.geometryChanged.emit()
+            event.accept()
+            return
         sc = self.scene()
         if hasattr(sc, "clear_guides"):
             sc.clear_guides()
@@ -1074,7 +1130,26 @@ class BoxItem(QGraphicsObject):
         # moving is blocked), so a locked picture's size can be set.
         for rect in self._handle_rects().values():
             paint_handle(painter, rect.center())
+        c = self._rot_handle()
+        if c is not None:
+            self._paint_rot_handle(painter, c)
         self._paint_lock(painter)
+
+    def _paint_rot_handle(self, painter, c: QPointF) -> None:
+        """PowerPoint's rotate handle: a circular arrow above the box."""
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        paint_handle(painter, c, 7.0)
+        pen = QPen(QColor("#505050"), 1.3)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        r = QRectF(c.x() - 3.6, c.y() - 3.6, 7.2, 7.2)
+        painter.drawArc(r, 60 * 16, 290 * 16)
+        tip = QPointF(c.x() + 1.8, c.y() - 3.1)
+        painter.drawLine(tip, tip + QPointF(-2.4, -1.2))
+        painter.drawLine(tip, tip + QPointF(0.4, 2.4))
+        painter.restore()
 
     def _paint_decoration(self, painter, border_only=False):
         """Box fill + border rectangle (sharp/rounded) with optional dash
@@ -1570,10 +1645,173 @@ def load_picture(path: str, pdf_width: int = 1600) -> QPixmap | None:
 
 
 class PictureBoxItem(BoxItem):
+    ROTATABLE = True
+    cropFinished = Signal()
+
     def __init__(self, obj, page_w, page_h, gap=0.0, font_scale=FONT_SCALE):
         super().__init__(obj, page_w, page_h, gap, font_scale)
         self._pix: QPixmap | None = None
         self._pix_path = None
+        # Crop mode (PowerPoint's Crop): None, or what to restore on Escape
+        # plus the whole picture's rectangle in scene coordinates.
+        self._crop: dict | None = None
+        self._crop_handle: int | None = None
+
+    # -- crop, in place ---------------------------------------------
+    def in_crop(self) -> bool:
+        return self._crop is not None
+
+    def start_crop(self) -> bool:
+        """PowerPoint's Crop: the whole picture shows faded round the box,
+        black crop handles on its edges; drag them, then Enter or a click
+        elsewhere keeps the crop, Escape takes it back."""
+        if self._crop is not None or not self.obj.path:
+            return False
+        o = self.obj
+        kw = max(0.05, 1 - o.crop_l - o.crop_r)
+        kh = max(0.05, 1 - o.crop_t - o.crop_b)
+        fw, fh = self._rect.width() / kw, self._rect.height() / kh
+        full = QRectF(self.pos().x() - o.crop_l * fw,
+                      self.pos().y() - o.crop_t * fh, fw, fh)
+        self.prepareGeometryChange()
+        self._crop = {"full": full, "pos": QPointF(self.pos()),
+                      "rect": QRectF(self._rect),
+                      "crop": (o.crop_l, o.crop_t, o.crop_r, o.crop_b)}
+        self.setFlag(QGraphicsItem.ItemIsMovable, False)
+        self.setFlag(QGraphicsItem.ItemIsFocusable, True)
+        self.setSelected(True)
+        self.setFocus()
+        self.update()
+        return True
+
+    def finish_crop(self, keep: bool = True) -> None:
+        if self._crop is None:
+            return
+        c = self._crop
+        self.prepareGeometryChange()
+        if not keep:
+            o = self.obj
+            o.crop_l, o.crop_t, o.crop_r, o.crop_b = c["crop"]
+            self._rect = QRectF(c["rect"])
+            self.setPos(c["pos"])
+        self._crop = None
+        self._crop_handle = None
+        self._apply_lock()
+        self._write_geometry()
+        self.update()
+        self.geometryChanged.emit()
+        self.cropFinished.emit()
+
+    def _crop_drag(self, sp: QPointF) -> None:
+        """Move the dragged crop edge(s) to *sp*, inside the picture."""
+        full: QRectF = self._crop["full"]
+        hd = self._crop_handle
+        x0, y0 = self.pos().x(), self.pos().y()
+        x1, y1 = x0 + self._rect.width(), y0 + self._rect.height()
+        if hd in _LEFT:
+            x0 = max(full.left(), min(sp.x(), x1 - MIN_PX))
+        if hd in _RIGHT:
+            x1 = min(full.right(), max(sp.x(), x0 + MIN_PX))
+        if hd in _TOP:
+            y0 = max(full.top(), min(sp.y(), y1 - MIN_PX))
+        if hd in _BOTTOM:
+            y1 = min(full.bottom(), max(sp.y(), y0 + MIN_PX))
+        o = self.obj
+        o.crop_l = round((x0 - full.left()) / full.width(), 4)
+        o.crop_r = round((full.right() - x1) / full.width(), 4)
+        o.crop_t = round((y0 - full.top()) / full.height(), 4)
+        o.crop_b = round((full.bottom() - y1) / full.height(), 4)
+        self.prepareGeometryChange()
+        self._rect = QRectF(0, 0, x1 - x0, y1 - y0)
+        self.setPos(x0, y0)
+        self.update()
+
+    def mousePressEvent(self, event):
+        if self._crop is None:
+            return super().mousePressEvent(event)
+        self._crop_handle = self._handle_at(event.pos())
+        event.accept()
+
+    def mouseMoveEvent(self, event):
+        if self._crop is None:
+            return super().mouseMoveEvent(event)
+        if self._crop_handle is not None:
+            self._crop_drag(event.scenePos())
+        event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if self._crop is None:
+            return super().mouseReleaseEvent(event)
+        self._crop_handle = None
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        if self._crop is not None:          # as PowerPoint: done cropping
+            self.finish_crop(True)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event):
+        if self._crop is not None and event.key() in (
+                Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape):
+            self.finish_crop(event.key() != Qt.Key_Escape)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemSelectedHasChanged and not value \
+                and self._crop is not None:
+            self.finish_crop(True)          # a click elsewhere keeps it
+        return super().itemChange(change, value)
+
+    def _paint_crop(self, painter) -> None:
+        full = self._crop["full"].translated(-self.pos())
+        pm = load_picture(self.obj.path)
+        painter.save()
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        if pm is not None and not pm.isNull():
+            painter.setOpacity(0.35)
+            painter.drawPixmap(full, pm, QRectF(pm.rect()))
+            painter.setOpacity(1.0)
+            sx = pm.width() / full.width()
+            sy = pm.height() / full.height()
+            src = QRectF((self._rect.left() - full.left()) * sx,
+                         (self._rect.top() - full.top()) * sy,
+                         self._rect.width() * sx, self._rect.height() * sy)
+            painter.drawPixmap(self._rect, pm, src)
+        pen = QPen(QColor("#7A7A7A"), 1)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRect(full)
+        painter.drawRect(self._rect)
+        # Black crop handles: L-shapes at the corners, bars on the sides.
+        r = self._rect
+        k = min(14.0, r.width() / 4, r.height() / 4)
+        pen = QPen(QColor("black"), 4)
+        pen.setCapStyle(Qt.FlatCap)
+        pen.setJoinStyle(Qt.MiterJoin)
+        painter.setPen(pen)
+        from PySide6.QtGui import QPolygonF
+        for (cx, cy, dx, dy) in ((r.left(), r.top(), 1, 1),
+                                 (r.right(), r.top(), -1, 1),
+                                 (r.left(), r.bottom(), 1, -1),
+                                 (r.right(), r.bottom(), -1, -1)):
+            painter.drawPolyline(QPolygonF([
+                QPointF(cx, cy + dy * k), QPointF(cx, cy),
+                QPointF(cx + dx * k, cy)]))
+        mx, my = r.center().x(), r.center().y()
+        painter.drawLine(QPointF(mx - k / 2, r.top()),
+                         QPointF(mx + k / 2, r.top()))
+        painter.drawLine(QPointF(mx - k / 2, r.bottom()),
+                         QPointF(mx + k / 2, r.bottom()))
+        painter.drawLine(QPointF(r.left(), my - k / 2),
+                         QPointF(r.left(), my + k / 2))
+        painter.drawLine(QPointF(r.right(), my - k / 2),
+                         QPointF(r.right(), my + k / 2))
+        painter.restore()
 
     def _pixmap(self) -> QPixmap | None:
         # Keyed on the file's mtime too, so a drawing or chemical structure
@@ -1598,7 +1836,12 @@ class PictureBoxItem(BoxItem):
         r = super().boundingRect()
         pl, pt, pr, pb = self._pad()
         w, h = self._rect.width(), self._rect.height()
-        return r.adjusted(-pl * w, -pt * h, pr * w, pb * h)
+        r = r.adjusted(-pl * w, -pt * h, pr * w, pb * h)
+        if self._crop is not None:
+            m = HANDLE + 2
+            r = r.united(self._crop["full"].translated(-self.pos())
+                         .adjusted(-m, -m, m, m))
+        return r
 
     def _aspect_locked(self):
         return bool(self.obj.keep_aspect)
@@ -1617,6 +1860,9 @@ class PictureBoxItem(BoxItem):
                       max(1.0, (1 - cl - cr) * w), max(1.0, (1 - ct - cb) * h))
 
     def paint(self, painter, option, widget=None):
+        if self._crop is not None:
+            self._paint_crop(painter)
+            return
         self._paint_decoration(painter)
         pm = self._pixmap()
         if pm is not None:
@@ -2123,6 +2369,8 @@ def fill_brush(obj, rect, alpha: float = 1.0) -> QBrush:
 
 
 class ShapeBoxItem(BoxItem):
+    ROTATABLE = True
+
     """Any vector shape (rectangle, ellipse, polygon, arrow, star…) with
     editable fill / outline / corners / rotation."""
 

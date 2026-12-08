@@ -4353,9 +4353,10 @@ class SlideWindow(QMainWindow):
             ("Flip Horizontal", lambda: self._pic_toggle("flip_h")),
             None,
             ("More Rotation Options…", self._edit_picture)])
-        crop = A(icons.pic_crop, "Crop", self._edit_picture)
+        crop = A(icons.pic_crop, "Crop", self._crop_selected)
         crop.setProperty("ribbon_menu", menu([
-            ("Crop…", self._edit_picture),
+            ("Crop", self._crop_selected),
+            ("Crop in the Picture Editor…", self._edit_picture),
             ("Remove Crop", setter(crop_l=0.0, crop_t=0.0, crop_r=0.0,
                                    crop_b=0.0))]))
         size = menu([(f"{v}% of the slide width",
@@ -4564,6 +4565,19 @@ class SlideWindow(QMainWindow):
         self._pic_set(w=sw.value() / 100, h=sh.value() / 100,
                       keep_aspect=lock.isChecked(), rotation=rot.value(),
                       flip_h=fh.isChecked(), flip_v=fv.isChecked())
+
+    def _crop_selected(self) -> None:
+        """PowerPoint's Crop, on the slide itself: black handles on the
+        picture's edges; Enter, a double-click or a click elsewhere keeps
+        the crop, Escape takes it back (each crop is one undo step)."""
+        from .canvas import PictureBoxItem
+        item = self._selected_item()
+        if not isinstance(item, PictureBoxItem):
+            return
+        if item.start_crop():
+            self.statusBar().showMessage(
+                "Crop: drag the black handles — Enter or a click elsewhere "
+                "keeps it, Esc cancels", 6000)
 
     def _rotate_selected(self, delta):
         item = self._selected_item()
@@ -6103,7 +6117,7 @@ class SlideWindow(QMainWindow):
             menu.addAction("Send to back", lambda: self._zorder("back"))
             if isinstance(item.obj, SlidePicture):
                 menu.addSeparator()
-                menu.addAction("Crop && rotate…", self._edit_picture)
+                menu.addAction("Crop", self._crop_selected)
                 menu.addAction("Rotate left 90°",
                                lambda: self._rotate_selected(-90))
                 menu.addAction("Rotate right 90°",
