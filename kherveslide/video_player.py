@@ -300,6 +300,10 @@ def canvas_player(item):
     item._player, item._video_item = player, vi
     player.mediaStatusChanged.connect(
         lambda st, it=item: _ended(it, st))
+    item.prepareGeometryChange()
+    player.positionChanged.connect(lambda *_: item.update())
+    player.durationChanged.connect(lambda *_: item.update())
+    player.playbackStateChanged.connect(lambda *_: item.update())
     item.update()
     return True
 

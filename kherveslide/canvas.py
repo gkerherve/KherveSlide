@@ -935,7 +935,7 @@ class BoxItem(QGraphicsObject):
     def _on_rot_handle(self, pos: QPointF) -> bool:
         pos = self._unrot(pos)
         c = self._rot_handle()
-        return c is not None and (pos - c).manhattanLength() <= HANDLE * 1.6
+        return c is not None and (pos - c).manhattanLength() <= 14
 
     def _aspect_locked(self) -> bool:
         return False
@@ -2102,28 +2102,163 @@ class VideoBoxItem(BoxItem):
         self._player = None
         self._video_item = None
 
+    BAR = 24.0                 # PowerPoint's media bar, under the video
+    _scrubbing = False
+
     def _badge(self) -> tuple[QPointF, float]:
         r = min(self._rect.width(), self._rect.height()) * 0.18
         return self._rect.center(), r
 
+    def _aspect_locked(self) -> bool:
+        return True                # a video keeps its proportions
+
+    def _handle_rects(self):
+        # Corners only: a video grows or shrinks as a whole.
+        return {k: v for k, v in super()._handle_rects().items()
+                if k in (TL, TR, BL, BR)}
+
+    def _bar_shown(self) -> bool:
+        return bool(self.obj.path) and (
+            self.isSelected() or getattr(self, "_hover", False)
+            or self._player is not None)
+
+    def _bar_rect(self) -> QRectF:
+        r = self._rect
+        return QRectF(r.left(), r.bottom() + 3, r.width(), self.BAR)
+
+    def _bar_parts(self):
+        """(play button, scrubber, time) rects of the media bar."""
+        b = self._bar_rect()
+        play = QRectF(b.left(), b.top(), self.BAR, self.BAR)
+        tw = min(92.0, b.width() * 0.4)
+        time = QRectF(b.right() - tw - 6, b.top(), tw, self.BAR)
+        scrub = QRectF(play.right() + 4, b.top(), max(
+            10.0, time.left() - play.right() - 10), self.BAR)
+        return play, scrub, time
+
+    def boundingRect(self) -> QRectF:
+        r = super().boundingRect()
+        if self.obj.path:
+            r = r.united(self._bar_rect().adjusted(-2, -2, 2, 2))
+        return r
+
+    def playing(self) -> bool:
+        p = self._player
+        if p is None:
+            return False
+        from PySide6.QtMultimedia import QMediaPlayer
+        return p.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+
     def toggle_play(self) -> bool:
-        """Play the video here on the slide (or stop it)."""
+        """Play the video here on the slide, or pause / resume it."""
         try:
             from . import video_player
-            return video_player.canvas_player(self)
+            if self._player is None:
+                return video_player.canvas_player(self)
+            if self.playing():
+                self._player.pause()
+            else:
+                self._player.play()
+            self.update()
+            return self.playing()
         except Exception:
             return False
 
+    def stop_play(self) -> None:
+        from . import video_player
+        video_player.stop_canvas_player(self)
+
+    def _seek_to(self, x: float) -> None:
+        p = self._player
+        if p is None:
+            self.toggle_play()
+            p = self._player
+        if p is None or p.duration() <= 0:
+            return
+        _play, scrub, _t = self._bar_parts()
+        f = min(1.0, max(0.0, (x - scrub.left()) / scrub.width()))
+        p.setPosition(int(f * p.duration()))
+        self.update()
+
     def mousePressEvent(self, event):
-        c, r = self._badge()
-        d = event.pos() - c
-        if event.button() == Qt.LeftButton and self.obj.path and \
-                (d.x() ** 2 + d.y() ** 2) ** 0.5 <= max(r, 14):
-            self.toggle_play()            # the play button plays it here
-            self.setSelected(True)
+        pos = event.pos()
+        if event.button() == Qt.LeftButton and self.obj.path:
+            play, scrub, _t = self._bar_parts()
+            c, r = self._badge()
+            d = pos - c
+            if play.contains(pos) or (
+                    self._player is None
+                    and (d.x() ** 2 + d.y() ** 2) ** 0.5 <= max(r, 14)):
+                self.toggle_play()
+                self.setSelected(True)
+                event.accept()
+                return
+            if scrub.adjusted(0, -4, 0, 4).contains(pos):
+                self._scrubbing = True
+                self._seek_to(pos.x())
+                self.setSelected(True)
+                event.accept()
+                return
+            if self._bar_rect().contains(pos):
+                event.accept()
+                return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._scrubbing:
+            self._seek_to(event.pos().x())
             event.accept()
             return
-        super().mousePressEvent(event)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._scrubbing:
+            self._scrubbing = False
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def _paint_bar(self, painter) -> None:
+        """PowerPoint's media bar under the video: play / pause, the
+        position (drag or click it) and the time played / left."""
+        if not self._bar_shown():
+            return
+        from .video_player import _clock
+        p = self._player
+        pos = p.position() if p is not None else 0
+        dur = p.duration() if p is not None else 0
+        play, scrub, time = self._bar_parts()
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(30, 30, 30, 230))
+        painter.drawRoundedRect(self._bar_rect(), 4, 4)
+        painter.setBrush(QColor("white"))
+        c = play.center()
+        if self.playing():
+            painter.drawRect(QRectF(c.x() - 5, c.y() - 6, 3.5, 12))
+            painter.drawRect(QRectF(c.x() + 1.5, c.y() - 6, 3.5, 12))
+        else:
+            painter.drawPolygon(QPolygonF([
+                QPointF(c.x() - 4, c.y() - 6), QPointF(c.x() - 4, c.y() + 6),
+                QPointF(c.x() + 6, c.y())]))
+        y = scrub.center().y()
+        painter.setBrush(QColor("#6B6B6B"))
+        painter.drawRoundedRect(QRectF(scrub.left(), y - 2, scrub.width(),
+                                       4), 2, 2)
+        f = pos / dur if dur > 0 else 0.0
+        kx = scrub.left() + f * scrub.width()
+        painter.setBrush(QColor("white"))
+        painter.drawRoundedRect(QRectF(scrub.left(), y - 2,
+                                       kx - scrub.left(), 4), 2, 2)
+        painter.drawEllipse(QPointF(kx, y), 5.5, 5.5)
+        painter.setPen(QColor("white"))
+        ft = painter.font()
+        ft.setPixelSize(11)
+        painter.setFont(ft)
+        painter.drawText(time, Qt.AlignVCenter | Qt.AlignRight,
+                         f"{_clock(pos)} / −{_clock(max(0, dur - pos))}")
+        painter.restore()
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemSceneHasChanged and value is None \
@@ -2165,6 +2300,7 @@ class VideoBoxItem(BoxItem):
         # Filename strip along the bottom (or a hint when no file yet).
         import os
         if self.obj.path:              # no file name over the video
+            self._paint_bar(painter)
             self._paint_selection(painter)
             return
         label = "Video (double-click to choose a file)"
@@ -2716,11 +2852,19 @@ class ShapeBoxItem(BoxItem):
         if obj.fill and obj.shape != "scribble" or obj.text.strip():
             out = out.united(path)
         if self.isSelected():
+            # The handles turn with the shape (so a turned shape can be
+            # resized and turned again).
+            hp = QPainterPath()
             for hr in self._handle_rects().values():
-                out.addRect(hr.adjusted(-2, -2, 2, 2))
+                hp.addRect(hr.adjusted(-2, -2, 2, 2))
             rc = self._rot_handle()
             if rc is not None:
-                out.addEllipse(rc, 9, 9)
+                hp.addEllipse(rc, 11, 11)
+            if obj.rotation:
+                c = r.center()
+                hp = QTransform().translate(c.x(), c.y()).rotate(
+                    obj.rotation).translate(-c.x(), -c.y()).map(hp)
+            out = out.united(hp)
         return out
 
     def paint(self, painter, option, widget=None):

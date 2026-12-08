@@ -6622,8 +6622,10 @@ class SlideWindow(QMainWindow):
                                                SlideVideo))
             if isinstance(item.obj, SlideVideo) and len(sel) <= 1:
                 v = item.obj
-                menu.addAction("Stop" if getattr(item, "_player", None)
-                               else "Play", item.toggle_play)
+                menu.addAction("Pause" if item.playing() else "Play",
+                               item.toggle_play)
+                if getattr(item, "_player", None):
+                    menu.addAction("Stop", item.stop_play)
                 auto = menu.addAction("Start Automatically")
                 auto.setCheckable(True)
                 auto.setChecked(v.autoplay)
