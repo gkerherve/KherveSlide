@@ -84,76 +84,105 @@ def _make_player(parent, path: str, loop: bool):
     return player
 
 
+def _clock(ms: int) -> str:
+    sec = max(0, int(ms) // 1000)
+    h, m, s_ = sec // 3600, sec // 60 % 60, sec % 60
+    return f"{h}:{m:02d}:{s_:02d}" if h else f"{m}:{s_:02d}"
+
+
 class VideoOverlay(QWidget):
-    """A player over a video's box on a slideshow screen: click to play /
-    pause; a slim bar (play, position) shows while the mouse is over it.
-    Keys go on to the slideshow (no focus taken)."""
+    """A player over a video's box on a slideshow screen, as PowerPoint's:
+    the whole video (letterboxed, never cropped), a big play button while
+    it is paused, and a bar with play / pause, the position and the time
+    left. Click the video to play / pause; keys go on to the slideshow."""
+
+    BAR = 30
 
     def __init__(self, info: dict, parent: QWidget) -> None:
         super().__init__(parent)
-        from PySide6.QtMultimedia import QMediaPlayer
-        from PySide6.QtMultimediaWidgets import QVideoWidget
+        from PySide6.QtWidgets import (QGraphicsScene, QGraphicsView,
+                                       QLabel)
+        from PySide6.QtMultimediaWidgets import QGraphicsVideoItem
         self.setFocusPolicy(Qt.NoFocus)
         self.setMouseTracking(True)
+        self.setCursor(Qt.PointingHandCursor)
         self.info = info
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-        self.video = QVideoWidget(self)
-        self.video.setFocusPolicy(Qt.NoFocus)
-        self.video.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.video.setAspectRatioMode(Qt.KeepAspectRatio)
-        lay.addWidget(self.video, 1)
+        # A graphics view, so the play button can sit over the picture
+        # (a native video widget would hide anything on top of it).
+        self.scene = QGraphicsScene(self)
+        self.view = QGraphicsView(self.scene, self)
+        self.view.setFrameShape(QGraphicsView.NoFrame)
+        self.view.setBackgroundBrush(QColor("black"))
+        self.view.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.view.setFocusPolicy(Qt.NoFocus)
+        self.view.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.item = QGraphicsVideoItem()
+        self.item.setAspectRatioMode(Qt.KeepAspectRatio)
+        self.scene.addItem(self.item)
         self.player = _make_player(self, info["path"], info.get("loop"))
-        self.player.setVideoOutput(self.video)
-        # The control bar, over the bottom of the video.
+        self.player.setVideoOutput(self.item)
+        self.big = QLabel(self)               # the big play button
+        self.big.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.big.setAlignment(Qt.AlignCenter)
+        self.big.setStyleSheet(
+            "background: rgba(0,0,0,140); color: white; border-radius: 34px;"
+            "font-size: 30px; padding-left: 6px;")
+        self.big.setText("▶")
+        self.big.resize(68, 68)
+        # The bar: play / pause, position, time played / left.
         self.bar = QWidget(self)
-        self.bar.setStyleSheet("background: rgba(0,0,0,150); color: white;")
+        self.bar.setStyleSheet("background: rgba(0,0,0,165); color: white;")
         bl = QHBoxLayout(self.bar)
-        bl.setContentsMargins(6, 2, 6, 2)
+        bl.setContentsMargins(6, 2, 8, 2)
+        bl.setSpacing(8)
         self.btn = QToolButton(self.bar)
         self.btn.setFocusPolicy(Qt.NoFocus)
         self.btn.setAutoRaise(True)
-        self.btn.setStyleSheet("color: white; font-size: 14px;")
+        self.btn.setStyleSheet("color: white; font-size: 14px; border: 0;")
         self.btn.clicked.connect(self.toggle)
         bl.addWidget(self.btn)
         self.seek = QSlider(Qt.Horizontal, self.bar)
         self.seek.setFocusPolicy(Qt.NoFocus)
         self.seek.sliderMoved.connect(self.player.setPosition)
         bl.addWidget(self.seek, 1)
-        self.player.durationChanged.connect(
-            lambda d: self.seek.setRange(0, int(d)))
+        self.time = QLabel("0:00 / −0:00", self.bar)
+        self.time.setStyleSheet("background: transparent; color: white;"
+                                "font-size: 12px;")
+        bl.addWidget(self.time)
+        self.player.durationChanged.connect(self._dur)
         self.player.positionChanged.connect(self._pos)
         self.player.playbackStateChanged.connect(lambda *_: self._sync())
-        self.bar.hide()
-        self._hide = QTimer(self)
-        self._hide.setSingleShot(True)
-        self._hide.timeout.connect(self.bar.hide)
+        self.item.nativeSizeChanged.connect(lambda *_: self._layout())
         self._sync()
         if info.get("autoplay"):
             self.player.play()
         else:
             # Show the first frame rather than a black box.
             self.player.play()
-            QTimer.singleShot(60, self.player.pause)
-        self._qm = QMediaPlayer
+            QTimer.singleShot(80, self.player.pause)
+
+    def _dur(self, d: int) -> None:
+        self.seek.setRange(0, int(d))
+        self._pos(self.player.position())
 
     def _pos(self, ms: int) -> None:
         if not self.seek.isSliderDown():
             self.seek.setValue(int(ms))
+        d = self.player.duration()
+        self.time.setText(f"{_clock(ms)} / −{_clock(max(0, d - ms))}")
 
     def _sync(self) -> None:
-        playing = self.player.playbackState() == self._qm_state("Playing")
+        playing = self.playing()
         self.btn.setText("❚❚" if playing else "▶")
         self.btn.setToolTip("Pause" if playing else "Play")
-
-    @staticmethod
-    def _qm_state(name: str):
-        from PySide6.QtMultimedia import QMediaPlayer
-        return getattr(QMediaPlayer.PlaybackState, name + "State")
+        self.big.setVisible(not playing)
+        self.big.raise_()
 
     def playing(self) -> bool:
-        return self.player.playbackState() == self._qm_state("Playing")
+        from PySide6.QtMultimedia import QMediaPlayer
+        return self.player.playbackState() == \
+            QMediaPlayer.PlaybackState.PlayingState
 
     def toggle(self) -> None:
         if self.playing():
@@ -164,21 +193,36 @@ class VideoOverlay(QWidget):
     def stop(self) -> None:
         self.player.stop()
 
+    def _layout(self) -> None:
+        w, h = self.width(), self.height()
+        self.view.setGeometry(0, 0, w, h)
+        from PySide6.QtCore import QRectF, QSizeF
+        self.scene.setSceneRect(QRectF(0, 0, w, h))
+        self.view.setSceneRect(QRectF(0, 0, w, h))
+        # The whole video above the bar, letterboxed and centred.
+        vh = max(1, h - self.BAR)
+        ns = self.item.nativeSize()
+        if ns.width() > 0 and ns.height() > 0:
+            k = min(w / ns.width(), vh / ns.height())
+            fw, fh = ns.width() * k, ns.height() * k
+        else:
+            fw, fh = w, vh
+        self.item.setSize(QSizeF(fw, fh))
+        self.item.setPos((w - fw) / 2, (vh - fh) / 2)
+        self.bar.setGeometry(0, h - self.BAR, w, self.BAR)
+        self.big.move((w - self.big.width()) // 2,
+                      (h - self.BAR - self.big.height()) // 2)
+        self.bar.raise_()
+        self.big.raise_()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        h = 28
-        self.bar.setGeometry(0, self.height() - h, self.width(), h)
+        self._layout()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self.toggle()
         event.accept()                 # a click on a video never advances
-
-    def mouseMoveEvent(self, event):
-        self.bar.show()
-        self.bar.raise_()
-        self._hide.start(2500)
-        super().mouseMoveEvent(event)
 
 
 def place(rect_frac, page: QRect) -> QRect:

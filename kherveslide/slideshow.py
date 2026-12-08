@@ -411,7 +411,8 @@ class SlideScreen(QWidget):
         self.windowed = windowed
         self.setWindowTitle("Slideshow")
         if not windowed:
-            self.setCursor(Qt.BlankCursor)
+            # The mouse stays visible: to point, and to play videos.
+            self.setCursor(Qt.ArrowCursor)
         else:
             self.setMinimumSize(560, 260)
             show.changed.connect(self._title)
@@ -469,7 +470,6 @@ class SlideScreen(QWidget):
                 self._bar_hide.start(2500)
                 return
             self.bar.hide()
-            self.setCursor(Qt.BlankCursor)
 
     def mouseMoveEvent(self, event):
         if self.bar is not None and self.isFullScreen():

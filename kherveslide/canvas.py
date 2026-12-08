@@ -2119,8 +2119,10 @@ class VideoBoxItem(BoxItem):
         painter.restore()
         # Filename strip along the bottom (or a hint when no file yet).
         import os
-        label = (os.path.basename(self.obj.path) if self.obj.path
-                 else "Video (double-click to choose a file)")
+        if self.obj.path:              # no file name over the video
+            self._paint_selection(painter)
+            return
+        label = "Video (double-click to choose a file)"
         painter.setPen(QPen(QColor(255, 255, 255)))
         f = painter.font()
         f.setPixelSize(max(9, int(self._rect.height() * 0.07)))
