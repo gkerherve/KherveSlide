@@ -3188,6 +3188,9 @@ class SlideWindow(QMainWindow):
             item.setZValue(z)
             item.geometryChanged.connect(self._on_item_geometry)
             item.lockToggled.connect(self._on_lock_toggled)
+            if hasattr(item, "turned3d"):
+                item.turned3d.connect(
+                    lambda th, ph, it=item: self._turn_element(it, th, ph))
             if isinstance(item, TableBoxItem):
                 item.cellDoubleClicked.connect(
                     lambda r, c, it=item: self._edit_table_cell(it, r, c))
@@ -8004,6 +8007,22 @@ class SlideWindow(QMainWindow):
             sync_locks(self.deck.slides[self.current])
             self._reload_all()
             self._touch_current()
+
+    def _turn_element(self, item, theta: float, phi: float) -> None:
+        """A kTeX molecule / crystal turned on the slide: redrawn at the
+        new angle (a new figure file, so Ctrl+Z turns it back)."""
+        from pathlib import Path
+        from . import ktex_elements as K
+        got = K.read_sidecar(Path(item.obj.path))
+        if got is None or self._ktex is None:
+            return
+        kind, data, width = got
+        data = dict(data, theta=theta, phi=phi)
+        self.statusBar().showMessage(
+            f"Turning to θ {theta:.0f}°, φ {phi:.0f}°…")
+        self._ktex.commit(kind, data, width, item)
+        self.statusBar().showMessage(
+            f"Turned to θ {theta:.0f}°, φ {phi:.0f}°", 3000)
 
     def _video_set(self, video, **kw) -> None:
         """A video's Playback setting (Start Automatically / Loop)."""

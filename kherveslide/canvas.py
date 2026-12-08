@@ -1894,13 +1894,64 @@ class PictureBoxItem(BoxItem):
         self.setPos(x0, y0)
         self.update()
 
+    # -- kTeX's 3D molecules and crystals: turn them on the slide --------
+    TURN_3D = ("molecule3d", "crystal")
+    turned3d = Signal(float, float)       # new theta, phi (degrees)
+    _turn = None                          # None, or the drag in progress
+
+    def _element3d(self):
+        """(theta, phi) of a kTeX molecule / crystal picture, else None."""
+        p = getattr(self.obj, "path", "") or ""
+        if not p.endswith(".pdf"):
+            return None
+        cached = getattr(self, "_e3d_cache", None)
+        if cached and cached[0] == p:
+            return cached[1]
+        got = None
+        try:
+            from pathlib import Path
+            from .ktex_elements import read_sidecar
+            sc = read_sidecar(Path(p))
+            if sc and sc[0] in self.TURN_3D:
+                d = sc[1]
+                got = (float(d.get("theta", 60) or 0),
+                       float(d.get("phi", 30) or 0))
+        except Exception:
+            got = None
+        self._e3d_cache = (p, got)
+        return got
+
+    def _turn_handle(self):
+        """The 3D turn handle: the centre of a selected molecule."""
+        if not self.isSelected() or self._element3d() is None:
+            return None
+        return self._rect.center()
+
     def mousePressEvent(self, event):
+        c = self._turn_handle()
+        if self._crop is None and c is not None and \
+                event.button() == Qt.LeftButton and \
+                (event.pos() - c).manhattanLength() <= 16:
+            th, ph = self._element3d()
+            self._turn = {"start": event.pos(), "theta": th, "phi": ph,
+                          "now": (th, ph)}
+            self.setCursor(rotate_cursor())
+            event.accept()
+            return
         if self._crop is None:
             return super().mousePressEvent(event)
         self._crop_handle = self._handle_at(event.pos())
         event.accept()
 
     def mouseMoveEvent(self, event):
+        if self._turn is not None:
+            d = event.pos() - self._turn["start"]
+            th = max(0.0, min(180.0, self._turn["theta"] + d.y() * 0.5))
+            ph = (self._turn["phi"] - d.x() * 0.5) % 360
+            self._turn["now"] = (round(th), round(ph))
+            self.update()
+            event.accept()
+            return
         if self._crop is None:
             return super().mouseMoveEvent(event)
         if self._crop_handle is not None:
@@ -1908,6 +1959,14 @@ class PictureBoxItem(BoxItem):
         event.accept()
 
     def mouseReleaseEvent(self, event):
+        if self._turn is not None:
+            t, self._turn = self._turn, None
+            self.unsetCursor()
+            self.update()
+            if t["now"] != (t["theta"], t["phi"]):
+                self.turned3d.emit(*t["now"])   # redrawn at the new angle
+            event.accept()
+            return
         if self._crop is None:
             return super().mouseReleaseEvent(event)
         self._crop_handle = None
@@ -2085,6 +2144,42 @@ class PictureBoxItem(BoxItem):
                 painter.drawText(self._rect, Qt.AlignCenter,
                                  "Double-click to add a picture")
         self._paint_selection(painter)
+        self._paint_turn3d(painter)
+
+    def _paint_turn3d(self, painter) -> None:
+        """A selected molecule / crystal: PowerPoint's 3D-model handle in
+        its centre (drag it to turn the model), and while turning, a
+        trackball and the angles it will be redrawn at."""
+        c = self._turn_handle()
+        if c is None:
+            return
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        if self._turn is not None:
+            r = min(self._rect.width(), self._rect.height()) * 0.42
+            pen = QPen(QColor("#2B579A"), 1.5, Qt.DashLine)
+            pen.setCosmetic(True)
+            painter.setPen(pen)
+            painter.setBrush(QColor(43, 87, 154, 25))
+            painter.drawEllipse(c, r, r)
+            painter.drawEllipse(c, r, r * 0.35)
+            th, ph = self._turn["now"]
+            txt = f"θ {th:.0f}°   φ {ph:.0f}°"
+            f = painter.font()
+            f.setPixelSize(13)
+            f.setBold(True)
+            painter.setFont(f)
+            box = QRectF(c.x() - 70, self._rect.bottom() - 30, 140, 22)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(0, 0, 0, 170))
+            painter.drawRoundedRect(box, 5, 5)
+            painter.setPen(QColor("white"))
+            painter.drawText(box, Qt.AlignCenter, txt)
+        painter.setPen(QPen(QColor("#8A8A8A"), 1))
+        painter.setBrush(QColor("white"))
+        painter.drawEllipse(c, 13.0, 13.0)
+        _draw_turn_arrow(painter, c, 7.0, QColor("#2B579A"), 2.0)
+        painter.restore()
 
 
 class VideoBoxItem(BoxItem):

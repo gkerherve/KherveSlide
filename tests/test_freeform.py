@@ -178,3 +178,33 @@ def test_turned_resize_keeps_the_opposite_corner():
                              r.height() + 30)
     after = tl_scene(x, y, r.width() + 80, r.height() + 30)
     assert before == pytest.approx(after)
+
+
+def test_molecule_turns_by_its_centre_handle(tmp_path):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtWidgets import QApplication, QGraphicsScene
+    QApplication.instance() or QApplication([])
+    from kherveslide import ktex_elements as K
+    from kherveslide.canvas import PictureBoxItem
+    from kherveslide.model import SlidePicture
+    pdf = tmp_path / "molecule3d_001.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    K.write_sidecar(pdf, "molecule3d", {"theta": 60, "phi": 30}, 8.0)
+    sc = QGraphicsScene()
+    it = PictureBoxItem(SlidePicture(path=str(pdf)), 1000, 562)
+    sc.addItem(it)
+    it.setSelected(True)
+    assert it._element3d() == (60.0, 30.0)
+    got = []
+    it.turned3d.connect(lambda th, ph: got.append((th, ph)))
+
+    class E:
+        def __init__(self, p): self._p = p
+        def pos(self): return self._p
+        def button(self): return __import__("PySide6.QtCore").QtCore.Qt.LeftButton
+        def accept(self): pass
+    c = it._rect.center()
+    it.mousePressEvent(E(c))
+    it.mouseMoveEvent(E(c + QPointF(-20, 40)))
+    it.mouseReleaseEvent(E(c + QPointF(-20, 40)))
+    assert got == [(80, 40)]
