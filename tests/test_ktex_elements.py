@@ -244,10 +244,12 @@ def test_selected_element_shows_its_own_tab(monkeypatch, tmp_path):
     # kTeX's tab for it, brought to the front, as kTeX does.
     assert rb.currentWidget() is tab and rb.isTabVisible(rb.indexOf(tab))
     assert rb.tabText(rb.indexOf(tab)) == "Chart Design"
-    assert tab.groups() == ["Data", "Title", "Type", "Size", "Style", "Arrange",
-                            "Chart"]
+    assert tab.groups() == ["Data", "Title", "Type", "Size", "Style", "Axes",
+                            "Arrange", "Chart"]
     checks = {a.text(): a.isChecked() for a, _op in w._element_tab._checks}
     assert checks["Columns"] and not checks["Pie"] and checks["Medium"]
+    # kTeX v730: the value axis starts at 0 unless switched off.
+    assert checks["Start at 0"]
     # Another kind: the same tab, rebuilt and renamed.
     w._ktex.action("ins_checklist").trigger()
     assert rb.tabText(rb.indexOf(tab)) == "Checklist"
