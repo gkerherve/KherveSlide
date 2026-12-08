@@ -882,3 +882,28 @@ def test_align_distribute_and_nudge_from_the_window(monkeypatch):
     labels = [a.text() for a in m.actions()]
     assert "Distribute Horizontally" in labels and "Align to Slide" in labels
     w.close()
+
+
+def test_ctrl_drag_leaves_a_copy_behind(monkeypatch):
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    a = SlideShape(x=0.1, y=0.1, w=0.1, h=0.1, fill="#4472C4", group=3)
+    w.slide.objects.append(a)
+    n = len(w.slide.objects)
+    a.x, a.y = 0.5, 0.4                       # where the drag left it
+    w.scene.duplicateDragged.emit([(a, 0.1, 0.1)])
+    assert len(w.slide.objects) == n + 1
+    c = w.slide.objects[-1]
+    assert (a.x, a.y) == (0.1, 0.1) and (c.x, c.y) == (0.5, 0.4)
+    assert c.fill == "#4472C4" and c.group not in (0, 3)
+    assert [it.obj for it in w._selected_items()] == [c]
+    w.close()
+
+
+def test_shift_line_end_snaps_to_45_degrees():
+    from PySide6.QtCore import QPointF
+    from kherveslide.canvas import snap_45
+    p = snap_45(QPointF(0, 0), QPointF(100, 8))
+    assert abs(p.y()) < 1e-6 and p.x() > 99
+    p = snap_45(QPointF(0, 0), QPointF(50, 46))
+    assert abs(p.x() - p.y()) < 1e-6

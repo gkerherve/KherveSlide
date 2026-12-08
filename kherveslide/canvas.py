@@ -431,6 +431,22 @@ MIN_PX = 24.0                   # smallest box dimension
 ROT_OFF = 26.0                  # the rotate handle's distance above the box
 
 
+def shift_held() -> bool:
+    from PySide6.QtWidgets import QApplication
+    return bool(QApplication.keyboardModifiers() & Qt.ShiftModifier)
+
+
+def snap_45(fixed: QPointF, p: QPointF) -> QPointF:
+    """*p* moved onto the nearest 0 / 45 / 90° ray from *fixed* (Shift
+    while drawing a line, as PowerPoint)."""
+    v = p - fixed
+    n = math.hypot(v.x(), v.y())
+    if n < 1e-9:
+        return p
+    a = round(math.atan2(v.y(), v.x()) / (math.pi / 4)) * (math.pi / 4)
+    return QPointF(fixed.x() + n * math.cos(a), fixed.y() + n * math.sin(a))
+
+
 def snap_angle(deg: float, fine: bool = False) -> float:
     """A dragged angle as PowerPoint gives it: in (-180, 180], whole
     degrees, held at 0 / 90 / 180 / -90 within 3°; *fine* (Shift) snaps to
@@ -1001,13 +1017,15 @@ class BoxItem(QGraphicsObject):
                 y = self._start_pos.y() + self._start_rect.height() - MIN_PX
             h = MIN_PX
         # Locked aspect (e.g. pictures): corner drags keep the box ratio.
-        if self._aspect_locked() and hd in (TL, TR, BL, BR) \
+        keep = self._aspect_locked() or bool(
+            event.modifiers() & Qt.ShiftModifier)
+        if keep and hd in (TL, TR, BL, BR) \
                 and self._start_rect.height() > 0:
             ratio = self._start_rect.width() / self._start_rect.height()
             h = max(MIN_PX, w / ratio)
             if hd in _TOP:
                 y = self._start_pos.y() + self._start_rect.height() - h
-        if hasattr(sc, "smart_rect") and not self._aspect_locked():
+        if hasattr(sc, "smart_rect") and not keep:
             edges = ([*("l" if hd in _LEFT else "r" if hd in _RIGHT else "")]
                      + [*("t" if hd in _TOP else "b" if hd in _BOTTOM else "")])
             r = sc.smart_rect(QRectF(x, y, w, h), exclude=self, move=False,
@@ -1081,6 +1099,13 @@ class BoxItem(QGraphicsObject):
             # Allow parking a box on the grey pasteboard around the slide (it
             # just won't render in the PDF) — clamp only to the scene rect so
             # it can't be dragged out of reach entirely.
+            # Shift: straight across or straight down, as PowerPoint.
+            start = getattr(sc, "_press_pos", {}).get(self)
+            if start is not None and shift_held():
+                if abs(pos.x() - start.x()) >= abs(pos.y() - start.y()):
+                    pos = QPointF(pos.x(), start.y())
+                else:
+                    pos = QPointF(start.x(), pos.y())
             sr = sc.sceneRect()
             nx = min(max(sr.left(), pos.x()), sr.right() - self._rect.width())
             ny = min(max(sr.top(), pos.y()), sr.bottom() - self._rect.height())
@@ -2256,9 +2281,13 @@ class LineBoxItem(BoxItem):
         if hasattr(sc, "snap_point"):
             sp = sc.snap_point(sp, exclude=self)
         cw, ch, ox, oy = self._content()
+        o = self.obj
+        if event.modifiers() & Qt.ShiftModifier:
+            fxd, fyd = ((o.x, o.y) if self._drag_end == "P2"
+                        else (o.x + o.w, o.y + o.h))
+            sp = snap_45(QPointF(ox + fxd * cw, oy + fyd * ch), sp)
         fx = (sp.x() - ox) / cw
         fy = (sp.y() - oy) / ch
-        o = self.obj
         if self._drag_end == "P2":
             o.w = round(fx - o.x, 4)
             o.h = round(fy - o.y, 4)
@@ -2607,6 +2636,34 @@ class SlideScene(QGraphicsScene):
         return r
 
     _multi_start = None
+    # Ctrl / Cmd (or Alt) held when a drag ends: leave a copy behind.
+    # [(object, x, y) where it was before the drag].
+    duplicateDragged = Signal(list)
+
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+        sel = [it for it in self.selectedItems() if isinstance(it, BoxItem)]
+        # Ctrl-click on an unselected box selects it only on release: the
+        # box under the mouse is being dragged all the same.
+        g = self.mouseGrabberItem()
+        if isinstance(g, BoxItem) and g not in sel:
+            sel.append(g)
+        self._press_pos = {it: QPointF(it.pos()) for it in sel}
+        self._press_model = [(it.obj, it.obj.x, it.obj.y) for it in sel
+                             if hasattr(it.obj, "x")]
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        start = getattr(self, "_press_model", None) or []
+        self._press_pos = {}
+        self._press_model = []
+        if not (event.modifiers() & (Qt.ControlModifier | Qt.AltModifier
+                                     | Qt.MetaModifier)):
+            return
+        moved = [(o, x, y) for o, x, y in start
+                 if abs(o.x - x) > 1e-4 or abs(o.y - y) > 1e-4]
+        if moved:
+            self.duplicateDragged.emit(moved)
 
     def snap_selection(self, item, value: QPointF) -> QPointF:
         """A group (or several selected boxes) dragged together snaps as

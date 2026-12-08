@@ -2590,6 +2590,7 @@ class SlideWindow(QMainWindow):
         nh.addWidget(self._nav_list_panel)
 
         self.scene = SlideScene(self.deck.aspect)
+        self.scene.duplicateDragged.connect(self._duplicate_dragged)
         self.scene.grid_frac = 1.0 / max(2, getattr(self, "_grid_divisions", 40))
         self.scene.selectionChanged.connect(self._on_selection)
         self.view = SlideView(self.scene)
@@ -6061,6 +6062,31 @@ class SlideWindow(QMainWindow):
         step = 0.002 if fine else 0.01
         if arrange.nudge(objs, dx * step, dy * step):
             self._arranged(objs)
+
+    def _duplicate_dragged(self, moved) -> None:
+        """Ctrl / Cmd-drag (or Alt-drag): the dragged objects are copies,
+        the originals stay where they were — as PowerPoint. The copies go
+        on top and stay selected; one undo step."""
+        objs = self.slide.objects
+        gids = {}
+        nxt = max([getattr(o, "group", 0) for o in objs] + [0]) + 1
+        copies = []
+        for o, x, y in moved:
+            if o not in objs:
+                continue
+            c = copy.deepcopy(o)
+            g = getattr(o, "group", 0)
+            if g:
+                if g not in gids:
+                    gids[g] = nxt
+                    nxt += 1
+                c.group = gids[g]
+            o.x, o.y = x, y                   # the original stays put
+            copies.append(c)
+        if copies:
+            objs.extend(copies)
+            self.scene.clearSelection()
+            self._arranged(copies)
 
     def _zorder(self, how):
         item = self._selected_item()
