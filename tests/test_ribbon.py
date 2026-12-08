@@ -953,3 +953,29 @@ def test_guides_show_snap_drag_and_save(monkeypatch):
     from kherveslide.model import deck_from_json, deck_to_json
     assert deck_from_json(deck_to_json(w.deck)).guides[0] == ["v", 0.3]
     w.close()
+
+
+def test_scribble_drawn_with_the_mouse_becomes_a_shape(monkeypatch):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    w.resize(1200, 800)
+    w.show()
+    w.slide.objects.clear()
+    w._reload_scene()
+    w._start_drawing("scribble")
+    vp = w.view.viewport()
+    c = vp.rect().center()
+    QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, c)
+    for k in range(1, 20):
+        QTest.mouseMove(vp, c + QPoint(8 * k, (k % 4) * 10))
+    QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier,
+                       c + QPoint(160, 0))
+    shapes = [o for o in w.slide.objects if isinstance(o, SlideShape)]
+    assert len(shapes) == 1 and shapes[0].shape == "scribble"
+    s = shapes[0]
+    assert 3 <= len(s.points) <= 40 and s.w > 0.05
+    assert all(0 <= u <= 1 and 0 <= v <= 1 for u, v in s.points)
+    assert w.view.draw_mode == ""               # one drawing, then done
+    w.close()

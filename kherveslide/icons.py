@@ -4468,3 +4468,28 @@ def align_objects(how: str = "left") -> QIcon:
             c.rect(7, y, 10, 5, fill=blue if y == 9.5 else paper, r=1)
         c.line(20.5, 1, 20.5, 23, w=1.0)
     return c.done()
+
+
+def scribble_tool() -> QIcon:
+    """A wavy pen stroke (Draw ▸ Scribble)."""
+    c = _W()
+    path = QPainterPath(QPointF(3, 18))
+    path.cubicTo(QPointF(6, 4), QPointF(10, 22), QPointF(13, 10))
+    path.cubicTo(QPointF(15, 3), QPointF(19, 14), QPointF(21, 6))
+    c.p.setPen(_pen(_blue(), 1.8))
+    c.p.setBrush(Qt.NoBrush)
+    c.p.drawPath(path)
+    return c.done()
+
+
+def freeform_tool() -> QIcon:
+    """A drawn, filled blob with a pen point (Draw ▸ Freeform)."""
+    c = _W()
+    path = QPainterPath(QPointF(4, 14))
+    path.cubicTo(QPointF(3, 5), QPointF(13, 2), QPointF(19, 7))
+    path.cubicTo(QPointF(23, 11), QPointF(17, 21), QPointF(10, 20))
+    path.cubicTo(QPointF(6, 20), QPointF(5, 17), QPointF(4, 14))
+    c.p.setPen(_pen(_fg(), 1.3))
+    c.p.setBrush(_tint())
+    c.p.drawPath(path)
+    return c.done()

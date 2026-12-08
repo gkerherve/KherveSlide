@@ -3206,3 +3206,28 @@ def test_deck_guides_round_trip_and_bad_entries_dropped():
     raw = json.loads(deck_to_json(d))
     raw["guides"] = [["x", 1], "junk", ["h", 0.1]]
     assert deck_from_json(json.dumps(raw)).guides == [["h", 0.1]]
+
+
+def test_drawn_shapes_points_round_trip_and_serialize():
+    from kherveslide.model import (Deck, Slide, SlideShape, deck_from_json,
+                                   deck_to_json)
+    from kherveslide.serializer import serialize_deck
+    pts = [[0.0, 1.0], [0.5, 0.0], [1.0, 0.8]]
+    s = SlideShape(shape="scribble", points=pts, fill="")
+    f = SlideShape(shape="freeform", points=pts, fill="#DCE6F2")
+    d = Deck(slides=[Slide(objects=[s, f])])
+    back = deck_from_json(deck_to_json(d)).slides[0].objects
+    assert back[0].points == pts and back[1].shape == "freeform"
+    tex = serialize_deck(d)
+    paths = [ln for ln in tex.splitlines() if ln.startswith("\\path[")]
+    assert len(paths) == 2
+    assert "cycle" not in paths[0] and paths[0].count(" -- ") == 2
+    assert paths[1].rstrip(";").endswith("-- cycle")
+
+
+def test_simplify_keeps_corners_and_drops_the_rest():
+    from kherveslide.shapes import simplify
+    line = [[i / 100, 0.0] for i in range(101)]
+    assert simplify(line) == [[0.0, 0.0], [1.0, 0.0]]
+    vee = [[i / 50, abs(i - 25) / 25] for i in range(51)]
+    assert len(simplify(vee)) == 3

@@ -3617,3 +3617,18 @@ TIPS["Guides|View ▸ Show"] = {
             "guide adds more. They are saved with the presentation and "
             "never print.",
     "latex": "Nothing: guides are only on the canvas."}
+
+TIPS["Scribble|Draw ▸ Draw on the Slide"] = {
+    "title": "Scribble",
+    "what": "Draw on the slide with the mouse, as a pen: click Scribble, "
+            "then drag. The stroke becomes a line you can move, resize, "
+            "recolour and thicken (Shape Format ▸ Line). Esc cancels. Also "
+            "in Insert ▸ Shapes ▸ Lines.",
+    "latex": "A TikZ path through the stroke's points (simplified to a few "
+             "dozen)."}
+TIPS["Freeform|Draw ▸ Draw on the Slide"] = {
+    "title": "Freeform",
+    "what": "Draw a shape of your own: click Freeform, then drag round it; "
+            "it closes itself and gets a fill you can change like any "
+            "shape's. Esc cancels. Also in Insert ▸ Shapes ▸ Lines.",
+    "latex": "A closed TikZ path (-- cycle) through the drawn points."}

@@ -753,7 +753,7 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
     """Build (color-defs, path-options, path-body) for a shape from its
     normalised outline. *pt(nx, ny)* formats a box-relative point as a tikz
     coordinate; *center*/*xr*/*yr* size the ellipse case."""
-    kind = _shapes.outline(_eff_shape(obj))
+    kind = _shapes.outline(_eff_shape(obj), getattr(obj, "points", None))
     if getattr(obj, "flip_h", False) or getattr(obj, "flip_v", False):
         # A mirror image: every outline point reflected in the box.
         _pt0 = pt
@@ -795,6 +795,8 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
         body = f"{center} ellipse [x radius={xr}, y radius={yr}]"
     elif kind[0] == "rect":
         body = f"{pt(0, 0)} rectangle {pt(1, 1)}"
+    elif kind[0] == "open":                # a scribble: no closing edge
+        body = " -- ".join(pt(nx, ny) for nx, ny in kind[1])
     else:
         body = " -- ".join(pt(nx, ny) for nx, ny in kind[1]) + " -- cycle"
     band = accent_band(obj)

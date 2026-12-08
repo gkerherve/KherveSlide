@@ -1834,6 +1834,11 @@ class SlideWindow(QMainWindow):
             A(icons.drawing, "Draw", self._add_drawing)],
             rows=[[A(icons.line_tool, "Line", self._add_line)],
                   [A(icons.arrow_tool, "Arrow", self._add_arrow)]], text=True)
+        drw.add_group("Draw on the Slide", large=[
+            A(icons.scribble_tool, "Scribble",
+              lambda: self._start_drawing("scribble")),
+            A(icons.freeform_tool, "Freeform",
+              lambda: self._start_drawing("freeform"))])
         drw.add_group("Shapes", large=[shapes_btn, self.act_flowchart,
                                        text_box, picture])
         drw.add_group("Text", large=[
@@ -2390,7 +2395,48 @@ class SlideWindow(QMainWindow):
         self._select_last()
         self._touch_current()
 
+    def _start_drawing(self, mode: str) -> None:
+        """Draw ▸ Scribble / Freeform: the next drag on the slide draws."""
+        self._finish_edit()
+        self.scene.clearSelection()
+        self.view.set_draw_mode(mode)
+        self.view.setFocus()
+        self.statusBar().showMessage(
+            ("Scribble: drag on the slide to draw" if mode == "scribble"
+             else "Freeform: drag round the shape you want — it closes "
+             "itself") + " (Esc cancels)", 6000)
+
+    def _stroke_drawn(self, pts, mode: str) -> None:
+        """A drawn stroke (scene points) becomes a shape on the slide: its
+        box is the stroke's, its points relative to that box."""
+        from . import shapes as _sh
+        from .canvas import page_size_px
+        pw, ph, _fs = page_size_px(self.deck.aspect, self.deck.page_w_cm,
+                                   self.deck.page_h_cm)
+        g = self.deck.gap
+        cw, ch, ox, oy = (1 - 2 * g) * pw, (1 - 2 * g) * ph, g * pw, g * ph
+        fx = [(p.x() - ox) / cw for p in pts]
+        fy = [(p.y() - oy) / ch for p in pts]
+        x0, x1, y0, y1 = min(fx), max(fx), min(fy), max(fy)
+        w, h = max(x1 - x0, 0.005), max(y1 - y0, 0.005)
+        rel = [[(a - x0) / w, (b - y0) / h] for a, b in zip(fx, fy)]
+        rel = _sh.simplify(rel, 0.006)
+        if mode == "freeform" and len(rel) < 3:
+            return
+        obj = SlideShape(shape=mode, x=round(x0, 4), y=round(y0, 4),
+                         w=round(w, 4), h=round(h, 4),
+                         points=[[round(u, 4), round(v, 4)] for u, v in rel],
+                         fill="#DCE6F2" if mode == "freeform" else "",
+                         border_color="#2B579A" if mode == "freeform"
+                         else "#000000",
+                         border_width=1.5 if mode == "freeform" else 2.25)
+        self.slide.objects.append(obj)
+        self._arranged([obj])
+
     def _insert_gallery_shape(self, key: str) -> None:
+        if key in ("scribble", "freeform"):
+            self._start_drawing(key)
+            return
         if key == "line":
             self._add_line()
         elif key == "arrow":
@@ -2613,6 +2659,7 @@ class SlideWindow(QMainWindow):
         self.view.imageDropped.connect(self._on_image_dropped)
         self.view.deleteRequested.connect(self._delete_selected)
         self.view.nudgeRequested.connect(self._nudge)
+        self.view.strokeDrawn.connect(self._stroke_drawn)
         self.view.contextMenuRequested.connect(self._canvas_context_menu)
         self.view.furnitureDoubleClicked.connect(self._edit_furniture)
         # Re-render the theme backdrop at the new resolution after a zoom

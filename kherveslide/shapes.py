@@ -116,9 +116,41 @@ def card_fields(key: str) -> dict | None:
                 accent_side=side, accent_size=0.1 if tall else 0.06)
 
 
-def outline(shape: str):
+# Drawn shapes: their outline is the object's own points.
+DRAWN = ("freeform", "scribble")
+
+
+def simplify(pts, tol: float = 0.004) -> list:
+    """A drawn stroke with fewer points (Ramer–Douglas–Peucker), so a
+    scribble stays a few dozen points in the LaTeX, not hundreds."""
+    pts = [tuple(p) for p in pts]
+    if len(pts) < 3:
+        return [list(p) for p in pts]
+
+    def rdp(a, b):
+        (x1, y1), (x2, y2) = pts[a], pts[b]
+        dx, dy = x2 - x1, y2 - y1
+        n = (dx * dx + dy * dy) ** 0.5
+        far, idx = -1.0, -1
+        for i in range(a + 1, b):
+            x, y = pts[i]
+            d = (abs(dy * x - dx * y + x2 * y1 - y2 * x1) / n if n > 1e-12
+                 else ((x - x1) ** 2 + (y - y1) ** 2) ** 0.5)
+            if d > far:
+                far, idx = d, i
+        if far > tol:
+            return rdp(a, idx)[:-1] + rdp(idx, b)
+        return [pts[a], pts[b]]
+    return [list(p) for p in rdp(0, len(pts) - 1)]
+
+
+def outline(shape: str, points=None):
     """Return a structured description of *shape*:
-    ('ellipse',) | ('rect', rounded_bool) | ('poly', [(x, y), ...])."""
+    ('ellipse',) | ('rect', rounded_bool) | ('poly', [(x, y), ...]) |
+    ('open', [(x, y), ...]) for a scribble (*points*: a drawn shape's)."""
+    if shape in DRAWN and points and len(points) >= 2:
+        return ("open" if shape == "scribble" else "poly",
+                [tuple(p) for p in points])
     if shape in ("ellipse", "circle"):
         return ("ellipse",)
     if shape == "rounded_rect":
@@ -131,12 +163,12 @@ def outline(shape: str):
     return ("rect", False)
 
 
-def qt_path(shape: str, rect, radius: float | None = None):
+def qt_path(shape: str, rect, radius: float | None = None, points=None):
     """Build a QPainterPath for *shape* filling *rect* (a QRectF).
     *radius*: a rounded rectangle's corner radius in px (the PDF's 6 pt
     on the canvas); default a share of the shape (icons, previews)."""
     from PySide6.QtGui import QPainterPath
-    kind = outline(shape)
+    kind = outline(shape, points)
     path = QPainterPath()
     if kind[0] == "ellipse":
         path.addEllipse(rect)
@@ -155,5 +187,6 @@ def qt_path(shape: str, rect, radius: float | None = None):
         for nx, ny in pts[1:]:
             path.lineTo(rect.x() + nx * rect.width(),
                         rect.y() + ny * rect.height())
-        path.closeSubpath()
+        if kind[0] != "open":
+            path.closeSubpath()
     return path

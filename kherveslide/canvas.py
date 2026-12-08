@@ -2442,7 +2442,8 @@ class ShapeBoxItem(BoxItem):
         fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
         # TikZ's "rounded corners=6pt", as the serializer writes it.
         path = _shapes.qt_path(effective_shape(obj), r,
-                               radius=6.0 * self._font_scale)
+                               radius=6.0 * self._font_scale,
+                               points=getattr(obj, "points", None))
         if fh or fv:
             from PySide6.QtGui import QTransform
             cx, cy = r.center().x(), r.center().y()
@@ -2993,6 +2994,8 @@ class SlideView(QGraphicsView):
     deleteRequested = Signal()            # Delete pressed with a selection
     # Arrow keys with a selection: (dx, dy, fine) — Alt / Ctrl for a hair.
     nudgeRequested = Signal(int, int, bool)
+    # A stroke drawn in Scribble / Freeform mode: (scene points, mode).
+    strokeDrawn = Signal(list, str)
     contextMenuRequested = Signal(object, object)   # (globalPos, scenePos)
     zoomChanged = Signal()                # zoomed, or fitted to the window
     # A header / footer box double-clicked: ("date" | "footer" | "number"
@@ -3010,8 +3013,51 @@ class SlideView(QGraphicsView):
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
         self.setAcceptDrops(True)
         self.fit_mode = True
+        # Drawing on the slide (Draw ▸ Scribble / Freeform): "" = off.
+        self.draw_mode = ""
+        self._stroke: list[QPointF] = []
+
+    # -- drawing with the mouse, as PowerPoint's Scribble / Freeform -----
+    def set_draw_mode(self, mode: str) -> None:
+        """Start ("scribble" / "freeform") or stop ("") drawing: the next
+        drag on the slide draws; Esc cancels."""
+        self.draw_mode = mode
+        self._stroke = []
+        self.viewport().setCursor(Qt.CrossCursor if mode else Qt.ArrowCursor)
+        self.setDragMode(QGraphicsView.NoDrag)
+        self.viewport().update()
+
+    def _draw_press(self, event) -> bool:
+        if not self.draw_mode or event.button() != Qt.LeftButton:
+            return False
+        self._stroke = [self.mapToScene(event.position().toPoint())]
+        event.accept()
+        return True
+
+    def _draw_move(self, event) -> bool:
+        if not self.draw_mode:
+            return False
+        if self._stroke and event.buttons() & Qt.LeftButton:
+            p = self.mapToScene(event.position().toPoint())
+            if (p - self._stroke[-1]).manhattanLength() >= 1.5:
+                self._stroke.append(p)
+                self.viewport().update()
+        event.accept()
+        return True
+
+    def _draw_release(self, event) -> bool:
+        if not self.draw_mode:
+            return False
+        stroke, mode = self._stroke, self.draw_mode
+        self.set_draw_mode("")             # one drawing, as PowerPoint
+        if len(stroke) >= 2:
+            self.strokeDrawn.emit(stroke, mode)
+        event.accept()
+        return True
 
     def mousePressEvent(self, event):
+        if self._draw_press(event):
+            return
         # Alt+click cycles selection down through overlapping boxes, so a
         # shape hidden under a text box can still be picked (the topmost box
         # otherwise swallows every click).
@@ -3056,7 +3102,14 @@ class SlideView(QGraphicsView):
                 return
         super().mouseDoubleClickEvent(event)
 
+    def mouseReleaseEvent(self, event):
+        if self._draw_release(event):
+            return
+        super().mouseReleaseEvent(event)
+
     def mouseMoveEvent(self, event):
+        if self._draw_move(event):
+            return
         super().mouseMoveEvent(event)
         slot = (self._slot_at(event.position().toPoint())
                 if not event.buttons() else None)
@@ -3078,6 +3131,20 @@ class SlideView(QGraphicsView):
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
+        if self._stroke and len(self._stroke) > 1:
+            painter.save()
+            painter.setRenderHint(QPainter.Antialiasing, True)
+            pen = QPen(QColor("#2B579A"), 2)
+            pen.setCosmetic(True)
+            pen.setCapStyle(Qt.RoundCap)
+            pen.setJoinStyle(Qt.RoundJoin)
+            painter.setPen(pen)
+            from PySide6.QtGui import QPolygonF
+            pts = list(self._stroke)
+            if self.draw_mode == "freeform":
+                pts.append(pts[0])
+            painter.drawPolyline(QPolygonF(pts))
+            painter.restore()
         # The hovered header / footer box, outlined as PowerPoint shows a
         # placeholder.
         sc = self.scene()
@@ -3097,6 +3164,10 @@ class SlideView(QGraphicsView):
         painter.restore()
 
     def keyPressEvent(self, event):
+        if self.draw_mode and event.key() == Qt.Key_Escape:
+            self.set_draw_mode("")                 # cancel the drawing
+            event.accept()
+            return
         # Delete the selected object — but NOT while editing text: then the
         # inline editor is the scene's focus item and must get Delete itself.
         if event.key() == Qt.Key_Delete and self.scene() \

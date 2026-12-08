@@ -311,6 +311,10 @@ class SlideShape:
     text_valign: str = "middle"  # top | middle | bottom
     text_font: str = ""
     text_spacing: float = 1.0
+    # A drawn shape (shape "freeform", closed, or "scribble", an open pen
+    # stroke): its outline as [u, v] fractions of the box, as PowerPoint's
+    # Freeform. Empty for every other shape.
+    points: list = field(default_factory=list)
     type: str = "SlideShape"
 
 
@@ -780,6 +784,9 @@ def _build_object(d: dict) -> SlideObject:
             text_valign=str(d.get("text_valign", "middle")),
             text_font=str(d.get("text_font", "")),
             text_spacing=float(d.get("text_spacing", 1.0)),
+            points=[[float(p[0]), float(p[1])]
+                    for p in d.get("points", []) or []
+                    if isinstance(p, (list, tuple)) and len(p) == 2],
         )
     if t == "SlideVideo":
         return SlideVideo(
