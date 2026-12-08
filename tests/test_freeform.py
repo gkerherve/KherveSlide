@@ -143,3 +143,16 @@ def test_elbow_is_written_through_its_bends():
     tex = serialize(Deck(slides=[Slide(objects=[ln])]))
     draw = [l for l in tex.splitlines() if "\\draw[line width" in l][0]
     assert draw.count(" -- ") == 3
+
+
+def test_turned_triangle_snaps_by_its_own_corners():
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from kherveslide.canvas import ShapeBoxItem
+    it = ShapeBoxItem(SlideShape(shape="triangle", x=0.1, y=0.1, w=0.3,
+                                 h=0.3, rotation=90), 1000, 562)
+    pts = it.snap_local()
+    assert len(pts) == 3 + 3 + 1             # corners, side middles, centre
+    r, c = it._rect, it._rect.center()
+    # turned 90°: the apex (top middle) now points right of the centre
+    assert pts[0].x() > c.x() + r.height() / 2 - 1

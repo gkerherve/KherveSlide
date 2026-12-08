@@ -842,7 +842,41 @@ class BoxItem(QGraphicsObject):
             return None
         return QPointF(self._rect.center().x(), self._rect.top() - ROT_OFF)
 
+    def _angle(self) -> float:
+        return (getattr(self.obj, "rotation", 0.0) or 0.0) \
+            if self.ROTATABLE else 0.0
+
+    def _unrot(self, pos: QPointF) -> QPointF:
+        """*pos* in the box's own (unturned) frame: the frame and handles
+        turn with the object, as PowerPoint's."""
+        a = self._angle()
+        if not a:
+            return pos
+        c = self._rect.center()
+        t = math.radians(-a)
+        dx, dy = pos.x() - c.x(), pos.y() - c.y()
+        return QPointF(c.x() + dx * math.cos(t) - dy * math.sin(t),
+                       c.y() + dx * math.sin(t) + dy * math.cos(t))
+
+    def snap_local(self) -> list:
+        """Points other objects snap to, in item coords: the corners, the
+        middle of each side and the centre — turned with the object."""
+        r = self._rect
+        c = r.center()
+        pts = [r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft(),
+               QPointF(c.x(), r.top()), QPointF(r.right(), c.y()),
+               QPointF(c.x(), r.bottom()), QPointF(r.left(), c.y())]
+        a = self._angle()
+        if a:
+            t = math.radians(a)
+            pts = [QPointF(c.x() + (p.x() - c.x()) * math.cos(t)
+                           - (p.y() - c.y()) * math.sin(t),
+                           c.y() + (p.x() - c.x()) * math.sin(t)
+                           + (p.y() - c.y()) * math.cos(t)) for p in pts]
+        return pts + [c]
+
     def _on_rot_handle(self, pos: QPointF) -> bool:
+        pos = self._unrot(pos)
         c = self._rot_handle()
         return c is not None and (pos - c).manhattanLength() <= HANDLE * 1.6
 
@@ -874,6 +908,12 @@ class BoxItem(QGraphicsObject):
     def boundingRect(self) -> QRectF:
         m = HANDLE + 1
         top = ROT_OFF + m if self.ROTATABLE else m
+        if self._angle():
+            # Turned: the frame and rotate handle swing round the centre.
+            c = self._rect.center()
+            rad = math.hypot(self._rect.width(), self._rect.height()) / 2 \
+                + ROT_OFF + m
+            return QRectF(c.x() - rad, c.y() - rad, 2 * rad, 2 * rad)
         return self._rect.adjusted(-m, -top, m, m)
 
     def _handle_rects(self) -> dict[int, QRectF]:
@@ -890,6 +930,7 @@ class BoxItem(QGraphicsObject):
     def _handle_at(self, pos: QPointF) -> int | None:
         # Locked boxes can still be *resized* (e.g. to size a picture or set
         # a column's width) — they just can't be dragged to a new position.
+        pos = self._unrot(pos)
         for h, rect in self._handle_rects().items():
             if rect.contains(pos):
                 return h
@@ -1016,6 +1057,10 @@ class BoxItem(QGraphicsObject):
         if hasattr(sc, "snap_point"):
             sp = sc.snap_point(sp, exclude=self)
         d = sp - self._press_scene
+        if self._angle():
+            t = math.radians(-self._angle())
+            d = QPointF(d.x() * math.cos(t) - d.y() * math.sin(t),
+                        d.x() * math.sin(t) + d.y() * math.cos(t))
         x, y = self._start_pos.x(), self._start_pos.y()
         w, h = self._start_rect.width(), self._start_rect.height()
         hd = self._resize_handle
@@ -1111,7 +1156,9 @@ class BoxItem(QGraphicsObject):
             if (hasattr(sc, "smart_rect") and sc.mouseGrabberItem() is self
                     and len(sc.selectedItems()) <= 1):
                 pos = sc.smart_rect(QRectF(pos, self._rect.size()),
-                                    exclude=self).topLeft()
+                                    exclude=self,
+                                    points=[pos + p for p in
+                                            self.snap_local()]).topLeft()
             elif (hasattr(sc, "smart_rect") and len(sc.selectedItems()) > 1
                     and sc.mouseGrabberItem() in sc.selectedItems()):
                 pos = sc.snap_selection(self, QPointF(value))
@@ -1164,7 +1211,15 @@ class BoxItem(QGraphicsObject):
                 painter.drawRect(self._rect)
                 self._paint_lock(painter)
             return
-        # PowerPoint's selection: a thin grey frame, round white handles.
+        # PowerPoint's selection: a thin grey frame, round white handles,
+        # turned with the object.
+        a = self._angle()
+        if a:
+            painter.save()
+            c = self._rect.center()
+            painter.translate(c)
+            painter.rotate(a)
+            painter.translate(-c)
         pen = QPen(QColor(SEL_FRAME), 1)
         pen.setCosmetic(True)
         painter.setPen(pen)
@@ -1177,6 +1232,8 @@ class BoxItem(QGraphicsObject):
         c = self._rot_handle()
         if c is not None:
             self._paint_rot_handle(painter, c)
+        if a:
+            painter.restore()
         self._paint_lock(painter)
 
     def _paint_rot_handle(self, painter, c: QPointF) -> None:
@@ -2355,6 +2412,11 @@ class LineBoxItem(BoxItem):
         p1, p2 = self._endpoints_local()
         return [self.mapToScene(p1), self.mapToScene(p2)]
 
+    def snap_local(self) -> list:
+        """A line snaps by its two ends and its middle."""
+        p1, p2 = self._endpoints_local()
+        return [p1, p2, (p1 + p2) / 2]
+
     def mouseMoveEvent(self, event):
         if self._drag_end is None:
             super().mouseMoveEvent(event)
@@ -2523,6 +2585,40 @@ class ShapeBoxItem(BoxItem):
     editable fill / outline / corners / rotation."""
 
     LOCKABLE = False
+
+    def snap_local(self) -> list:
+        """A shape snaps by its own corners (a triangle's three, turned and
+        flipped as drawn), the middle of each side and its centre; round
+        shapes by their box's points."""
+        from .shapes import outline
+        obj = self.obj
+        kind = outline(effective_shape(obj), getattr(obj, "points", None))
+        if kind[0] not in ("poly", "rings", "open"):
+            return super().snap_local()
+        if kind[0] == "rings":
+            ring = max(kind[1], key=len)
+        else:
+            ring = [tuple(p[:2]) for p in kind[1]]
+        r = self._rect
+        c = r.center()
+        fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
+        t = math.radians(obj.rotation or 0.0)
+        pts = []
+        for u, v in ring:
+            if fh:
+                u = 1 - u
+            if fv:
+                v = 1 - v
+            x, y = r.x() + u * r.width(), r.y() + v * r.height()
+            dx, dy = x - c.x(), y - c.y()
+            pts.append(QPointF(c.x() + dx * math.cos(t) - dy * math.sin(t),
+                               c.y() + dx * math.sin(t) + dy * math.cos(t)))
+        closed = kind[0] != "open"
+        mids = [(pts[i] + pts[(i + 1) % len(pts)]) / 2
+                for i in range(len(pts) if closed else len(pts) - 1)]
+        if len(pts) > 24:              # a drawn curve: its ends and box
+            return super().snap_local()
+        return pts + mids + [c]
 
     def shape(self) -> QPainterPath:
         """Hit only the shape's own outline (a triangle's three sides, a
@@ -2902,13 +2998,16 @@ class SlideScene(QGraphicsScene):
                     or not it.isVisible() or it.isSelected():
                 continue
             try:
-                r = it.scene_rect()
+                pts = [it.mapToScene(p) for p in it.snap_local()]
             except RuntimeError:
                 continue
-            for v in (r.left(), r.center().x(), r.right()):
-                xs.append((v, r.top(), r.bottom()))
-            for v in (r.top(), r.center().y(), r.bottom()):
-                ys.append((v, r.left(), r.right()))
+            top = min(p.y() for p in pts)
+            bot = max(p.y() for p in pts)
+            left = min(p.x() for p in pts)
+            right = max(p.x() for p in pts)
+            for p in pts:
+                xs.append((p.x(), top, bot))
+                ys.append((p.y(), left, right))
         return xs, ys
 
     @staticmethod
@@ -2924,7 +3023,8 @@ class SlideScene(QGraphicsScene):
         return best
 
     def smart_rect(self, rect: QRectF, exclude=None, move=True,
-                   edges=("l", "c", "r", "t", "m", "b")) -> QRectF:
+                   edges=("l", "c", "r", "t", "m", "b"),
+                   points=None) -> QRectF:
         """Snap *rect* (scene coords) to the guides and remember the lines
         to draw. *move*: shift the whole rect; else (a resize) move only
         the dragged *edges*."""
@@ -2936,8 +3036,16 @@ class SlideScene(QGraphicsScene):
         r = QRectF(rect)
         xv = {"l": r.left(), "c": r.center().x(), "r": r.right()}
         yv = {"t": r.top(), "m": r.center().y(), "b": r.bottom()}
-        dx = self._best([xv[k] for k in xv if k in edges], xs_t, thr)
-        dy = self._best([yv[k] for k in yv if k in edges], ys_t, thr)
+        if move and points:
+            # The moving object's own corners and side middles (a turned
+            # triangle's three corners, not its box).
+            xs_v = [p.x() for p in points]
+            ys_v = [p.y() for p in points]
+        else:
+            xs_v = [xv[k] for k in xv if k in edges]
+            ys_v = [yv[k] for k in yv if k in edges]
+        dx = self._best(xs_v, xs_t, thr)
+        dy = self._best(ys_v, ys_t, thr)
         if move:
             r.translate(dx or 0.0, dy or 0.0)
         else:
@@ -2952,6 +3060,23 @@ class SlideScene(QGraphicsScene):
                 if "b" in edges:
                     r.setBottom(r.bottom() + dy)
         # Every target the snapped box now lines up with gets its line.
+        if move and points:
+            sh = QPointF(dx or 0.0, dy or 0.0)
+            moved = [p + sh for p in points]
+            for v in {p.x() for p in moved}:
+                for t, a, b in xs_t:
+                    if abs(t - v) < 0.5:
+                        ys_ = [p.y() for p in moved]
+                        self._guides.append((t, min(a, min(ys_)), t,
+                                             max(b, max(ys_))))
+            for v in {p.y() for p in moved}:
+                for t, a, b in ys_t:
+                    if abs(t - v) < 0.5:
+                        xs_ = [p.x() for p in moved]
+                        self._guides.append((min(a, min(xs_)), t,
+                                             max(b, max(xs_)), t))
+            self.update()
+            return r
         for v in (r.left(), r.center().x(), r.right()):
             for t, a, b in xs_t:
                 if abs(t - v) < 0.5:
