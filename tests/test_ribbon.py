@@ -216,7 +216,10 @@ def test_autosave_writes_presentation_and_tex(monkeypatch, tmp_path):
     w._autosave_on = True
     w.deck.foot_center = "Autosaved"
     w._autosave()
-    assert "Autosaved" in w.path.read_text(encoding="utf-8")
+    import zipfile
+    with zipfile.ZipFile(w.path) as zf:         # a .kslide is a zip
+        assert "Autosaved" in zf.read("presentation.json").decode()
+        assert "talk.tex" in zf.namelist()
     assert list(tmp_path.glob("*.tex"))
     w._autosave_on = False
     w.close()

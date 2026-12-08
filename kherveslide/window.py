@@ -69,6 +69,7 @@ from .object_props import (
 )
 from .preview import PdfPreview
 from .overview import SlideOverview
+from . import kslide_file
 from .view_bar import VIEW_MASTER, VIEW_NORMAL, VIEW_OVERVIEW, ViewBar
 from .serializer import (
     serialize_deck, serialize_backdrop, deck_body_family, deck_typeface,
@@ -2254,9 +2255,10 @@ class SlideWindow(QMainWindow):
         if snapshot == getattr(self, "_saved_snapshot", None):
             return
         try:
-            self.path.write_text(snapshot, encoding="utf-8")
+            tex = serialize_deck(self.deck)
+            kslide_file.save(self.deck, self.path, serialize_deck)
             (self.path.parent / f"{self._deck_stem(self.path)}.tex"
-             ).write_text(serialize_deck(self.deck), encoding="utf-8")
+             ).write_text(tex, encoding="utf-8")
         except OSError as e:
             self.statusBar().showMessage(f"AutoSave failed: {e}", 6000)
             return
@@ -8314,11 +8316,16 @@ class SlideWindow(QMainWindow):
         if not path:
             return
         p = Path(path)
-        if p.suffix.lower() not in (".kslide", ".json"):
-            p = p.with_suffix(".kslide")
+        if p.suffix.lower() != ".kslide":
+            p = p.with_name(self._deck_stem(p) + ".kslide")
+        # Pictures given relative to the old place are read from there.
+        self._save_src = self.path.parent if self.path else None
         self.path = p
         self._update_title()
-        self._write_deck_to(p)
+        try:
+            self._write_deck_to(p)
+        finally:
+            self._save_src = None
 
     @staticmethod
     def _deck_stem(path: Path) -> str:
@@ -8335,14 +8342,27 @@ class SlideWindow(QMainWindow):
         meaningful content changes. Push runs on a background thread so a
         slow / dead remote can't freeze the window on every save."""
         snapshot = deck_to_json(self.deck)
-        path.write_text(snapshot, encoding="utf-8")
-        self._saved_snapshot = snapshot
         stem = self._deck_stem(path)
         try:
-            (path.parent / f"{stem}.tex").write_text(
-                serialize_deck(self.deck), encoding="utf-8")
+            tex = serialize_deck(self.deck)
         except Exception:
-            pass  # a .tex export failure must never block saving the model
+            tex = ""  # a .tex failure must never block saving the model
+        # The .kslide is one zip: presentation.json, the .tex and every
+        # picture it uses (kslide_file.py). The .tex beside it keeps the
+        # Git history readable.
+        try:
+            kslide_file.save(self.deck, path, serialize_deck,
+                             getattr(self, "_save_src", None) or path.parent)
+        except OSError as e:
+            QMessageBox.warning(self, "Save", f"Could not save:\n{e}")
+            return
+        self._saved_snapshot = snapshot
+        if tex:
+            try:
+                (path.parent / f"{stem}.tex").write_text(tex,
+                                                         encoding="utf-8")
+            except OSError:
+                pass
         self._add_recent(path)
 
         commit_msg = self._pending_commit_msg or (
@@ -8499,7 +8519,7 @@ class SlideWindow(QMainWindow):
             self._forget_recent(p)
             return
         try:
-            self.deck = deck_from_json(p.read_text(encoding="utf-8"))
+            self.deck = kslide_file.load(p, kslide_file.work_root())
             self._blank_pdf()
         except (ValueError, OSError) as e:
             QMessageBox.warning(self, "Open", str(e))

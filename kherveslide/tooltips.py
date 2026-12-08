@@ -42,9 +42,10 @@ TIPS = {
         "window."),
     "save": (
         "Save",
-        "Saves the presentation as a .kslide file — every slide, box, "
-        "picture link, the theme and the master. The first time it asks "
-        "where to save.",
+        "Saves the presentation as one .kslide file — a zip holding every "
+        "slide, box and setting (presentation.json), the beamer .tex and "
+        "every picture it uses, so it opens anywhere. The first time it "
+        "asks where to save.",
         ["Click Save (or press Ctrl+S).",
          "The first time, choose a folder and a name.",
          "Pictures, drawings and flowcharts go in a figures folder beside "
