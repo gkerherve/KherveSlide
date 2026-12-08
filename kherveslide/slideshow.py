@@ -542,7 +542,9 @@ class SlideScreen(QWidget):
                     self._videos.append(ov)
         pr = self._page_rect()
         for ov in self._videos:
-            ov.setGeometry(video_player.place(ov.info["rect"], pr))
+            # The media bar sits under the video's box, as PowerPoint's.
+            ov.setGeometry(video_player.place(ov.info["rect"], pr)
+                           .adjusted(0, 0, 0, ov.BAR + 4))
             ov.raise_()
         if self.bar is not None:
             self.bar.raise_()

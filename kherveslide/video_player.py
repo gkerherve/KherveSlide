@@ -90,6 +90,26 @@ def _clock(ms: int) -> str:
     return f"{h}:{m:02d}:{s_:02d}" if h else f"{m}:{s_:02d}"
 
 
+class _Scrubber(QSlider):
+    """The position bar: drag the knob, or click anywhere to jump there."""
+
+    from PySide6.QtCore import Signal as _Signal
+    jumped = _Signal(int)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(Qt.Horizontal, parent)
+
+    def mousePressEvent(self, event):
+        from PySide6.QtWidgets import QStyle
+        if event.button() == Qt.LeftButton and self.maximum() > 0:
+            v = QStyle.sliderValueFromPosition(
+                self.minimum(), self.maximum(),
+                int(event.position().x()), max(1, self.width()))
+            self.setValue(v)
+            self.jumped.emit(v)
+        super().mousePressEvent(event)
+
+
 class VideoOverlay(QWidget):
     """A player over a video's box on a slideshow screen, as PowerPoint's:
     the whole video (letterboxed, never cropped), a big play button while
@@ -131,8 +151,19 @@ class VideoOverlay(QWidget):
         self.big.setText("▶")
         self.big.resize(68, 68)
         # The bar: play / pause, position, time played / left.
+        # PowerPoint's media bar, UNDER the video: play / pause, a scrubber
+        # to drag or click, the time played and left, sound on / off.
         self.bar = QWidget(self)
-        self.bar.setStyleSheet("background: rgba(0,0,0,165); color: white;")
+        self.bar.setObjectName("mediabar")
+        self.bar.setStyleSheet(
+            "#mediabar { background: rgba(30,30,30,225); border-radius: 4px; }"
+            "QToolButton { color: white; border: 0; font-size: 14px; }"
+            "QSlider::groove:horizontal { height: 4px; background: #6b6b6b;"
+            " border-radius: 2px; }"
+            "QSlider::sub-page:horizontal { background: #ffffff;"
+            " border-radius: 2px; }"
+            "QSlider::handle:horizontal { background: white; width: 12px;"
+            " height: 12px; margin: -4px 0; border-radius: 6px; }")
         bl = QHBoxLayout(self.bar)
         bl.setContentsMargins(6, 2, 8, 2)
         bl.setSpacing(8)
@@ -142,14 +173,21 @@ class VideoOverlay(QWidget):
         self.btn.setStyleSheet("color: white; font-size: 14px; border: 0;")
         self.btn.clicked.connect(self.toggle)
         bl.addWidget(self.btn)
-        self.seek = QSlider(Qt.Horizontal, self.bar)
+        self.seek = _Scrubber(self.bar)
         self.seek.setFocusPolicy(Qt.NoFocus)
         self.seek.sliderMoved.connect(self.player.setPosition)
+        self.seek.jumped.connect(self.player.setPosition)
         bl.addWidget(self.seek, 1)
         self.time = QLabel("0:00 / −0:00", self.bar)
         self.time.setStyleSheet("background: transparent; color: white;"
                                 "font-size: 12px;")
         bl.addWidget(self.time)
+        self.mute = QToolButton(self.bar)
+        self.mute.setFocusPolicy(Qt.NoFocus)
+        self.mute.setText("🔊")
+        self.mute.setToolTip("Mute / unmute")
+        self.mute.clicked.connect(self._toggle_mute)
+        bl.addWidget(self.mute)
         self.player.durationChanged.connect(self._dur)
         self.player.positionChanged.connect(self._pos)
         self.player.playbackStateChanged.connect(lambda *_: self._sync())
@@ -161,6 +199,11 @@ class VideoOverlay(QWidget):
             # Show the first frame rather than a black box.
             self.player.play()
             QTimer.singleShot(80, self.player.pause)
+
+    def _toggle_mute(self) -> None:
+        a = self.player._audio
+        a.setMuted(not a.isMuted())
+        self.mute.setText("🔇" if a.isMuted() else "🔊")
 
     def _dur(self, d: int) -> None:
         self.seek.setRange(0, int(d))
@@ -195,12 +238,11 @@ class VideoOverlay(QWidget):
 
     def _layout(self) -> None:
         w, h = self.width(), self.height()
-        self.view.setGeometry(0, 0, w, h)
         from PySide6.QtCore import QRectF, QSizeF
-        self.scene.setSceneRect(QRectF(0, 0, w, h))
-        self.view.setSceneRect(QRectF(0, 0, w, h))
         # The whole video above the bar, letterboxed and centred.
-        vh = max(1, h - self.BAR)
+        vh = max(1, h - self.BAR - 4)
+        self.scene.setSceneRect(QRectF(0, 0, w, vh))
+        self.view.setSceneRect(QRectF(0, 0, w, vh))
         ns = self.item.nativeSize()
         if ns.width() > 0 and ns.height() > 0:
             k = min(w / ns.width(), vh / ns.height())
@@ -210,8 +252,9 @@ class VideoOverlay(QWidget):
         self.item.setSize(QSizeF(fw, fh))
         self.item.setPos((w - fw) / 2, (vh - fh) / 2)
         self.bar.setGeometry(0, h - self.BAR, w, self.BAR)
+        self.view.setGeometry(0, 0, w, vh)
         self.big.move((w - self.big.width()) // 2,
-                      (h - self.BAR - self.big.height()) // 2)
+                      (vh - self.big.height()) // 2)
         self.bar.raise_()
         self.big.raise_()
 

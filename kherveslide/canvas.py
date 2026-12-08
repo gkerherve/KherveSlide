@@ -1226,10 +1226,16 @@ class BoxItem(QGraphicsObject):
             if getattr(self, "_hover", False):
                 pen = QPen(QColor(0, 0, 0, 55), 1)
                 pen.setCosmetic(True)
+                painter.save()
+                if self._angle():          # turned with the object
+                    c = self._rect.center()
+                    painter.translate(c)
+                    painter.rotate(self._angle())
+                    painter.translate(-c)
                 painter.setPen(pen)
                 painter.setBrush(Qt.NoBrush)
                 painter.drawRect(self._rect)
-                self._paint_lock(painter)
+                painter.restore()
             return
         # PowerPoint's selection: a thin grey frame, round white handles,
         # turned with the object.
