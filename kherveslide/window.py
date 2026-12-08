@@ -2907,8 +2907,32 @@ class SlideWindow(QMainWindow):
         main one, or the layout master picked in the banner)."""
         if self._master_mode:
             lm = self._edited_layout_master()
-            return lm.slide if lm is not None else self.deck.master
+            return self._layout_view(lm) if lm is not None \
+                else self.deck.master
         return self.deck.slides[self.current]
+
+    def _layout_view(self, lm) -> Slide:
+        """A layout's master on the canvas, as PowerPoint shows it: its
+        graphics AND its placeholders ("Click to add title"…), all
+        editable. The view is one Slide over both lists;
+        :meth:`_sync_layout_view` splits it back (anything new is a
+        graphic)."""
+        v = getattr(self, "_lv", None)
+        if v is None or v[0] is not lm:
+            view = Slide(objects=list(lm.slide.objects) + list(lm.placeholders),
+                         bg=lm.slide.bg, bg_alpha=lm.slide.bg_alpha,
+                         layout=lm.name, hide_master=lm.slide.hide_master)
+            self._lv = v = (lm, view, {id(o) for o in lm.placeholders})
+        return v[1]
+
+    def _sync_layout_view(self) -> None:
+        v = getattr(self, "_lv", None)
+        if v is None:
+            return
+        lm, view, ph = v
+        lm.placeholders = [o for o in view.objects if id(o) in ph]
+        lm.slide.objects = [o for o in view.objects if id(o) not in ph]
+        lm.slide.bg, lm.slide.bg_alpha = view.bg, view.bg_alpha
 
     def _edited_layout_master(self):
         from .model import layout_master
@@ -2987,6 +3011,7 @@ class SlideWindow(QMainWindow):
         self._reload_all()
 
     def _reload_all(self):
+        self._sync_layout_view()
         if getattr(self, "_ptheme_actions", None):
             self._sync_theme_menus()
         self.act_deco.blockSignals(True)
@@ -3326,6 +3351,7 @@ class SlideWindow(QMainWindow):
             self._recompile_now()
 
     def _refresh_latex(self):
+        self._sync_layout_view()
         if getattr(self, "_autosave_on", False) and self.path is not None:
             self._autosave_timer.start()
         tex = serialize_deck(self.deck)
@@ -4928,11 +4954,21 @@ class SlideWindow(QMainWindow):
         return self._fill_layout_menu(
             menu, lambda n: self._add_slide_with_layout(n, row))
 
+    def _remove_slides(self, rows) -> None:
+        """Delete these slides. Deleting them all (e.g. to keep only a
+        PowerPoint file's masters) leaves one empty slide: a presentation
+        always has a slide to show. The masters and layouts stay."""
+        for r in sorted(set(rows), reverse=True):
+            if 0 <= r < len(self.deck.slides):
+                del self.deck.slides[r]
+        if not self.deck.slides:
+            self.deck.slides = [Slide()]
+        self.current = max(0, min(min(rows), len(self.deck.slides) - 1))
+
     def _del_slide(self):
-        if len(self.deck.slides) <= 1:
-            return
-        del self.deck.slides[self.current]
-        self.current = max(0, self.current - 1)
+        self._remove_slides([self.current])
+        self.current = max(0, self.current - 1) \
+            if len(self.deck.slides) > 1 else 0
         self._reload_all()
 
     def _move_slide(self, delta):
@@ -5063,16 +5099,11 @@ class SlideWindow(QMainWindow):
 
     def _cut_slides(self) -> None:
         rows = self._clip_rows()
-        if not rows or len(rows) >= len(self.deck.slides):
-            if rows:
-                self.statusBar().showMessage(
-                    "A presentation keeps at least one slide.", 4000)
+        if not rows:
             return
         self._copy_slides()
-        for r in sorted(rows, reverse=True):
-            del self.deck.slides[r]
+        self._remove_slides(rows)
         self._all_slides_selected = False
-        self.current = min(rows[0], len(self.deck.slides) - 1)
         self._reload_all()
 
     def _slides_on_clipboard(self):
@@ -5104,21 +5135,11 @@ class SlideWindow(QMainWindow):
             "act on all of them", 4000)
 
     def _delete_current_slide_from_pdf(self) -> None:
-        if getattr(self, "_all_slides_selected", False):
-            self._all_slides_selected = False
-            self.statusBar().showMessage(
-                "A presentation keeps at least one slide.", 4000)
-            return
         rows = self._clip_rows()
+        self._all_slides_selected = False
         if self._master_mode or not rows:
             return
-        if len(rows) >= len(self.deck.slides):
-            self.statusBar().showMessage(
-                "A presentation keeps at least one slide.", 4000)
-            return
-        for r in sorted(rows, reverse=True):
-            del self.deck.slides[r]
-        self.current = min(rows[0], len(self.deck.slides) - 1)
+        self._remove_slides(rows)
         self.pdf_nav.selected = {self.current}
         self._reload_all()
 
@@ -5284,10 +5305,7 @@ class SlideWindow(QMainWindow):
         self._reload_all()
 
     def _delete_slide_at(self, row):
-        if len(self.deck.slides) <= 1:
-            return
-        del self.deck.slides[row]
-        self.current = min(row, len(self.deck.slides) - 1)
+        self._remove_slides([row])
         self._reload_all()
 
     def _on_notes_changed(self):
@@ -5320,6 +5338,7 @@ class SlideWindow(QMainWindow):
                 w.blockSignals(True); w.setChecked(on); w.blockSignals(False)
 
     def _touch_current(self):
+        self._sync_layout_view()
         if self._loading:
             return
         self.nav.refresh_one(self.deck, self.current)
@@ -5617,7 +5636,9 @@ class SlideWindow(QMainWindow):
     def _figures_dir(self) -> Path:
         """Where drawings and chemical structures are saved: a figures/
         folder beside the presentation (a temp folder until it's saved)."""
-        d = (self.path.parent / "figures" if self.path
+        # The presentation's working folder, not a folder beside it:
+        # saving packs every file it uses into the .kslide.
+        d = (kslide_file.work_dir(self.path) if self.path
              else Path(tempfile.gettempdir()) / "kherveslide_drawings")
         d.mkdir(parents=True, exist_ok=True)
         return d
@@ -8476,7 +8497,9 @@ class SlideWindow(QMainWindow):
         if not path:
             return
         src = Path(path)
-        media = src.parent / f"{src.stem}_media"
+        # Pictures go to a working folder, not beside the .pptx: Save
+        # packs them into the .kslide.
+        media = kslide_file.work_dir(src, kslide_file.work_root() / "import")
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             deck = pptx_import.import_pptx(src, media)

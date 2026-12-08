@@ -701,8 +701,9 @@ def test_slide_master_view_edits_a_layouts_master(monkeypatch):
     w._master_pick.setCurrentIndex(i)
     w._on_master_picked(i)
     lm = layout_master(w.deck, "Title + content")
-    assert lm is not None and w.slide is lm.slide
+    assert lm is not None and w.slide.layout == "Title + content"
     w.slide.objects.append(SlideShape(fill="#C55A11"))
+    w._touch_current()
     w._master_hide_main.setChecked(True)
     assert lm.slide.hide_master
     # A new slide of that layout shows the band behind it.
@@ -727,4 +728,51 @@ def test_slide_master_view_lists_every_layout_on_the_left(monkeypatch):
     assert w._master_target == "Title + content"
     w.set_view_mode("normal")
     assert w._nav_stack.currentWidget() is not w.master_list
+    w.close()
+
+
+def test_layout_master_shows_its_placeholders_on_the_canvas(monkeypatch):
+    from kherveslide.model import LayoutMaster, SlideShape, SlideText
+    w = _window(monkeypatch)
+    ph = SlideText(text="Click to add title")
+    logo = SlideShape()
+    w.deck.layout_masters = [LayoutMaster(name="Imp", placeholders=[ph])]
+    w.deck.layout_masters[0].slide.objects = [logo]
+    w.set_view_mode(window_mod_master())
+    w._on_master_picked(w._master_pick.findData("Imp"))
+    objs = [it.obj for it in w.scene.items() if hasattr(it, "obj")]
+    assert ph in objs and logo in objs
+    # Something new added there is a graphic; placeholders stay apart.
+    extra = SlideShape()
+    w.slide.objects.append(extra)
+    w._touch_current()
+    lm = w.deck.layout_masters[0]
+    assert lm.placeholders == [ph] and lm.slide.objects == [logo, extra]
+    w.close()
+
+
+def test_figures_go_to_the_working_folder_not_beside_the_file(
+        monkeypatch, tmp_path):
+    w = _window(monkeypatch)
+    w.path = tmp_path / "talk.kslide"
+    d = w._figures_dir()
+    assert tmp_path not in d.parents and not (tmp_path / "figures").exists()
+    w.close()
+
+
+def test_deleting_every_slide_keeps_the_masters(monkeypatch):
+    # The user's way to keep a PowerPoint file's masters: delete its slides.
+    from kherveslide.model import LayoutMaster, Slide, SlideShape
+    w = _window(monkeypatch)
+    w.deck.slides = [Slide(title="a"), Slide(title="b"), Slide(title="c")]
+    w.deck.master.objects = [SlideShape()]
+    w.deck.layout_masters = [LayoutMaster(name="Imp")]
+    w._reload_all()
+    w._all_slides_selected = True
+    w._cut_slides()
+    assert len(w.deck.slides) == 1 and not w.deck.slides[0].objects
+    assert w.deck.slides[0].title == ""
+    assert w.deck.master.objects and w.deck.layout_masters
+    w._delete_slide_at(0)                       # the last one: still one
+    assert len(w.deck.slides) == 1
     w.close()

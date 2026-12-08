@@ -48,6 +48,15 @@ def work_root() -> Path:
     return base / "KherveSlide" / "open"
 
 
+def work_dir(path: Path | str, root: Path | str | None = None) -> Path:
+    """The working folder of the presentation at *path*: where its media
+    are unpacked and new pictures go until they are saved into the
+    .kslide (never a folder beside the file)."""
+    path = Path(path)
+    tag = hashlib.sha1(str(path.resolve()).encode()).hexdigest()[:12]
+    return Path(root or work_root()) / f"{_stem(path)}_{tag}"
+
+
 def is_zip(path: Path | str) -> bool:
     return zipfile.is_zipfile(str(path))
 
@@ -107,10 +116,8 @@ def load(path: Path | str, work_root: Path | str | None = None) -> Deck:
     path = Path(path)
     if not is_zip(path):
         return deck_from_json(path.read_text(encoding="utf-8"))
-    root = Path(work_root) if work_root else \
-        Path(tempfile.gettempdir()) / "kherveslide_open"
-    tag = hashlib.sha1(str(path.resolve()).encode()).hexdigest()[:12]
-    work = root / f"{_stem(path)}_{tag}"
+    work = work_dir(path, work_root or
+                    Path(tempfile.gettempdir()) / "kherveslide_open")
     with zipfile.ZipFile(path) as zf:
         if JSON_NAME not in zf.namelist():
             raise ValueError(f"{path.name} is not a kSlide presentation")
