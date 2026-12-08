@@ -1753,6 +1753,12 @@ class SlideWindow(QMainWindow):
         smart = menu_action(icons.smartart(), "Convert to SmartArt",
                             self._smartart_menu(), self)
         reset = A(icons.slide_reset, "Reset", self._reset_slide)
+        self.act_latex_layout = A(icons.latex_layout, "LaTeX Layout",
+                                  self._set_latex_layout, checkable=True)
+        self.act_latex_layout.setToolTip(
+            "LaTeX lays this slide out: the Title box becomes the frame "
+            "title, content boxes flow (side by side = columns). Off: every "
+            "box stays where you put it")
         quick = menu_action(icons.quick_styles(), "Quick Styles",
                             self._quick_styles_menu(), self)
         shapes_btn = menu_action(icons.shapes_icon(), "Shapes",
@@ -1769,7 +1775,7 @@ class SlideWindow(QMainWindow):
             [A(icons.copy, "Copy", self._copy_selected)],
             [self.act_painter]], text=True)
         home.add_group("Slides", large=[new_slide], rows=[
-            [layout_btn], [reset]], text=True)
+            [layout_btn], [reset], [self.act_latex_layout]], text=True)
         home.add_group("Font", rows=[
             [box(self.fmt_family), box(self.fmt_font), grow, shrink,
              clear_fmt],
@@ -5011,6 +5017,7 @@ class SlideWindow(QMainWindow):
             return
         self.current = row
         self._reload_scene()
+        self._sync_latex_layout()
         # Jump the PDF previews to the matching page (each slide is one
         # page), unless the click came from that page.
         self.pdf_view.go_to_page(self._pdf_page_of(row))
@@ -5475,6 +5482,10 @@ class SlideWindow(QMainWindow):
 
     def _touch_current(self):
         self._sync_layout_view()
+        from .model import sync_locks
+        if 0 <= self.current < len(self.deck.slides):
+            sync_locks(self.deck.slides[self.current])
+        self._sync_latex_layout()
         if self._loading:
             return
         self.nav.refresh_one(self.deck, self.current)
@@ -6595,12 +6606,12 @@ class SlideWindow(QMainWindow):
             positioned = isinstance(item.obj, (SlideLine, SlideShape,
                                                SlideVideo))
             if not positioned:     # shapes / lines are always placed
-                lk = menu.addAction("Locked (beamer places it)")
-                lk.setCheckable(True)
-                lk.setChecked(getattr(item.obj, "locked", True))
-                lk.setToolTip("Locked: beamer lays the box out. "
-                              "Unlocked: drag it anywhere on the slide.")
-                lk.toggled.connect(self._set_selected_locked)
+                menu.addMenu(self._role_menu(sel or [item]))
+                lay = menu.addAction(icons.latex_layout(),
+                                     "LaTeX Layout (whole slide)")
+                lay.setCheckable(True)
+                lay.setChecked(not self.slide.free)
+                lay.toggled.connect(self._set_latex_layout)
             menu.addAction("Bring to front", lambda: self._zorder("front"))
             menu.addAction("Send to back", lambda: self._zorder("back"))
             if isinstance(item.obj, SlideShape) and len(sel) == 1:
@@ -7908,6 +7919,60 @@ class SlideWindow(QMainWindow):
         if hasattr(item, "lock_tip"):
             self.statusBar().showMessage(item.lock_tip(), 9000)
         self._touch_current()
+
+    # ── LaTeX Layout: the whole slide, boxes by role ─────────────────────
+    def _sync_latex_layout(self) -> None:
+        a = getattr(self, "act_latex_layout", None)
+        if a is None or not (0 <= self.current < len(self.deck.slides)):
+            return
+        a.blockSignals(True)
+        a.setChecked(not self.deck.slides[self.current].free)
+        a.blockSignals(False)
+
+    def _set_latex_layout(self, on: bool) -> None:
+        """Home ▸ Slides ▸ LaTeX Layout: LaTeX places this slide's boxes
+        (by their role) or every box stays where it is drawn."""
+        from .model import sync_locks
+        slide = self.deck.slides[self.current]
+        if slide.free == (not on):
+            return
+        slide.free = not on
+        sync_locks(slide)
+        self._reload_all()
+        self._touch_current()
+        self.statusBar().showMessage(
+            "LaTeX lays this slide out: Title → frame title, content flows"
+            if on else "Every box stays where you put it", 4000)
+
+    def _role_menu(self, items) -> QMenu:
+        """What the selected boxes are when LaTeX lays the slide out."""
+        from .model import FLOWABLE
+        m = QMenu("Role", self)
+        objs = [it.obj for it in items if isinstance(it.obj, FLOWABLE)]
+        cur = {getattr(o, "role", "") for o in objs}
+        for label, role in (("Title (frame title)", "title"),
+                            ("Subtitle", "subtitle"),
+                            ("Content (LaTeX places it)", ""),
+                            ("Placed freely", "free")):
+            if role in ("title", "subtitle") and not all(
+                    isinstance(o, SlideText) for o in objs):
+                continue
+            a = m.addAction(label, lambda r=role: self._set_role(objs, r))
+            a.setCheckable(True)
+            a.setChecked(cur == {role})
+        return m
+
+    def _set_role(self, objs, role: str) -> None:
+        from .model import sync_locks
+        changed = False
+        for o in objs:
+            if o.role != role:
+                o.role = role
+                changed = True
+        if changed:
+            sync_locks(self.deck.slides[self.current])
+            self._reload_all()
+            self._touch_current()
 
     def _set_selected_locked(self, locked: bool):
         item = self._selected_item()

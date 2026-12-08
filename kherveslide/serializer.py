@@ -1067,7 +1067,19 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
 
     def _is_flow(o) -> bool:
         return (getattr(o, "locked", True)
+                and getattr(o, "role", "") != "free"
                 and not isinstance(o, (SlideLine, SlideShape, SlideVideo)))
+
+    # A slide LaTeX lays out: its Title / Subtitle boxes become beamer's
+    # \frametitle / \framesubtitle (placed by the theme), not boxes.
+    heads = {}
+    if not getattr(slide, "free", True):
+        for o in slide.objects:
+            r = getattr(o, "role", "")
+            if r in ("title", "subtitle") and isinstance(o, SlideText) \
+                    and r not in heads:
+                heads[r] = o
+    head_ids = {id(o) for o in heads.values()}
 
     # beamer renders ALL absolutely-placed (textpos / tikz overlay) content
     # above the flow body, so a line/shape that the user sent *below* a
@@ -1075,7 +1087,7 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
     # drawn in the frame's background template instead — the one layer under
     # the flow body. "Behind" = a line/shape whose stack index is lower than
     # the first beamer-placed object.
-    objs = slide.objects
+    objs = [o for o in slide.objects if id(o) not in head_ids]
     first_flow = next((k for k, o in enumerate(objs) if _is_flow(o)), None)
     behind = []
     if first_flow is not None:
@@ -1131,8 +1143,13 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
             parts.extend(tmpl_parts)
             parts.append("}")
     parts.append(f"\\begin{{frame}}[{opts}]")
-    if slide.title:
-        parts.append(f"  \\frametitle{{{slide.title}}}")
+    title = (_head_text(heads["title"].text) if "title" in heads
+             else slide.title)
+    if title:
+        parts.append(f"  \\frametitle{{{title}}}")
+    if "subtitle" in heads:
+        parts.append(f"  \\framesubtitle{{"
+                     f"{_head_text(heads['subtitle'].text)}}}")
     # Emit objects in list order so the stack order on the slide matches the
     # canvas (raise / lower / bring-to-front actually move things): later
     # source = drawn on top. A run of consecutive beamer-placed objects flows
@@ -1176,6 +1193,15 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
     if scoped:
         parts.append("}")     # close the scoped-background group
     return "\n".join(parts)
+
+
+def _head_text(text: str) -> str:
+    """A Title / Subtitle box's text as one line for \\frametitle: list
+    wrappers and \\item dropped, lines joined."""
+    import re
+    t = re.sub(r"\\(begin|end)\{(itemize|enumerate)\}", "", text or "")
+    t = t.replace("\\item", "")
+    return " ".join(x.strip() for x in t.splitlines() if x.strip())
 
 
 def _page_number_macro(mode: str) -> str:

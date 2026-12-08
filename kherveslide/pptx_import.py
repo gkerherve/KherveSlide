@@ -682,8 +682,11 @@ def import_pptx(path, media_dir, master_only: bool = False) -> Deck:
                                              (gx, gy, gw, gh), sw, sh)
             except Exception:
                 boxes = []
+            role = {"title": "title", "center_title": "title",
+                    "subtitle": "subtitle"}.get(kind, "")
             if boxes:
                 b = boxes[0]
+                b.role = role
                 b.x, b.y, b.w, b.h = x, y, w, h
                 b.text = (f"\\begin{{itemize}}\n\\item {prompt}\n"
                           "\\end{itemize}" if "\\item" in b.text
@@ -692,7 +695,7 @@ def import_pptx(path, media_dir, master_only: bool = False) -> Deck:
             else:
                 from .model import SlideText
                 out.append(SlideText(x=x, y=y, w=w, h=h, text=prompt,
-                                     locked=False))
+                                     locked=False, role=role))
         return out
 
     from .model import LayoutMaster

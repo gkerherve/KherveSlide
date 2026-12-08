@@ -862,8 +862,9 @@ class BoxItem(QGraphicsObject):
         self.setFlag(QGraphicsItem.ItemIsMovable, not self._is_locked())
 
     def _lock_rect(self) -> QRectF:
-        """The clickable lock toggle, on the box's right side near the top."""
-        if not self.LOCKABLE:
+        """The old padlock toggle: gone — the slide decides (LaTeX layout
+        on / off) and a box's role says what it is."""
+        if True:
             return QRectF()
         s = 18.0
         r = self._rect
@@ -1241,7 +1242,7 @@ class BoxItem(QGraphicsObject):
         """A small, quiet padlock badge: a white disc with a grey line
         padlock — closed and orange when locked to LaTeX, open when placed
         freely. Click it to toggle."""
-        if not self.LOCKABLE:
+        if True:          # no padlock any more (see _lock_rect)
             return
         r = self._lock_rect()
         locked = self._is_locked()

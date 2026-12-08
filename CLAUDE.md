@@ -128,9 +128,12 @@ left instead of the right): a fold-arrow pill in its middle folds /
 unfolds the frame (View > Show the PDF, Ctrl+B), dragging resizes it —
 no header or strip above it. Moving / resizing a box shows PowerPoint's
 smart guides (page edges and centre, other boxes' edges and centres;
-`SlideScene.smart_rect`). The box padlock explains itself: a tooltip and
-a status message say "Locked to LaTeX" (beamer's normal flow) vs
-"Placed freely" (`BoxItem.lock_tip`). There is no PDF strip
+`SlideScene.smart_rect`). There is no per-box padlock: Home ▸ Slides ▸ LaTeX Layout
+(`Slide.free` False) lets LaTeX lay the whole slide out, each box by its
+`role` (right-click ▸ Role: Title → \\frametitle, Subtitle →
+\\framesubtitle, Content flows / columns, Placed freely stays put);
+`model.sync_locks` derives `locked` from that. Shapes, lines and videos
+are always placed where drawn. There is no PDF strip
 beside the slide — the full viewer only shows in its own window (Detach
 PDF, Ctrl+5). The user asked for exactly this; don't bring the strip back. As in KherveTeX there is no tab bar above the slide in
 ribbon mode: View > Views switches Visual / Code (the live beamer source)

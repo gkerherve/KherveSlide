@@ -3904,6 +3904,16 @@ def slide_reset() -> QIcon:
     return c.done()
 
 
+def latex_layout() -> QIcon:
+    """A slide whose title bar and lines LaTeX lays out (Home ▸ Slides ▸
+    LaTeX Layout)."""
+    c = _W(); _slide(c, 2.5, 3, 19, 15)
+    c.fillrect(5, 5.5, 14, 2.6, _blue())
+    for y in (11, 13.5, 16):
+        c.line(6, y, 17, y, w=1.3)
+    return c.done()
+
+
 def section_icon() -> QIcon:
     c = _W()
     c.rect(2.5, 3, 19, 4.5, fill=_blue(), color=_blue(), r=1)

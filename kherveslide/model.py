@@ -69,6 +69,9 @@ class SlideText:
     # default, so every new box can be dragged at once; lock it from its
     # padlock badge or right-click menu to let beamer place it.
     locked: bool = False
+    # What the box is when LaTeX lays the slide out (Slide.free False):
+    # see ROLES. Kept in step with ``locked`` by sync_locks.
+    role: str = ""
     # Optional beamer block wrapper: "" | block | alertblock | exampleblock.
     block: str = ""
     block_title: str = ""
@@ -129,6 +132,7 @@ class SlidePicture:
     reflection: float = 0.0     # reflection height, fraction of the picture
     mask: str = ""              # picture shape: "" (rectangle) | ellipse | rounded
     locked: bool = False        # see SlideText.locked
+    role: str = ""              # see SlideText.role
     group: int = 0
     type: str = "SlidePicture"
 
@@ -231,6 +235,7 @@ class SlideTable:
     shadow: bool = False
     corner_radius: float = 4.0
     locked: bool = False       # see SlideText.locked
+    role: str = ""             # see SlideText.role
     group: int = 0
     type: str = "SlideTable"
 
@@ -711,6 +716,7 @@ def _build_object(d: dict) -> SlideObject:
             shadow=bool(d.get("shadow", False)),
             corner_radius=float(d.get("corner_radius", 4.0)),
             locked=bool(d.get("locked", True)),
+            role=_role(d.get("role")),
             block=str(d.get("block", "")),
             block_title=str(d.get("block_title", "")),
             block_color=str(d.get("block_color", "")),
@@ -742,6 +748,7 @@ def _build_object(d: dict) -> SlideObject:
             corner_radius=float(d.get("corner_radius", 4.0)),
             **_picture_effects_from(d),
             locked=bool(d.get("locked", True)),
+            role=_role(d.get("role")),
             group=int(d.get("group", 0)),
         )
     if t == "SlideTable":
@@ -778,6 +785,7 @@ def _build_object(d: dict) -> SlideObject:
             shadow=bool(d.get("shadow", False)),
             corner_radius=float(d.get("corner_radius", 4.0)),
             locked=bool(d.get("locked", True)),
+            role=_role(d.get("role")),
             group=int(d.get("group", 0)),
         )
     if t == "SlideLine":
@@ -867,11 +875,55 @@ def _build_slide(d: dict) -> Slide:
     # standard slide had beamer-placed objects (locked).
     slide_free = bool(d.get("free", True))
     objs = []
+    flow_dicts = []
     for od in d.get("objects", []):
         obj = _build_object(od)
         if "locked" not in od:
             obj.locked = not slide_free
+        if isinstance(obj, FLOWABLE):
+            flow_dicts.append(od)
         objs.append(obj)
+    if not any("role" in od for od in flow_dicts):
+        # Before the whole-slide switch each box had its own padlock: a
+        # slide with any locked box becomes a LaTeX-laid slide, its
+        # unlocked boxes keep their place ("free" role).
+        flow = [o for o in objs if isinstance(o, FLOWABLE)]
+        slide_free = not any(o.locked for o in flow)
+        if not slide_free:
+            for o in flow:
+                if not o.locked:
+                    o.role = "free"
+    slide = _make_slide(d, objs, slide_free)
+    sync_locks(slide)
+    return slide
+
+
+# What a box is on a slide LaTeX lays out (Slide.free False), as
+# PowerPoint's placeholders: "" content (flows in the frame body, side by
+# side boxes as columns), "title" (\frametitle), "subtitle"
+# (\framesubtitle), "free" (stays exactly where it is drawn).
+ROLES = ("", "title", "subtitle", "free")
+
+
+FLOWABLE = (SlideText, SlidePicture, SlideTable)
+
+
+def _role(v) -> str:
+    return v if v in ROLES else ""
+
+
+def sync_locks(slide) -> None:
+    """Keep every box's ``locked`` (LaTeX places it, no dragging) in step
+    with the slide's switch and the box's role. Shapes, lines and videos
+    are always drawn where they are."""
+    for o in slide.objects:
+        if isinstance(o, FLOWABLE):
+            o.locked = (not slide.free) and o.role != "free"
+        elif hasattr(o, "locked"):
+            o.locked = False
+
+
+def _make_slide(d, objs, slide_free):
     return Slide(
         objects=objs,
         title=str(d.get("title", "")),

@@ -1559,7 +1559,9 @@ def test_type_combo_changes_box_type(monkeypatch):
     w.type_combo.setCurrentIndex(_combo_index_for(w.type_combo, "table"))
     new = w.slide.objects[0]
     assert isinstance(new, SlideTable)
-    assert (new.x, new.y, new.w, new.h, new.locked) == (0.2, 0.3, 0.6, 0.2, True)
+    # a free slide: the box stays where it is (LaTeX Layout off)
+    assert (new.x, new.y, new.w, new.h, new.locked) == (0.2, 0.3, 0.6, 0.2,
+                                                        False)
     # The old Free/Beamer-placed combo is gone.
     assert not hasattr(w, "placement_combo")
     assert not hasattr(w, "theme_combo")
@@ -1984,7 +1986,8 @@ def _master_deck():
 
 
 def test_master_round_trips():
-    deck = _master_deck()
+    # Loading keeps locks in step with the slide switch: compare loads.
+    deck = deck_from_json(deck_to_json(_master_deck()))
     assert deck_from_json(deck_to_json(deck)) == deck
     assert len(deck_from_json(deck_to_json(deck)).master.objects) == 3
 

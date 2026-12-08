@@ -404,17 +404,19 @@ def test_left_frame_folds_from_the_divider_arrow(monkeypatch):
     w.close()
 
 
-def test_padlock_explains_itself(monkeypatch):
+def test_latex_layout_switch_locks_the_whole_slide(monkeypatch):
     from kherveslide.model import SlideText
     w = _window(monkeypatch)
-    w.slide.objects = [SlideText(text="a", locked=False)]
+    w.slide.objects = [SlideText(text="a", role="title"),
+                       SlideText(text="b", role="free")]
     w._reload_all()
-    item = w._items[0]
-    assert "Placed freely" in item.lock_tip()
-    item.toggle_lock()
-    assert "Locked to LaTeX" in item.lock_tip()
-    assert item.lock_tip_html().count("<br>") >= 3     # several lines
-    assert "Locked to LaTeX" in w.statusBar().currentMessage()
+    assert w.act_latex_layout.isChecked() is False
+    w._set_latex_layout(True)
+    assert w.slide.free is False and w.act_latex_layout.isChecked()
+    assert [o.locked for o in w.slide.objects] == [True, False]
+    assert w._items[0]._lock_rect().isEmpty()        # no padlock
+    w._set_role([w.slide.objects[1]], "")
+    assert w.slide.objects[1].locked
     w.close()
 
 

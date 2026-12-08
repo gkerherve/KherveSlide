@@ -3550,6 +3550,17 @@ TIPS["Arrows|Shape Format ▸ Line"] = {
     "what": "Puts arrowheads on the selected line: none, at the end, at "
             "the start or at both ends — turns a line into an arrow and back.",
     "latex": "-Stealth, Stealth- or Stealth-Stealth on the TikZ \\draw."}
+TIPS["LaTeX Layout|Home ▸ Slides"] = {
+    "title": "LaTeX Layout",
+    "what": "Lets LaTeX lay this slide out, as PowerPoint's layouts do: the "
+            "Title box becomes the frame title (placed by the theme), the "
+            "Subtitle the frame subtitle, and content boxes flow in the "
+            "frame — side by side ones as columns. A box whose role is "
+            "Placed freely, and every shape or line, stays where it is. "
+            "Off: every box stays exactly where you put it. Right-click a "
+            "box ▸ Role to say what it is.",
+    "latex": "\\frametitle, \\framesubtitle and the frame body's flow "
+             "(columns) instead of textpos boxes."}
 TIPS["Connector|Shape Format ▸ Line"] = {
     "title": "Connector",
     "what": "Straight, or an elbow connector: the line bends at right "

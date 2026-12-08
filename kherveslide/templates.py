@@ -24,7 +24,7 @@ from .model import (Deck, Slide, SlideText, SlidePicture, _build_slide,
 def _title(text, *, x=0.1, y=0.32, w=0.8, h=0.18, pt=40, align="center",
            bold=True, color=""):
     return SlideText(x=x, y=y, w=w, h=h, text=text, font_pt=pt,
-                     align=align, bold=bold, color=color,
+                     align=align, bold=bold, color=color, role="title",
                      valign="middle")     # PowerPoint centres titles
 
 
@@ -43,7 +43,7 @@ def _title_slide() -> Deck:
         theme="Light", aspect="169", template="Title slide",
         slides=[Slide(objects=[
             _title("Presentation Title", y=0.36, pt=44),
-            SlideText(x=0.1, y=0.56, w=0.8, h=0.1, text="Subtitle",
+            SlideText(x=0.1, y=0.56, w=0.8, h=0.1, text="Subtitle", role="subtitle",
                       font_pt=24, align="center", color="#555555"),
             SlideText(x=0.1, y=0.78, w=0.8, h=0.08, text="Author \\textbar{} Date",
                       font_pt=18, align="center", color="#777777"),
@@ -56,7 +56,7 @@ def _title_content() -> Deck:
         slides=[
             Slide(objects=[_title("Presentation Title", y=0.36, pt=44),
                            SlideText(x=0.1, y=0.56, w=0.8, h=0.1,
-                                     text="Subtitle", font_pt=24,
+                                     text="Subtitle", role="subtitle", font_pt=24,
                                      align="center", color="#555555")]),
             Slide(objects=[
                 _title("Heading", x=0.06, y=0.06, w=0.88, h=0.12, pt=32,
@@ -130,7 +130,7 @@ def _lay_blank() -> Slide:
 def _lay_title() -> Slide:
     return Slide(objects=[
         _title("Presentation Title", y=0.36, pt=44),
-        SlideText(x=0.1, y=0.56, w=0.8, h=0.1, text="Subtitle",
+        SlideText(x=0.1, y=0.56, w=0.8, h=0.1, text="Subtitle", role="subtitle",
                   font_pt=24, align="center", color="#555555"),
         SlideText(x=0.1, y=0.78, w=0.8, h=0.08,
                   text="Author \\textbar{} Date", font_pt=18,
