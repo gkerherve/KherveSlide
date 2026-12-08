@@ -3632,3 +3632,19 @@ TIPS["Freeform|Draw ▸ Draw on the Slide"] = {
             "it closes itself and gets a fill you can change like any "
             "shape's. Esc cancels. Also in Insert ▸ Shapes ▸ Lines.",
     "latex": "A closed TikZ path (-- cycle) through the drawn points."}
+
+TIPS["Edit Shape|Shape Format ▸ Insert Shapes"] = {
+    "title": "Edit Shape ▸ Edit Points",
+    "what": "Black squares appear on every corner of the selected shape's "
+            "outline: drag one to reshape it (the shape keeps its look; a "
+            "turned or flipped one is straightened into its points first). "
+            "Esc, Enter, a double-click or a click elsewhere ends it.",
+    "latex": "A TikZ path through the shape's points."}
+TIPS["Merge Shapes|Shape Format ▸ Insert Shapes"] = {
+    "title": "Merge Shapes",
+    "what": "Joins two or more selected shapes into one new shape: Union "
+            "(everything), Combine (everything but the overlaps), "
+            "Intersect (only the overlap), Subtract (the bottom-most shape "
+            "with the others cut out of it). The result takes the "
+            "bottom-most shape's fill and outline.",
+    "latex": "One TikZ path; holes use the even odd rule."}

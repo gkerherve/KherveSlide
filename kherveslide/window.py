@@ -1970,7 +1970,16 @@ class SlideWindow(QMainWindow):
 
         # PowerPoint's contextual tabs: shown only while one is selected.
         sf = rb.add_contextual_tab("Shape Format", "shape")
-        sf.add_group("Insert Shapes", large=[shapes_btn, text_box],
+        edit_shape = menu_action(icons.edit_points(), "Edit Shape",
+                                 self._edit_shape_menu(), self)
+        edit_shape.setToolTip("Edit Points: drag the corners of the shape's "
+                              "outline one by one")
+        merge_btn = menu_action(icons.merge_shapes(), "Merge Shapes",
+                                self._merge_menu(), self)
+        merge_btn.setToolTip("Join two or more selected shapes into one: "
+                             "Union, Combine, Intersect, Subtract")
+        sf.add_group("Insert Shapes", large=[shapes_btn, text_box,
+                                             edit_shape, merge_btn],
                      rows=[[box(self.type_combo)]])
         sf.add_group("Shape Styles", large=[quick, self.act_fill,
                                             self.act_textcolor],
@@ -6289,6 +6298,73 @@ class SlideWindow(QMainWindow):
                                                     or it.obj.end_to):
                     it._resync()
 
+    # ── Edit Points and Merge Shapes (freeform.py, shape_ops.py) ─────────
+    def _edit_shape_menu(self) -> QMenu:
+        m = QMenu("Edit Shape", self)
+        m.addAction(icons.edit_points(), "Edit Points", self._edit_points)
+        return m
+
+    def _merge_menu(self) -> QMenu:
+        m = QMenu("Merge Shapes", self)
+        for op, label in (("union", "Union"), ("combine", "Combine"),
+                          ("intersect", "Intersect"),
+                          ("subtract", "Subtract")):
+            m.addAction(label, lambda o=op: self._merge_shapes(o))
+        return m
+
+    def _slide_aspect(self) -> float:
+        from .canvas import content_cm
+        cw, ch = content_cm(self.deck)
+        return cw / ch if ch else 16 / 9
+
+    def _edit_points(self) -> None:
+        """PowerPoint's Edit Points: the shape becomes a freeform (same
+        look) whose points can be dragged."""
+        from . import freeform
+        from .canvas import ShapeBoxItem
+        item = self._selected_item()
+        if not isinstance(item, ShapeBoxItem):
+            self.statusBar().showMessage("Select a shape to edit its points",
+                                         3000)
+            return
+        o = item.obj
+        if o.shape != "freeform" or o.rotation or o.flip_h or o.flip_v:
+            freeform.bake(o, self._slide_aspect())
+            self._arranged([o])
+        it = next((i for i in self.scene.items()
+                   if getattr(i, "obj", None) is o), None)
+        if isinstance(it, ShapeBoxItem):
+            if not getattr(it, "_ep_hooked", False):
+                it.pointsEdited.connect(self._touch_current)
+                it._ep_hooked = True
+            it.start_edit_points()
+            self.statusBar().showMessage(
+                "Edit Points: drag a black point — Esc or a click elsewhere "
+                "when done", 6000)
+
+    def _merge_shapes(self, op: str) -> None:
+        """Merge the selected shapes into one (the bottom-most one's
+        formatting; Subtract keeps it and cuts the others out)."""
+        from .shape_ops import merge
+        sel = {id(x) for x in self._sel_objs()}
+        objs = [o for o in self.slide.objects
+                if isinstance(o, SlideShape) and id(o) in sel]
+        if len(objs) < 2:
+            self.statusBar().showMessage(
+                "Merge Shapes: select two shapes or more", 4000)
+            return
+        out = merge(objs, op, self._slide_aspect())
+        at = self.slide.objects.index(objs[0])
+        for o in objs:
+            self.slide.objects.remove(o)
+        if out is None:
+            self.statusBar().showMessage("Nothing is left of the shapes "
+                                         "(they do not overlap)", 4000)
+            self._arranged([])
+            return
+        self.slide.objects.insert(at, out)
+        self._arranged([out])
+
     def _duplicate_dragged(self, moved) -> None:
         """Ctrl / Cmd-drag (or Alt-drag): the dragged objects are copies,
         the originals stay where they were — as PowerPoint. The copies go
@@ -6518,6 +6594,13 @@ class SlideWindow(QMainWindow):
             lk.toggled.connect(self._set_selected_locked)
             menu.addAction("Bring to front", lambda: self._zorder("front"))
             menu.addAction("Send to back", lambda: self._zorder("back"))
+            if isinstance(item.obj, SlideShape) and len(sel) == 1:
+                menu.addAction(icons.edit_points(), "Edit Points",
+                               self._edit_points)
+            if sum(isinstance(i.obj, SlideShape) for i in sel) > 1:
+                mm = self._merge_menu()
+                mm.setIcon(icons.merge_shapes())
+                menu.addMenu(mm)
             if isinstance(item.obj, SlidePicture):
                 menu.addSeparator()
                 menu.addAction("Crop", self._crop_selected)

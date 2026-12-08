@@ -2496,7 +2496,113 @@ class ShapeBoxItem(BoxItem):
         if obj.text.strip() and not getattr(self, "_editing", False):
             self._paint_shape_text(painter, r)
         painter.restore()
-        self._paint_selection(painter)
+        if self._ep is not None:
+            self._paint_edit_points(painter)
+        else:
+            self._paint_selection(painter)
+
+    # -- Edit Points (PowerPoint): drag the outline's corners -------------
+    _ep = None                  # None, or the index of the dragged point
+    pointsEdited = Signal()
+
+    def editing_points(self) -> bool:
+        return self._ep is not None
+
+    def start_edit_points(self) -> None:
+        """Black squares on every point of the (freeform) outline; drag
+        one to move it. A click elsewhere or Esc ends it."""
+        self._ep = -1
+        self.setFlag(QGraphicsItem.ItemIsMovable, False)
+        self.setFlag(QGraphicsItem.ItemIsFocusable, True)
+        self.setSelected(True)
+        self.setFocus()
+        self.update()
+
+    def finish_edit_points(self) -> None:
+        if self._ep is None:
+            return
+        self._ep = None
+        self._apply_lock()
+        self.update()
+        self.pointsEdited.emit()
+
+    def _point_xy(self) -> list:
+        """(index in obj.points, QPointF in item coords) of every point."""
+        r = self._rect
+        return [(i, QPointF(r.x() + p[0] * r.width(),
+                            r.y() + p[1] * r.height()))
+                for i, p in enumerate(self.obj.points)
+                if list(p) != [-1.0, -1.0]]
+
+    def _paint_edit_points(self, painter) -> None:
+        painter.save()
+        pen = QPen(QColor("#202020"), 1)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(QColor("black"))
+        for _i, c in self._point_xy():
+            painter.drawRect(QRectF(c.x() - 3, c.y() - 3, 6, 6))
+        painter.restore()
+
+    def mousePressEvent(self, event):
+        if self._ep is None:
+            return super().mousePressEvent(event)
+        hits = [(i, (c - event.pos()).manhattanLength())
+                for i, c in self._point_xy()]
+        hits = [h for h in hits if h[1] <= 9]
+        self._ep = min(hits, key=lambda h: h[1])[0] if hits else -1
+        event.accept()
+
+    def mouseMoveEvent(self, event):
+        if self._ep is None:
+            return super().mouseMoveEvent(event)
+        if self._ep >= 0:
+            r = self._rect
+            p = event.pos()
+            self.prepareGeometryChange()
+            self.obj.points[self._ep] = [
+                round((p.x() - r.x()) / r.width(), 5),
+                round((p.y() - r.y()) / r.height(), 5)]
+            self.update()
+        event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if self._ep is None:
+            return super().mouseReleaseEvent(event)
+        if self._ep >= 0:
+            from . import freeform
+            freeform.normalise(self.obj)          # the box fits again
+            self.sync_from_model()
+            self.geometryChanged.emit()
+        self._ep = -1
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        if self._ep is not None:
+            self.finish_edit_points()
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event):
+        if self._ep is not None and event.key() in (
+                Qt.Key_Escape, Qt.Key_Return, Qt.Key_Enter):
+            self.finish_edit_points()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def boundingRect(self) -> QRectF:
+        r = super().boundingRect()
+        if self._ep is not None:                 # points dragged outside
+            r = r.adjusted(-400, -400, 400, 400)
+        return r
+
+    def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemSelectedHasChanged and not value \
+                and self._ep is not None:
+            self.finish_edit_points()
+        return super().itemChange(change, value)
 
     def _paint_shape_text(self, painter, r):
         """The shape's text, centred in it (as the PDF's TikZ node) — or,

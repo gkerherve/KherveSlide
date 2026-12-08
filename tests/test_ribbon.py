@@ -1017,3 +1017,46 @@ def test_connector_glued_with_the_mouse_follows_the_shape(monkeypatch):
     w._nudge(0, 1, False)
     assert abs(ln.y + ln.h - 0.41) < 1e-9 and ln.end_to
     w.close()
+
+
+def test_edit_points_drag_a_corner_and_merge(monkeypatch):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from kherveslide import freeform
+    from kherveslide.canvas import ShapeBoxItem
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    w.resize(1200, 800)
+    w.show()
+    s = SlideShape(shape="rect", x=0.2, y=0.2, w=0.3, h=0.3)
+    w.slide.objects[:] = [s]
+    w._reload_scene()
+    it = next(i for i in w.scene.items() if getattr(i, "obj", None) is s)
+    it.setSelected(True)
+    w._edit_points()
+    it = next(i for i in w.scene.items() if getattr(i, "obj", None) is s)
+    assert s.shape == "freeform" and it.editing_points()
+    # Drag the bottom-right corner out and down.
+    i, c = next((i, c) for i, c in it._point_xy()
+                if s.points[i] == [1.0, 1.0])
+    vp = w.view.viewport()
+    start = w.view.mapFromScene(it.mapToScene(c))
+    QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, start)
+    for k in range(1, 6):
+        QTest.mouseMove(vp, start + QPoint(12 * k, 8 * k))
+    QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier,
+                       start + QPoint(60, 40))
+    assert s.w > 0.3 and s.h > 0.3 and (s.x, s.y) == (0.2, 0.2)
+    assert all(0 <= u <= 1 and 0 <= v <= 1
+               for r in freeform.rings(s.points) for u, v in r)
+    it.finish_edit_points()
+    # Merge two shapes into one.
+    b = SlideShape(shape="ellipse", x=0.4, y=0.4, w=0.2, h=0.2)
+    w.slide.objects.append(b)
+    w._reload_scene()
+    for i2 in w.scene.items():
+        i2.setSelected(isinstance(i2, ShapeBoxItem))
+    w._merge_shapes("union")
+    shapes = [o for o in w.slide.objects if isinstance(o, SlideShape)]
+    assert len(shapes) == 1 and shapes[0].shape == "freeform"
+    w.close()

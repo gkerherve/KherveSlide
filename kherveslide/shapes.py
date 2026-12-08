@@ -149,6 +149,10 @@ def outline(shape: str, points=None):
     ('ellipse',) | ('rect', rounded_bool) | ('poly', [(x, y), ...]) |
     ('open', [(x, y), ...]) for a scribble (*points*: a drawn shape's)."""
     if shape in DRAWN and points and len(points) >= 2:
+        if shape == "freeform" and [-1.0, -1.0] in [list(map(float, p))
+                                                    for p in points]:
+            from .freeform import rings
+            return ("rings", rings(points))       # holes: even-odd
         return ("open" if shape == "scribble" else "poly",
                 [tuple(p) for p in points])
     if shape in ("ellipse", "circle"):
@@ -170,6 +174,17 @@ def qt_path(shape: str, rect, radius: float | None = None, points=None):
     from PySide6.QtGui import QPainterPath
     kind = outline(shape, points)
     path = QPainterPath()
+    if kind[0] == "rings":
+        from PySide6.QtCore import Qt
+        path.setFillRule(Qt.OddEvenFill)
+        for ring in kind[1]:
+            path.moveTo(rect.x() + ring[0][0] * rect.width(),
+                        rect.y() + ring[0][1] * rect.height())
+            for nx, ny in ring[1:]:
+                path.lineTo(rect.x() + nx * rect.width(),
+                            rect.y() + ny * rect.height())
+            path.closeSubpath()
+        return path
     if kind[0] == "ellipse":
         path.addEllipse(rect)
     elif kind[0] == "rect":

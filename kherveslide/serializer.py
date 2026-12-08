@@ -795,6 +795,10 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
         body = f"{center} ellipse [x radius={xr}, y radius={yr}]"
     elif kind[0] == "rect":
         body = f"{pt(0, 0)} rectangle {pt(1, 1)}"
+    elif kind[0] == "rings":               # a merged shape with holes
+        opts.append("even odd rule")
+        body = " ".join(" -- ".join(pt(nx, ny) for nx, ny in r) + " -- cycle"
+                        for r in kind[1])
     elif kind[0] == "open":                # a scribble: no closing edge
         body = " -- ".join(pt(nx, ny) for nx, ny in kind[1])
     else:

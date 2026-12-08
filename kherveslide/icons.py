@@ -4493,3 +4493,31 @@ def freeform_tool() -> QIcon:
     c.p.setBrush(_tint())
     c.p.drawPath(path)
     return c.done()
+
+
+def edit_points() -> QIcon:
+    """A bent outline with black point handles (Edit Shape ▸ Edit Points)."""
+    c = _W()
+    pts = [(4, 18), (7, 6), (15, 4), (20, 12), (13, 20)]
+    c.poly(pts, fill=_tint(), lw=1.3)
+    for x, y in pts:
+        c.p.setPen(Qt.NoPen)
+        c.p.setBrush(QColor("#202020"))
+        c.p.drawRect(QRectF(x - 1.6, y - 1.6, 3.2, 3.2))
+    return c.done()
+
+
+def merge_shapes() -> QIcon:
+    """Two overlapping circles merged into one outline (Merge Shapes)."""
+    c = _W()
+    path = QPainterPath()
+    path.addEllipse(QRectF(2.5, 5, 12, 12))
+    p2 = QPainterPath()
+    p2.addEllipse(QRectF(9.5, 5, 12, 12))
+    c.p.setPen(_pen(_fg(), 1.3))
+    c.p.setBrush(_tint())
+    c.p.drawPath(path.united(p2))
+    c.p.setPen(_pen(_blue(), 1.0, ))
+    c.p.setBrush(Qt.NoBrush)
+    c.p.drawPath(path.intersected(p2))
+    return c.done()
