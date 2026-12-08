@@ -156,3 +156,25 @@ def test_turned_triangle_snaps_by_its_own_corners():
     r, c = it._rect, it._rect.center()
     # turned 90°: the apex (top middle) now points right of the centre
     assert pts[0].x() > c.x() + r.height() / 2 - 1
+
+
+def test_turned_resize_keeps_the_opposite_corner():
+    import math
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from kherveslide.canvas import BR, ShapeBoxItem
+    it = ShapeBoxItem(SlideShape(shape="rect", x=0.1, y=0.1, w=0.2,
+                                 h=0.2, rotation=40), 1000, 562)
+    it._start_rect, it._start_pos = it._rect, it.pos()
+
+    def tl_scene(X, Y, W, H):          # the top-left corner, turned
+        t = math.radians(40)
+        dx, dy = -W / 2, -H / 2
+        return (X + W / 2 + dx * math.cos(t) - dy * math.sin(t),
+                Y + H / 2 + dx * math.sin(t) + dy * math.cos(t))
+    r, p = it._rect, it.pos()
+    before = tl_scene(p.x(), p.y(), r.width(), r.height())
+    x, y = it._turned_anchor(BR, p.x(), p.y(), r.width() + 80,
+                             r.height() + 30)
+    after = tl_scene(x, y, r.width() + 80, r.height() + 30)
+    assert before == pytest.approx(after)

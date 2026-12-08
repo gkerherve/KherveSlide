@@ -858,6 +858,24 @@ class BoxItem(QGraphicsObject):
         return QPointF(c.x() + dx * math.cos(t) - dy * math.sin(t),
                        c.y() + dx * math.sin(t) + dy * math.cos(t))
 
+    def _turned_anchor(self, hd, x, y, w, h):
+        """A turned box resized by handle *hd*: the new top-left (x, y) that
+        keeps the opposite corner (or side middle) where it was on the
+        slide, as PowerPoint."""
+        t = math.radians(self._angle())
+        cos, sin = math.cos(t), math.sin(t)
+
+        def anchor(X, Y, W, H):
+            ax = 0.0 if hd in _RIGHT else W if hd in _LEFT else W / 2
+            ay = 0.0 if hd in _BOTTOM else H if hd in _TOP else H / 2
+            dx, dy = ax - W / 2, ay - H / 2
+            return (X + W / 2 + dx * cos - dy * sin,
+                    Y + H / 2 + dx * sin + dy * cos)
+        sr, sp = self._start_rect, self._start_pos
+        ox, oy = anchor(sp.x(), sp.y(), sr.width(), sr.height())
+        nx, ny = anchor(x, y, w, h)
+        return x + ox - nx, y + oy - ny
+
     def snap_local(self) -> list:
         """Points other objects snap to, in item coords: the corners, the
         middle of each side and the centre — turned with the object."""
@@ -1089,7 +1107,9 @@ class BoxItem(QGraphicsObject):
             h = max(MIN_PX, w / ratio)
             if hd in _TOP:
                 y = self._start_pos.y() + self._start_rect.height() - h
-        if hasattr(sc, "smart_rect") and not keep:
+        if self._angle():
+            x, y = self._turned_anchor(hd, x, y, w, h)
+        elif hasattr(sc, "smart_rect") and not keep:
             edges = ([*("l" if hd in _LEFT else "r" if hd in _RIGHT else "")]
                      + [*("t" if hd in _TOP else "b" if hd in _BOTTOM else "")])
             r = sc.smart_rect(QRectF(x, y, w, h), exclude=self, move=False,
