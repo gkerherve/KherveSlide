@@ -2378,7 +2378,21 @@ class LineBoxItem(BoxItem):
         pen.setStyle(_PEN_STYLE.get(getattr(obj, "style", "solid"),
                                     Qt.SolidLine))
         painter.setPen(pen)
-        if getattr(obj, "curve", None):
+        if getattr(obj, "route", "straight") == "elbow":
+            from .model import elbow_points
+            cw, ch, _, _ = self._content()
+            left, top = min(obj.x, obj.x + obj.w), min(obj.y, obj.y + obj.h)
+            pts = [QPointF((px - left) * cw, (py - top) * ch)
+                   for px, py in elbow_points(obj, cw / ch)]
+            painter.setBrush(Qt.NoBrush)
+            pen.setJoinStyle(Qt.MiterJoin)
+            painter.setPen(pen)
+            painter.drawPolyline(QPolygonF(pts))
+            if obj.arrow_end:
+                self._arrowhead(painter, pts[-2], pts[-1], wpx)
+            if obj.arrow_start:
+                self._arrowhead(painter, pts[1], pts[0], wpx)
+        elif getattr(obj, "curve", None):
             pts = self._curve_local()
             painter.setBrush(Qt.NoBrush)
             painter.drawPath(self._curve_path())
@@ -2562,7 +2576,8 @@ class ShapeBoxItem(BoxItem):
             self.prepareGeometryChange()
             self.obj.points[self._ep] = [
                 round((p.x() - r.x()) / r.width(), 5),
-                round((p.y() - r.y()) / r.height(), 5)]
+                round((p.y() - r.y()) / r.height(), 5)] \
+                + list(self.obj.points[self._ep][2:3])
             self.update()
         event.accept()
 
@@ -2575,6 +2590,57 @@ class ShapeBoxItem(BoxItem):
             self.sync_from_model()
             self.geometryChanged.emit()
         self._ep = -1
+        event.accept()
+
+    def contextMenuEvent(self, event):
+        """PowerPoint's Edit Points menu: on a point Delete Point, Smooth
+        Point / Corner Point; on the outline Add Point."""
+        if self._ep is None:
+            return super().contextMenuEvent(event)
+        from PySide6.QtWidgets import QMenu
+        from . import freeform
+        pos = event.pos()
+        hits = [(i, (c - pos).manhattanLength()) for i, c in self._point_xy()]
+        hits = [h for h in hits if h[1] <= 9]
+        m = QMenu()
+        pts = self.obj.points
+        if hits:
+            i = min(hits, key=lambda h: h[1])[0]
+            smooth = len(pts[i]) > 2 and bool(pts[i][2])
+            a_smooth = m.addAction("Smooth Point")
+            a_smooth.setCheckable(True)
+            a_smooth.setChecked(smooth)
+            a_corner = m.addAction("Corner Point")
+            a_corner.setCheckable(True)
+            a_corner.setChecked(not smooth)
+            m.addSeparator()
+            a_del = m.addAction("Delete Point")
+            a_del.setEnabled(freeform.can_delete(pts, i, self.obj.shape))
+            got = m.exec(event.screenPos())
+            if got is a_smooth:
+                pts[i] = list(pts[i][:2]) + [1]
+            elif got is a_corner:
+                pts[i] = list(pts[i][:2])
+            elif got is a_del:
+                del pts[i]
+            else:
+                event.accept()
+                return
+        else:
+            r = self._rect
+            u = (pos.x() - r.x()) / max(r.width(), 1e-6)
+            v = (pos.y() - r.y()) / max(r.height(), 1e-6)
+            a_add = m.addAction("Add Point")
+            if m.exec(event.screenPos()) is not a_add:
+                event.accept()
+                return
+            freeform.add_point(self.obj, u, v, r.width() / max(r.height(),
+                                                               1e-6))
+        self.prepareGeometryChange()
+        freeform.normalise(self.obj)
+        self.sync_from_model()
+        self.geometryChanged.emit()
+        self.update()
         event.accept()
 
     def mouseDoubleClickEvent(self, event):

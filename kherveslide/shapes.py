@@ -149,6 +149,10 @@ def outline(shape: str, points=None):
     ('ellipse',) | ('rect', rounded_bool) | ('poly', [(x, y), ...]) |
     ('open', [(x, y), ...]) for a scribble (*points*: a drawn shape's)."""
     if shape in DRAWN and points and len(points) >= 2:
+        from .freeform import curve_rings, has_smooth
+        if has_smooth(points):                    # curved Edit Points
+            return ("curves", curve_rings(points, shape != "scribble"))
+        points = [p[:2] for p in points]
         if shape == "freeform" and [-1.0, -1.0] in [list(map(float, p))
                                                     for p in points]:
             from .freeform import rings
@@ -174,6 +178,20 @@ def qt_path(shape: str, rect, radius: float | None = None, points=None):
     from PySide6.QtGui import QPainterPath
     kind = outline(shape, points)
     path = QPainterPath()
+    if kind[0] == "curves":
+        from PySide6.QtCore import QPointF, Qt
+        path.setFillRule(Qt.OddEvenFill)
+
+        def q(p):
+            return QPointF(rect.x() + p[0] * rect.width(),
+                           rect.y() + p[1] * rect.height())
+        for closed, start, segs in kind[1]:
+            path.moveTo(q(start))
+            for c1, c2, p in segs:
+                path.cubicTo(q(c1), q(c2), q(p))
+            if closed:
+                path.closeSubpath()
+        return path
     if kind[0] == "rings":
         from PySide6.QtCore import Qt
         path.setFillRule(Qt.OddEvenFill)

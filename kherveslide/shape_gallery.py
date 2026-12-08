@@ -19,6 +19,8 @@ FILL = QColor("#DCE6F2")  # Office blue's light fill, as the ribbon icons
 # The gallery: (heading, [(key, tooltip)]); lines first, as PowerPoint.
 GALLERY = [("Lines", [("line", "Line"), ("arrow", "Arrow"),
                       ("double_line_arrow", "Double arrow line"),
+                      ("elbow_connector", "Elbow connector: glue its ends "
+                       "to shapes"),
                       ("freeform", "Freeform: drag round a shape"),
                       ("scribble", "Scribble: draw with the mouse")])] + [
     ({"Basic": "Basic Shapes", "Arrows": "Block Arrows"}.get(g, g), items)
@@ -55,6 +57,12 @@ def shape_icon(key: str, size: int = ICON, dpr: float = 2.0) -> QPixmap:
             _arrow_head(p, b, a)
         if key == "double_line_arrow":
             _arrow_head(p, a, b)
+    elif key == "elbow_connector":
+        a, b = r.bottomLeft(), r.topRight()
+        mx = r.center().x()
+        p.drawPolyline(QPolygonF([a, QPointF(mx, a.y()), QPointF(mx, b.y()),
+                                  b]))
+        _arrow_head(p, b, QPointF(mx, b.y()))
     elif key in ("scribble", "freeform"):
         path = QPainterPath(QPointF(r.left(), r.bottom() - 3))
         path.cubicTo(QPointF(r.left() + 4, r.top()),

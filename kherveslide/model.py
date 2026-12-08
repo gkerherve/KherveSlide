@@ -261,6 +261,9 @@ class SlideLine:
     # the shape when it moves. Empty = a free end.
     start_to: list = field(default_factory=list)
     end_to: list = field(default_factory=list)
+    # "straight", or "elbow": PowerPoint's elbow connector, square bends
+    # from end to end (see elbow_points).
+    route: str = "straight"
     # A line is inherently positioned, so it is always drawn absolutely in
     # the PDF; locked only governs whether it can be dragged on the canvas.
     # Unlocked by default so a fresh line / arrow can be moved right away.
@@ -639,6 +642,32 @@ def line_path(line) -> list[tuple[float, float]]:
     return pts
 
 
+def elbow_points(line, aspect: float = 16 / 9) -> list[tuple[float, float]]:
+    """An elbow connector's corners in slide fractions, end to end: it
+    leaves a glued end straight out of that side of the shape (left /
+    right: across, top / bottom: up or down) and bends at right angles
+    once or twice; a free end goes the way the line mostly runs."""
+    x1, y1 = line.x, line.y
+    x2, y2 = line.x + line.w, line.y + line.h
+    s = (line.start_to or [None, None])[1]
+    e = (line.end_to or [None, None])[1]
+    across = {"l": True, "r": True, "t": False, "b": False}
+    sh, eh = across.get(s), across.get(e)
+    if sh is None:
+        sh = eh if eh is not None else abs(x2 - x1) * aspect >= abs(y2 - y1)
+    if eh is None:
+        eh = sh
+    if sh and eh:
+        mx = (x1 + x2) / 2
+        return [(x1, y1), (mx, y1), (mx, y2), (x2, y2)]
+    if not sh and not eh:
+        my = (y1 + y2) / 2
+        return [(x1, y1), (x1, my), (x2, my), (x2, y2)]
+    if sh:
+        return [(x1, y1), (x2, y1), (x2, y2)]
+    return [(x1, y1), (x1, y2), (x2, y2)]
+
+
 def _plain_blank_lines(text: str) -> str:
     """Files imported from PowerPoint by v0.141–0.143 stored empty lines as
     a literal ``\\mbox{}``, which the canvas shows as text. An empty line
@@ -768,6 +797,7 @@ def _build_object(d: dict) -> SlideObject:
             group=int(d.get("group", 0)),
             start_to=_glue(d.get("start_to")),
             end_to=_glue(d.get("end_to")),
+            route="elbow" if d.get("route") == "elbow" else "straight",
         )
     if t == "SlideShape":
         return SlideShape(
@@ -802,9 +832,11 @@ def _build_object(d: dict) -> SlideObject:
             text_font=str(d.get("text_font", "")),
             text_spacing=float(d.get("text_spacing", 1.0)),
             uid=str(d.get("uid", "")),
-            points=[[float(p[0]), float(p[1])]
+            # [u, v], or [u, v, 1] for a smooth (curved) point.
+            points=[[float(p[0]), float(p[1])] + ([1] if len(p) == 3
+                                                  and p[2] else [])
                     for p in d.get("points", []) or []
-                    if isinstance(p, (list, tuple)) and len(p) == 2],
+                    if isinstance(p, (list, tuple)) and len(p) in (2, 3)],
         )
     if t == "SlideVideo":
         return SlideVideo(

@@ -3550,6 +3550,18 @@ TIPS["Arrows|Shape Format ▸ Line"] = {
     "what": "Puts arrowheads on the selected line: none, at the end, at "
             "the start or at both ends — turns a line into an arrow and back.",
     "latex": "-Stealth, Stealth- or Stealth-Stealth on the TikZ \\draw."}
+TIPS["Connector|Shape Format ▸ Line"] = {
+    "title": "Connector",
+    "what": "Straight, or an elbow connector: the line bends at right "
+            "angles, leaving each shape it is glued to straight out of "
+            "that side, as PowerPoint's.",
+    "latex": "A TikZ \\draw through the bends (-- between corners)."}
+for _lbl in ("Straight", "Elbow"):
+    TIPS[f"{_lbl}|Shape Format ▸ Line ▸ Connector"] = {
+        "title": _lbl,
+        "what": "Draws the selected line " + ("straight from end to end."
+                if _lbl == "Straight" else "with square bends."),
+        "latex": "The TikZ path of the line."}
 TIPS["Arrow Size|Shape Format ▸ Line"] = {
     "title": "Arrow Size",
     "what": "How big the selected arrow's heads are: small, medium, large "

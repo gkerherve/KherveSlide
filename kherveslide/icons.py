@@ -4428,6 +4428,18 @@ def line_arrows() -> QIcon:
     return c.done()
 
 
+def connector_elbow() -> QIcon:
+    """Two boxes joined by a square-bent connector (Shape Format ▸
+    Connector)."""
+    c = _W()
+    c.rect(2, 3, 7, 6)
+    c.rect(15, 15, 7, 6)
+    c.line(9, 6, 12, 6, w=1.6)
+    c.line(12, 6, 12, 18, w=1.6)
+    c.line(12, 18, 15, 18, w=1.6)
+    return c.done()
+
+
 def arrow_size() -> QIcon:
     """A small and a big arrowhead (the arrowheads' size)."""
     c = _W()

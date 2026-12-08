@@ -23,8 +23,13 @@ def _path(obj, aspect: float) -> QPainterPath:
     freeform.bake(o, aspect)
     p = QPainterPath()
     p.setFillRule(Qt.OddEvenFill)
-    for ring in freeform.absolute(o):
-        p.addPolygon(QPolygonF([QPointF(x * aspect, y) for x, y in ring]))
+
+    def q(t):
+        return QPointF((o.x + t[0] * o.w) * aspect, o.y + t[1] * o.h)
+    for _closed, start, segs in freeform.curve_rings(o.points):
+        p.moveTo(q(start))
+        for c1, c2, e in segs:
+            p.cubicTo(q(c1), q(c2), q(e))
         p.closeSubpath()
     return p
 

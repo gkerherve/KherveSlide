@@ -722,7 +722,14 @@ def _serialize_line(obj: SlideLine, gap: float, idx: int) -> str:
 
     path = f"{loc(f1x, f1y)} -- {loc(f2x, f2y)}"
     pts = line_path(obj)
-    if len(pts) > 2:
+    if getattr(obj, "route", "straight") == "elbow":
+        # An elbow connector: square bends, all inside the ends' box.
+        from .model import elbow_points
+        path = " -- ".join(
+            loc(0.0 if bw == 0 else (px - left) / bw,
+                0.0 if bh == 0 else (py - top) / bh)
+            for px, py in elbow_points(obj))
+    elif len(pts) > 2:
         # A curve: absolute offsets (it may bulge outside the ends' box).
         def at(px, py):
             return (f"({_fmt(px - left)}\\TPHorizModule,"
@@ -795,6 +802,16 @@ def _shape_tikz(obj: SlideShape, idx: int, pt, center: str,
         body = f"{center} ellipse [x radius={xr}, y radius={yr}]"
     elif kind[0] == "rect":
         body = f"{pt(0, 0)} rectangle {pt(1, 1)}"
+    elif kind[0] == "curves":              # smooth Edit Points: Béziers
+        opts.append("even odd rule")
+        parts = []
+        for closed, start, segs in kind[1]:
+            b = pt(*start)
+            for c1, c2, p in segs:
+                b += (f" .. controls {pt(*c1)} and {pt(*c2)} .. "
+                      f"{pt(*p)}")
+            parts.append(b + (" -- cycle" if closed else ""))
+        body = " ".join(parts)
     elif kind[0] == "rings":               # a merged shape with holes
         opts.append("even odd rule")
         body = " ".join(" -- ".join(pt(nx, ny) for nx, ny in r) + " -- cycle"
@@ -894,13 +911,21 @@ def _serialize_line_bg(obj: SlideLine, gap: float, idx: int) -> str:
     op = getattr(obj, "opacity", 1.0)
     opacity = f", draw opacity={_fmt(op)}" if op < 1.0 else ""
     nw = "current page.north west"
+
+    def at(x, y):
+        return (f"([xshift={_fmt(gap + x * span)}\\paperwidth,"
+                f"yshift=-{_fmt(gap + y * span)}\\paperheight]{nw})")
+    if getattr(obj, "route", "straight") == "elbow":
+        from .model import elbow_points
+        path = " -- ".join(at(x, y) for x, y in elbow_points(obj))
+    else:
+        path = (f"([xshift={_fmt(px1)}\\paperwidth,yshift=-{_fmt(py1)}\\paperheight]{nw}) -- "
+                f"([xshift={_fmt(px2)}\\paperwidth,yshift=-{_fmt(py2)}\\paperheight]{nw})")
     return (
         f"\\definecolor{{ksline{idx}}}{{HTML}}{{{colour}}}%\n"
         f"\\begin{{tikzpicture}}[remember picture,overlay]\n"
         f"\\draw[line width={_fmt(obj.width_pt)}pt,color=ksline{idx}"
-        f"{arrow}{dash}{opacity}] "
-        f"([xshift={_fmt(px1)}\\paperwidth,yshift=-{_fmt(py1)}\\paperheight]{nw}) -- "
-        f"([xshift={_fmt(px2)}\\paperwidth,yshift=-{_fmt(py2)}\\paperheight]{nw});\n"
+        f"{arrow}{dash}{opacity}] {path};\n"
         f"\\end{{tikzpicture}}")
 
 

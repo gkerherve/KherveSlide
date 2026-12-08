@@ -2001,12 +2001,16 @@ class SlideWindow(QMainWindow):
             menu_action(icons.line_arrows(), "Arrows",
                         self._line_arrow_menu(), self),
             menu_action(icons.arrow_size(), "Arrow Size",
-                        self._line_head_menu(), self)]
+                        self._line_head_menu(), self),
+            menu_action(icons.connector_elbow(), "Connector",
+                        self._connector_menu(), self)]
         line_btns[0].setToolTip("How thick the line or outline is")
         line_btns[1].setToolTip("Solid, dashed or dotted")
         line_btns[2].setToolTip("Arrowheads at the start, the end or both "
                                 "ends of a line")
         line_btns[3].setToolTip("How big the arrowheads are")
+        line_btns[4].setToolTip("A straight line, or an elbow connector "
+                                "that bends at right angles")
         sf.add_group("Line", large=line_btns)
         sf.add_group("Size", rows=self._size_rows("sf"), text=True)
         sf.add_group("Band", large=[band])
@@ -2450,6 +2454,12 @@ class SlideWindow(QMainWindow):
             self._add_line()
         elif key == "arrow":
             self._add_arrow()
+        elif key == "elbow_connector":
+            self.slide.objects.append(SlideLine(arrow_end=True,
+                                                route="elbow"))
+            self._reload_scene()
+            self._select_last()
+            self._touch_current()
         elif key == "double_line_arrow":
             self.slide.objects.append(SlideLine(arrow_start=True,
                                                 arrow_end=True))
@@ -7280,6 +7290,13 @@ class SlideWindow(QMainWindow):
              lambda v=v: self._outline_set(head_size=v))
             for lbl, v in (("Small", 0.7), ("Medium", 1.0), ("Large", 1.5),
                            ("Extra large", 2.2))])
+
+    def _connector_menu(self) -> QMenu:
+        return self._pen_menu("Connector", [
+            ("Straight", icons.pen_preview(2.0),
+             lambda: self._outline_set(route="straight")),
+            ("Elbow", icons.connector_elbow(),
+             lambda: self._outline_set(route="elbow"))])
 
     def _add_line_menus(self, menu: QMenu) -> None:
         """PowerPoint's Shape Outline: the colours, then Weight, Dashes and

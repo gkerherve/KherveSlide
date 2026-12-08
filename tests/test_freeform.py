@@ -72,3 +72,74 @@ def test_merge_union_intersect_subtract_combine():
     assert len(freeform.rings(hole.points)) == 2
     assert merge([a, SlideShape(x=0.8, y=0.8, w=0.1, h=0.1)],
                  "intersect", 1.0) is None
+
+
+# ── Smooth (curved) points ──────────────────────────────────────────────
+def test_smooth_flag_survives_json_and_normalise():
+    from kherveslide.model import deck_from_json, deck_to_json
+    s = SlideShape(shape="freeform", x=0.1, y=0.1, w=0.2, h=0.2,
+                   points=[[0, 0], [1, 0, 1], [1, 1], [0, 1]])
+    d = deck_from_json(deck_to_json(Deck(slides=[Slide(objects=[s])])))
+    pts = d.slides[0].objects[0].points
+    assert pts[1] == [1.0, 0.0, 1] and len(pts[0]) == 2
+    freeform.normalise(d.slides[0].objects[0])
+    assert freeform.flags(d.slides[0].objects[0].points) == \
+        [[False, True, False, False]]
+
+
+def test_an_oval_bakes_to_smooth_points_and_draws_curves():
+    from kherveslide import shapes
+    s = SlideShape(shape="ellipse", x=0.1, y=0.1, w=0.2, h=0.2)
+    freeform.bake(s)
+    assert len(s.points) == 8 and all(p[2] == 1 for p in s.points)
+    kind = shapes.outline(s.shape, s.points)
+    assert kind[0] == "curves" and len(kind[1][0][2]) == 8
+
+
+def test_corner_points_have_controls_on_themselves():
+    (closed, start, segs), = freeform.curve_rings(
+        [[0, 0], [1, 0], [1, 1]])
+    assert closed and start == (0.0, 0.0)
+    assert segs[0] == ((0.0, 0.0), (1.0, 0.0), (1.0, 0.0))
+
+
+def test_curved_shape_writes_bezier_controls():
+    from kherveslide.serializer import serialize_deck as serialize
+    s = SlideShape(shape="freeform", x=0.1, y=0.1, w=0.2, h=0.2,
+                   points=[[0, 0], [1, 0, 1], [1, 1], [0, 1]])
+    tex = serialize(Deck(slides=[Slide(objects=[s])]))
+    assert ".. controls" in tex and "even odd rule" in tex
+
+
+def test_add_and_delete_points():
+    s = SlideShape(shape="freeform", points=[[0, 0], [1, 0], [1, 1]])
+    i = freeform.add_point(s, 0.5, -0.1)
+    assert i == 1 and s.points[1] == [0.5, 0.0]
+    assert freeform.can_delete(s.points, 1)
+    tri = [[0, 0], [1, 0], [1, 1]]
+    assert not freeform.can_delete(tri, 0)
+    assert freeform.can_delete([[0, 0], [1, 0], [1, 1]], 0, "scribble")
+
+
+# ── Elbow connectors ────────────────────────────────────────────────────
+def test_elbow_bends_halfway_across_and_survives_json():
+    from kherveslide.model import (SlideLine, deck_from_json, deck_to_json,
+                                   elbow_points)
+    ln = SlideLine(x=0.1, y=0.1, w=0.4, h=0.3, route="elbow")
+    assert elbow_points(ln) == [(0.1, 0.1), (0.3, 0.1), (0.3, 0.4),
+                                (0.5, 0.4)]
+    ln.start_to = ["a", "b"]                 # out of a shape's bottom
+    assert elbow_points(ln)[1] == (0.1, 0.25)
+    ln.start_to, ln.end_to = ["a", "r"], ["b", "t"]   # one bend
+    assert elbow_points(ln) == [(0.1, 0.1), (0.5, 0.1), (0.5, 0.4)]
+    d = deck_from_json(deck_to_json(Deck(slides=[Slide(objects=[ln])])))
+    assert d.slides[0].objects[0].route == "elbow"
+
+
+def test_elbow_is_written_through_its_bends():
+    from kherveslide.model import SlideLine
+    from kherveslide.serializer import serialize_deck as serialize
+    ln = SlideLine(x=0.1, y=0.1, w=0.4, h=0.3, route="elbow")
+    tex = serialize(Deck(slides=[Slide(objects=[ln])]))
+    draw = [l for l in tex.splitlines() if "\\draw[line width" in l][0]
+    assert draw.count(" -- ") == 3
