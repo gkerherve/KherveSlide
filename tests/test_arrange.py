@@ -59,3 +59,35 @@ def test_distribute_over_the_slide_and_nudge():
     assert a.x == 0.0 and b.x + b.w == pytest.approx(1.0)
     assert arrange.nudge([a], 0.01, -0.02)
     assert (a.x, a.y) == (0.01, pytest.approx(0.08))
+
+
+def test_connector_follows_its_shapes():
+    from kherveslide.model import SlideLine, SlideShape
+    a = SlideShape(x=0.1, y=0.1, w=0.2, h=0.2)
+    b = SlideShape(x=0.6, y=0.5, w=0.2, h=0.2)
+    ln = SlideLine(x=0.0, y=0.0, w=0.1, h=0.1)
+    objs = [a, b, ln]
+    arrange.glue(ln, "start", a, "r", objs)
+    arrange.glue(ln, "end", b, "l", objs)
+    assert a.uid and b.uid and a.uid != b.uid
+    assert arrange.reroute(objs)
+    assert (ln.x, ln.y) == (0.3, 0.2) and (ln.x + ln.w, ln.y + ln.h) == \
+        pytest.approx((0.6, 0.6))
+    b.x += 0.1                                   # move a shape: it follows
+    assert arrange.reroute(objs)
+    assert ln.x + ln.w == pytest.approx(0.7)
+    assert not arrange.reroute(objs)             # nothing more to do
+    objs.remove(b)                               # shape gone: unglued
+    arrange.reroute(objs)
+    assert ln.end_to == [] and ln.start_to
+
+
+def test_nearest_site_and_duplicate_uids():
+    from kherveslide.model import SlideLine, SlideShape
+    a = SlideShape(x=0.1, y=0.1, w=0.2, h=0.2, uid="same")
+    c = SlideShape(x=0.5, y=0.1, w=0.2, h=0.2, uid="same")   # a pasted copy
+    assert arrange.nearest_site([a, c], 0.305, 0.2) == (a, "r")
+    assert arrange.nearest_site([a, c], 0.9, 0.9) is None
+    ln = SlideLine()
+    arrange.glue(ln, "end", c, "t", [a, c, ln])
+    assert c.uid != "same" and ln.end_to == [c.uid, "t"]

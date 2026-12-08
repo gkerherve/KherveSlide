@@ -2300,6 +2300,20 @@ class LineBoxItem(BoxItem):
             sp = snap_45(QPointF(ox + fxd * cw, oy + fyd * ch), sp)
         fx = (sp.x() - ox) / cw
         fy = (sp.y() - oy) / ch
+        # A connector: the end snaps onto a shape's connection point.
+        from . import arrange as _arr
+        shapes = [it.obj for it in (sc.items() if sc else [])
+                  if isinstance(it, ShapeBoxItem)]
+        hit = _arr.nearest_site(shapes, fx, fy, aspect=cw / ch)
+        self.glue_target = hit
+        if sc is not None:
+            sc.connection_sites = [
+                QPointF(ox + px * cw, oy + py * ch)
+                for sh in shapes for px, py in
+                (_arr.site(sh, k) for k in _arr.SIDES)]
+            sc.update()
+        if hit is not None:
+            fx, fy = _arr.site(*hit)
         if self._drag_end == "P2":
             o.w = round(fx - o.x, 4)
             o.h = round(fy - o.y, 4)
@@ -2312,8 +2326,16 @@ class LineBoxItem(BoxItem):
 
     def mouseReleaseEvent(self, event):
         if self._drag_end is not None:
+            # Which end was dropped, and on which connection point (or
+            # none): the window glues / unglues it.
+            self.dropped_end = "end" if self._drag_end == "P2" else "start"
             self._drag_end = None
+            sc = self.scene()
+            if sc is not None:
+                sc.connection_sites = []
+                sc.update()
             self.geometryChanged.emit()
+            self.dropped_end = None
             event.accept()
             return
         super().mouseReleaseEvent(event)
@@ -2562,6 +2584,8 @@ class SlideScene(QGraphicsScene):
         # PowerPoint's guides: the presentation's list of [axis, 0..1]
         # (Deck.guides, shared), shown and dragged while show_guides.
         self.draw_guides: list = []
+        # Connection points shown while a line's end is dragged.
+        self.connection_sites: list = []
         self.show_guides = False
         self.guide_cm = (16.0, 9.0)      # the slide's size, for the label
         self._guide_drag = None
@@ -2788,6 +2812,16 @@ class SlideScene(QGraphicsScene):
         super().drawForeground(painter, rect)
         self._paint_group_frames(painter)
         self._paint_draw_guides(painter)
+        if self.connection_sites:
+            painter.save()
+            painter.setRenderHint(QPainter.Antialiasing, True)
+            pen = QPen(QColor("#2B579A"), 1)
+            pen.setCosmetic(True)
+            painter.setPen(pen)
+            painter.setBrush(QColor("white"))
+            for c in self.connection_sites:
+                painter.drawEllipse(c, 4.0, 4.0)
+            painter.restore()
         if not self._guides:
             return
         painter.save()

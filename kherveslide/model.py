@@ -256,6 +256,11 @@ class SlideLine:
     # carries the curve with it. The last segment ends at (1, 1). Empty =
     # straight.
     curve: list = field(default_factory=list)
+    # A connector (PowerPoint): an end glued to a shape's connection point,
+    # [shape uid, side] with side "t" / "r" / "b" / "l"; the end follows
+    # the shape when it moves. Empty = a free end.
+    start_to: list = field(default_factory=list)
+    end_to: list = field(default_factory=list)
     # A line is inherently positioned, so it is always drawn absolutely in
     # the PDF; locked only governs whether it can be dragged on the canvas.
     # Unlocked by default so a fresh line / arrow can be moved right away.
@@ -315,6 +320,8 @@ class SlideShape:
     # stroke): its outline as [u, v] fractions of the box, as PowerPoint's
     # Freeform. Empty for every other shape.
     points: list = field(default_factory=list)
+    # A stable name for connectors to glue to ("" until one does).
+    uid: str = ""
     type: str = "SlideShape"
 
 
@@ -593,6 +600,14 @@ def backdrop_of(deck, slide) -> tuple[list, str]:
 
 # ---------------- JSON serialisation ----------------
 
+def _glue(v) -> list:
+    """A connector end's [shape uid, side], or [] when unusable."""
+    if isinstance(v, (list, tuple)) and len(v) == 2 \
+            and str(v[1]) in ("t", "r", "b", "l") and v[0]:
+        return [str(v[0]), str(v[1])]
+    return []
+
+
 def deck_to_json(deck: Deck) -> str:
     return json.dumps(asdict(deck), indent=2, ensure_ascii=False)
 
@@ -751,6 +766,8 @@ def _build_object(d: dict) -> SlideObject:
                    ][:len(d.get("curve", [])) // 6 * 6],
             locked=bool(d.get("locked", True)),
             group=int(d.get("group", 0)),
+            start_to=_glue(d.get("start_to")),
+            end_to=_glue(d.get("end_to")),
         )
     if t == "SlideShape":
         return SlideShape(
@@ -784,6 +801,7 @@ def _build_object(d: dict) -> SlideObject:
             text_valign=str(d.get("text_valign", "middle")),
             text_font=str(d.get("text_font", "")),
             text_spacing=float(d.get("text_spacing", 1.0)),
+            uid=str(d.get("uid", "")),
             points=[[float(p[0]), float(p[1])]
                     for p in d.get("points", []) or []
                     if isinstance(p, (list, tuple)) and len(p) == 2],

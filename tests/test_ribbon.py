@@ -979,3 +979,41 @@ def test_scribble_drawn_with_the_mouse_becomes_a_shape(monkeypatch):
     assert all(0 <= u <= 1 and 0 <= v <= 1 for u, v in s.points)
     assert w.view.draw_mode == ""               # one drawing, then done
     w.close()
+
+
+def test_connector_glued_with_the_mouse_follows_the_shape(monkeypatch):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtTest import QTest
+    from kherveslide.canvas import LineBoxItem
+    from kherveslide.model import SlideLine, SlideShape
+    w = _window(monkeypatch)
+    w.resize(1200, 800)
+    w.show()
+    a = SlideShape(x=0.1, y=0.3, w=0.2, h=0.2)
+    b = SlideShape(x=0.6, y=0.3, w=0.2, h=0.2)
+    ln = SlideLine(x=0.35, y=0.6, w=0.15, h=0.0)
+    w.slide.objects[:] = [a, b, ln]
+    w._reload_scene()
+    li = next(i for i in w.scene.items() if isinstance(i, LineBoxItem))
+    li.setSelected(True)
+    cw, ch, ox, oy = li._content()
+
+    def vpt(fx, fy):
+        return w.view.mapFromScene(QPointF(ox + fx * cw, oy + fy * ch))
+    vp = w.view.viewport()
+    # Drag each end onto a shape's side.
+    for (sx, sy), (tx, ty) in (((0.35, 0.6), (0.302, 0.4)),
+                               ((0.5, 0.6), (0.598, 0.4))):
+        QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, vpt(sx, sy))
+        for k in range(1, 6):
+            f = k / 5
+            QTest.mouseMove(vp, vpt(sx + (tx - sx) * f, sy + (ty - sy) * f))
+        QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, vpt(tx, ty))
+    assert ln.start_to == [a.uid, "r"] and ln.end_to == [b.uid, "l"]
+    assert (ln.x, ln.y) == (0.3, 0.4)
+    # Move a shape (as a nudge does): the connector follows.
+    for it in w.scene.items():
+        it.setSelected(getattr(it, "obj", None) is b)
+    w._nudge(0, 1, False)
+    assert abs(ln.y + ln.h - 0.41) < 1e-9 and ln.end_to
+    w.close()

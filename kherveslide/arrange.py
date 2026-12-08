@@ -95,3 +95,86 @@ def nudge(objs, dx: float, dy: float) -> bool:
     for o in objs:
         _move(o, dx, dy)
     return bool(objs) and (dx != 0 or dy != 0)
+
+
+# ── Connectors: line ends glued to shapes (PowerPoint's connection points) ──
+SIDES = {"t": (0.5, 0.0), "r": (1.0, 0.5), "b": (0.5, 1.0), "l": (0.0, 0.5)}
+
+
+def site(shape, side: str) -> tuple[float, float]:
+    """The connection point *side* of *shape*, in slide fractions (the
+    middle of that edge of its box; turned with the shape)."""
+    import math
+    u, v = SIDES[side]
+    cx, cy = shape.x + shape.w / 2, shape.y + shape.h / 2
+    px, py = shape.x + u * shape.w, shape.y + v * shape.h
+    a = math.radians(getattr(shape, "rotation", 0.0) or 0.0)
+    if a:
+        dx, dy = px - cx, py - cy
+        px = cx + dx * math.cos(a) - dy * math.sin(a)
+        py = cy + dx * math.sin(a) + dy * math.cos(a)
+    return px, py
+
+
+def nearest_site(objects, fx: float, fy: float, tol: float = 0.025,
+                 aspect: float = 16 / 9):
+    """(shape, side) of the connection point nearest (fx, fy) within *tol*
+    (of the slide's height), or None. *aspect* makes the distance a real
+    one on a wide slide."""
+    from .model import SlideShape
+    best, bd = None, tol
+    for o in objects:
+        if not isinstance(o, SlideShape):
+            continue
+        for side in SIDES:
+            px, py = site(o, side)
+            d = (((px - fx) * aspect) ** 2 + (py - fy) ** 2) ** 0.5
+            if d < bd:
+                best, bd = (o, side), d
+    return best
+
+
+def glue(line, end: str, shape, side: str, objects) -> None:
+    """Attach *line*'s *end* ("start" / "end") to *shape*'s *side*."""
+    import uuid
+    if not shape.uid or sum(1 for o in objects
+                            if getattr(o, "uid", "") == shape.uid) > 1:
+        shape.uid = uuid.uuid4().hex[:8]
+    setattr(line, "start_to" if end == "start" else "end_to",
+            [shape.uid, side])
+
+
+def reroute(objects) -> bool:
+    """Move every glued line end onto its shape's connection point; an end
+    whose shape is gone comes unglued. True if anything moved."""
+    from .model import SlideLine
+    by_uid = {}
+    for o in objects:
+        u = getattr(o, "uid", "")
+        if u and u not in by_uid:
+            by_uid[u] = o
+    changed = False
+    for ln in objects:
+        if not isinstance(ln, SlideLine):
+            continue
+        ends = {}
+        for end in ("start", "end"):
+            g = getattr(ln, f"{end}_to")
+            if not g:
+                continue
+            shape = by_uid.get(g[0])
+            if shape is None:
+                setattr(ln, f"{end}_to", [])
+                changed = True
+                continue
+            ends[end] = site(shape, g[1])
+        if not ends:
+            continue
+        x1, y1 = ends.get("start", (ln.x, ln.y))
+        x2, y2 = ends.get("end", (ln.x + ln.w, ln.y + ln.h))
+        new = (round(x1, 4), round(y1, 4), round(x2 - x1, 4),
+               round(y2 - y1, 4))
+        if new != (ln.x, ln.y, ln.w, ln.h):
+            ln.x, ln.y, ln.w, ln.h = new
+            changed = True
+    return changed

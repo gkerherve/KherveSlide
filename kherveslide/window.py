@@ -6086,6 +6086,8 @@ class SlideWindow(QMainWindow):
         """After objects moved in the model: redraw them, keep them
         selected, record one undo step."""
         keep = {id(o) for o in objs}
+        from . import arrange
+        arrange.reroute(self.slide.objects)    # connectors follow
         self._reload_scene()
         for it in self.scene.items():
             if id(getattr(it, "obj", None)) in keep:
@@ -6251,6 +6253,41 @@ class SlideWindow(QMainWindow):
             o.rotation = rot.value()
         self._arranged([o])
         self._sync_size_boxes()
+
+    def _update_connectors(self, item=None) -> None:
+        """Connectors (arrange.py): a dropped line end glues to the
+        connection point under it (or comes free); a whole line moved
+        comes free of both shapes; then every glued end follows its
+        shape."""
+        from . import arrange
+        from .canvas import LineBoxItem
+        objs = self.slide.objects
+        if isinstance(item, LineBoxItem):
+            ln = item.obj
+            end = getattr(item, "dropped_end", None)
+            if end:
+                hit = getattr(item, "glue_target", None)
+                if hit is not None:
+                    arrange.glue(ln, end, hit[0], hit[1], objs)
+                else:
+                    setattr(ln, f"{end}_to", [])
+                item.glue_target = None
+            elif ln.start_to or ln.end_to:
+                # Dragged away as a whole (not just clicked): it comes free.
+                by = {getattr(o, "uid", ""): o for o in objs}
+                for e, (px, py) in (("start", (ln.x, ln.y)),
+                                    ("end", (ln.x + ln.w, ln.y + ln.h))):
+                    g = getattr(ln, f"{e}_to")
+                    if g and g[0] in by:
+                        sx, sy = arrange.site(by[g[0]], g[1])
+                        if abs(sx - px) > 2e-3 or abs(sy - py) > 2e-3:
+                            ln.start_to, ln.end_to = [], []
+                            break
+        if arrange.reroute(objs):
+            for it in self.scene.items():
+                if isinstance(it, LineBoxItem) and (it.obj.start_to
+                                                    or it.obj.end_to):
+                    it._resync()
 
     def _duplicate_dragged(self, moved) -> None:
         """Ctrl / Cmd-drag (or Alt-drag): the dragged objects are copies,
@@ -6872,6 +6909,7 @@ class SlideWindow(QMainWindow):
     def _on_item_geometry(self):
         # An object was dragged or resized on the canvas — keep the
         # thumbnail and live LaTeX in step.
+        self._update_connectors(self.sender())
         self._touch_current()
         self._sync_size_boxes()
 
@@ -7281,7 +7319,8 @@ class SlideWindow(QMainWindow):
                    "cells", "curve", "locked", "group", "type", "title",
                    "crop_l", "crop_t", "crop_r", "crop_b", "rotation",
                    "keep_aspect", "shape", "caption", "data", "latex",
-                   "kind", "items", "comments", "notes", "id"}
+                   "kind", "items", "comments", "notes", "id", "uid",
+                   "start_to", "end_to", "points"}
     # A line's settings ⇄ a shape's outline (PowerPoint paints across).
     _LINE_TO_SHAPE = {"color": "border_color", "width_pt": "border_width"}
 
