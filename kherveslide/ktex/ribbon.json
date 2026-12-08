@@ -884,6 +884,15 @@
      "text": true
     },
     {
+     "label": "Axes",
+     "rows": [
+      [
+       "ch_zero"
+      ]
+     ],
+     "text": true
+    },
+    {
      "label": "Move",
      "large": [
       "block_up",
@@ -5889,6 +5898,13 @@
    "checkable": true,
    "checkbox": true
   },
+  "ch_zero": {
+   "id": "ch_zero",
+   "text": "Start at 0",
+   "checkable": true,
+   "checkbox": true,
+   "tooltip": "The value axis starts at 0; off, it starts near the smallest value. Set an exact minimum or maximum in Edit."
+  },
   "sci_units": {
    "id": "sci_units",
    "text": "Units",
@@ -8757,6 +8773,12 @@
    "op": "toggle",
    "field": "legend",
    "default": false
+  },
+  "ch_zero": {
+   "kind": "chart",
+   "op": "toggle",
+   "field": "zero",
+   "default": true
   },
   "plot_reverse": {
    "kind": "plot",

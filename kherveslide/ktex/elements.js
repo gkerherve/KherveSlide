@@ -1,4 +1,4 @@
-// kTeX's elements, vendored from KherveTeX-React v434 (92b8e9c) by packaging/vendor_ktex.py. Do not edit.
+// kTeX's elements, vendored from KherveTeX-React v440 (22442ec) by packaging/vendor_ktex.py. Do not edit.
 (function(){
 function def(o,n,f){ if(!o[n]) Object.defineProperty(o,n,{value:f,writable:true,configurable:true}); }
 def(Array.prototype,'flat',function(d){ d=d===undefined?1:d; var r=[]; (function f(a,l){ for(var i=0;i<a.length;i++){ var v=a[i]; if(Array.isArray(v)&&l>0) f(v,l-1); else r.push(v);} })(this,d); return r; });
@@ -253,6 +253,28 @@ var kTeX = (function(exports) {
 		};
 	}
 	// src/core/widgetsMore.ts
+	function chartRange(d, values) {
+		const vals = values.filter((v) => Number.isFinite(v));
+		const num = (t) => {
+			const v = t !== void 0 && t.trim() !== "" ? Number(t.trim().replace(",", ".")) : NaN;
+			return Number.isFinite(v) ? v : null;
+		};
+		const setLo = num(d.min), setHi = num(d.max);
+		const dmin = vals.length ? Math.min(...vals) : 0;
+		const dmax = vals.length ? Math.max(...vals) : 1;
+		let lo = setLo !== null && setLo !== void 0 ? setLo : d.zero === false ? dmin : Math.min(0, dmin);
+		let hi = setHi !== null && setHi !== void 0 ? setHi : Math.max(dmax, d.zero === false ? dmax : 0);
+		if (!(hi > lo)) hi = lo + 1;
+		const { step } = niceMax(hi - lo);
+		if (setLo === null) lo = Math.floor(lo / step + 1e-9) * step;
+		if (setHi === null) hi = Math.ceil(hi / step - 1e-9) * step;
+		if (!(hi > lo)) hi = lo + step;
+		return {
+			lo,
+			hi,
+			step
+		};
+	}
 	const MORE_DEFAULTS = {
 		pullquote: {
 			text: "The best way to predict the future is to invent it.",
@@ -370,6 +392,9 @@ var kTeX = (function(exports) {
 			size: "medium",
 			legend: true,
 			color: "1F6FB5",
+			zero: true,
+			min: "",
+			max: "",
 			labels: [
 				"A",
 				"B",
@@ -800,7 +825,12 @@ var kTeX = (function(exports) {
 			};
 		}
 		const legend = d.legend && series.length > 1;
-		const { top, step } = niceMax(Math.max(0, ...series.flatMap((s) => s.values.filter((v) => Number.isFinite(v)))));
+		const { lo, hi, step } = chartRange(d, series.flatMap((s) => s.values));
+		const span = hi - lo;
+		const at = (v) => (Math.min(hi, Math.max(lo, v)) - lo) / span;
+		const base = at(0);
+		const ticks = [];
+		for (let v = lo; v <= hi + step * 1e-6; v += step) ticks.push(Math.round(v / step) * step);
 		const B = (d.type === "hbar" ? .7 : .9) + (legend ? .5 : 0);
 		if (legend) {
 			let x = .3;
@@ -829,8 +859,8 @@ var kTeX = (function(exports) {
 		if (d.type === "hbar") {
 			const L = Math.min(4, Math.max(.8, ...d.labels.map((l) => textW(l, 9))) + .3);
 			const x0 = L, y0 = B, pw = W - L - .4, ph = H - B - T;
-			for (let v = 0; v <= top + 1e-9; v += step) {
-				const x = x0 + v / top * pw;
+			for (const v of ticks) {
+				const x = x0 + at(v) * pw;
 				shapes.push({
 					t: "line",
 					pts: [[x, y0], [x, y0 + ph]],
@@ -861,12 +891,12 @@ var kTeX = (function(exports) {
 				});
 				series.forEach((s, j) => {
 					var _s$values$i;
-					const v = Math.max(0, (_s$values$i = s.values[i]) !== null && _s$values$i !== void 0 ? _s$values$i : 0);
+					const v = at((_s$values$i = s.values[i]) !== null && _s$values$i !== void 0 ? _s$values$i : 0);
 					shapes.push({
 						t: "rect",
-						x: x0,
+						x: x0 + Math.min(base, v) * pw,
 						y: gy + gh * .14 + (series.length - 1 - j) * bh,
-						w: v / top * pw,
+						w: Math.abs(v - base) * pw,
 						h: bh * .92,
 						fill: pal[j % pal.length]
 					});
@@ -874,7 +904,7 @@ var kTeX = (function(exports) {
 			});
 			shapes.push({
 				t: "line",
-				pts: [[x0, y0], [x0, y0 + ph]],
+				pts: [[x0 + base * pw, y0], [x0 + base * pw, y0 + ph]],
 				stroke: "999999",
 				lw: .6
 			});
@@ -884,10 +914,10 @@ var kTeX = (function(exports) {
 				shapes
 			};
 		}
-		const L = Math.max(.9, fmtNum(top).length * .17 + .35);
+		const L = Math.max(.9, Math.max(fmtNum(lo).length, fmtNum(hi).length) * .17 + .35);
 		const x0 = L, y0 = B, pw = W - L - .3, ph = H - B - T;
-		for (let v = 0; v <= top + 1e-9; v += step) {
-			const y = y0 + v / top * ph;
+		for (const v of ticks) {
+			const y = y0 + at(v) * ph;
 			shapes.push({
 				t: "line",
 				pts: [[x0, y], [x0 + pw, y]],
@@ -917,7 +947,7 @@ var kTeX = (function(exports) {
 		if (d.type === "line") series.forEach((s, j) => {
 			const pts = d.labels.map((_, i) => {
 				var _s$values$i2;
-				return [x0 + (i + .5) * gw, y0 + Math.max(0, (_s$values$i2 = s.values[i]) !== null && _s$values$i2 !== void 0 ? _s$values$i2 : 0) / top * ph];
+				return [x0 + (i + .5) * gw, y0 + at((_s$values$i2 = s.values[i]) !== null && _s$values$i2 !== void 0 ? _s$values$i2 : 0) * ph];
 			});
 			if (pts.length > 1) shapes.push({
 				t: "line",
@@ -937,20 +967,20 @@ var kTeX = (function(exports) {
 			const bw = gw * .72 / series.length;
 			d.labels.forEach((_, i) => series.forEach((s, j) => {
 				var _s$values$i3;
-				const v = Math.max(0, (_s$values$i3 = s.values[i]) !== null && _s$values$i3 !== void 0 ? _s$values$i3 : 0);
+				const v = at((_s$values$i3 = s.values[i]) !== null && _s$values$i3 !== void 0 ? _s$values$i3 : 0);
 				shapes.push({
 					t: "rect",
 					x: x0 + i * gw + gw * .14 + j * bw,
-					y: y0,
+					y: y0 + Math.min(base, v) * ph,
 					w: bw * .92,
-					h: v / top * ph,
+					h: Math.abs(v - base) * ph,
 					fill: pal[j % pal.length]
 				});
 			}));
 		}
 		shapes.push({
 			t: "line",
-			pts: [[x0, y0], [x0 + pw, y0]],
+			pts: [[x0, y0 + base * ph], [x0 + pw, y0 + base * ph]],
 			stroke: "999999",
 			lw: .6
 		});
@@ -25032,89 +25062,14 @@ var kTeX = (function(exports) {
 		});
 	}
 	function AppIcon({ size = 24 }) {
-		const sz = 100;
-		const m = sz * .06;
-		const radius = sz * .22;
-		const w = 88;
-		const h = w;
-		const px = 26.24;
-		const py = 45.6;
-		return /* @__PURE__ */ jsxs("svg", {
+		return /* @__PURE__ */ jsx("img", {
 			className: "kicon",
 			width: size,
 			height: size,
-			viewBox: "0 0 100 100",
+			alt: "",
 			"aria-hidden": "true",
-			children: [
-				/* @__PURE__ */ jsx("rect", {
-					x: m,
-					y: m,
-					width: w,
-					height: h,
-					rx: radius,
-					fill: "#1a6dd8",
-					stroke: "#155bb5",
-					strokeWidth: 2
-				}),
-				/* @__PURE__ */ jsx("text", {
-					x: 50,
-					y: 24.92,
-					textAnchor: "middle",
-					dominantBaseline: "central",
-					fontFamily: SANS,
-					fontWeight: 700,
-					fontSize: 27,
-					fill: "#ffffff",
-					children: "kTeX"
-				}),
-				/* @__PURE__ */ jsx("path", {
-					d: `M${px},${py} L63.305600000000005,${py} L73.76,56.0544
-        L73.76,87.84 L${px},87.84 Z`,
-					fill: "#ffffff",
-					stroke: "#cfd6e0",
-					strokeWidth: 1.2
-				}),
-				/* @__PURE__ */ jsx("path", {
-					d: `M63.305600000000005,${py} L63.305600000000005,56.0544
-        L73.76,56.0544`,
-					fill: "none",
-					stroke: "#cfd6e0",
-					strokeWidth: 1.2
-				}),
-				/* @__PURE__ */ jsxs("text", {
-					x: 50,
-					y: 71.7888,
-					textAnchor: "middle",
-					dominantBaseline: "central",
-					fontFamily: "'Times New Roman', serif",
-					fontSize: 11,
-					fill: "#1a1a1a",
-					children: [
-						"L",
-						/* @__PURE__ */ jsx("tspan", {
-							dx: -3,
-							dy: -3,
-							fontSize: 8,
-							children: "A"
-						}),
-						/* @__PURE__ */ jsx("tspan", {
-							dx: -1,
-							dy: 3,
-							children: "T"
-						}),
-						/* @__PURE__ */ jsx("tspan", {
-							dx: -1.5,
-							dy: 2.5,
-							children: "E"
-						}),
-						/* @__PURE__ */ jsx("tspan", {
-							dx: -.5,
-							dy: -2.5,
-							children: "X"
-						})
-					]
-				})
-			]
+			src: `${{}.env.BASE_URL}icon.png`,
+			style: { display: "block" }
 		});
 	}
 	function Eq(_ref24) {

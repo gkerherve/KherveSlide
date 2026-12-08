@@ -389,6 +389,18 @@
    },
    "color": {
     "type": "string"
+   },
+   "zero": {
+    "type": "boolean",
+    "optional": true
+   },
+   "min": {
+    "type": "string",
+    "optional": true
+   },
+   "max": {
+    "type": "string",
+    "optional": true
    }
   }
  },
