@@ -412,14 +412,76 @@ class FlowView(QGraphicsView):
         self.setDragMode(QGraphicsView.RubberBandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
 
-    def mousePressEvent(self, event):
-        item = self.itemAt(event.position().toPoint())
+    link_dragged = Signal(object, object)     # box → box, dragged
+    _drag_from = None
+    _rubber = None
+
+    def _node_at(self, pos):
+        item = self.itemAt(pos)
         while item is not None and not isinstance(item, NodeItem) and \
                 item.parentItem() is not None:
             item = item.parentItem()
+        return item if isinstance(item, NodeItem) else None
+
+    @staticmethod
+    def _near_edge(item, sp) -> bool:
+        """*sp* (scene) is on the rim of *item*: where an arrow is pulled
+        out of a box, as PowerPoint's connection points."""
+        r = item.sceneBoundingRect()
+        inner = r.adjusted(9, 9, -9, -9)
+        return r.adjusted(-2, -2, 2, 2).contains(sp) and \
+            not inner.contains(sp)
+
+    def _start_rubber(self, item, sp):
+        from PySide6.QtWidgets import QGraphicsLineItem
+        self._drag_from = item
+        c = item.sceneBoundingRect().center()
+        self._rubber = QGraphicsLineItem(c.x(), c.y(), sp.x(), sp.y())
+        pen = QPen(QColor("#2B579A"), 2, Qt.DashLine)
+        self._rubber.setPen(pen)
+        self._rubber.setZValue(1000)
+        self.scene().addItem(self._rubber)
+
+    def mouseMoveEvent(self, event):
+        if self._rubber is not None:
+            sp = self.mapToScene(event.position().toPoint())
+            ln = self._rubber.line()
+            self._rubber.setLine(ln.x1(), ln.y1(), sp.x(), sp.y())
+            return
+        it = self._node_at(event.position().toPoint())
+        if it is not None and not self.connect_mode and self._near_edge(
+                it, self.mapToScene(event.position().toPoint())):
+            self.viewport().setCursor(Qt.CrossCursor)
+        elif not self.connect_mode:
+            self.viewport().unsetCursor()
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._rubber is not None:
+            self.scene().removeItem(self._rubber)
+            self._rubber = None
+            src, self._drag_from = self._drag_from, None
+            dst = self._node_at(event.position().toPoint())
+            if dst is not None and dst is not src:
+                if self.connect_mode:
+                    self.node_clicked.emit(dst)   # 2nd box of the tool
+                else:
+                    self.link_dragged.emit(src, dst)
+            return
+        super().mouseReleaseEvent(event)
+
+    def mousePressEvent(self, event):
+        item = self._node_at(event.position().toPoint())
+        sp = self.mapToScene(event.position().toPoint())
         if (self.connect_mode and event.button() == Qt.LeftButton):
-            self.node_clicked.emit(item if isinstance(item, NodeItem)
-                                   else None)
+            self.node_clicked.emit(item)
+            if item is not None:
+                # Click-click or press-drag-release both make the link.
+                self._start_rubber(item, sp)
+            return
+        if (item is not None and event.button() == Qt.LeftButton
+                and self._near_edge(item, sp)):
+            self._start_rubber(item, sp)      # pull an arrow off the rim
             return
         if (event.modifiers() & (Qt.ControlModifier | Qt.MetaModifier)
                 and isinstance(item, NodeItem)
@@ -604,6 +666,7 @@ class FlowchartBuilderDialog(QDialog):
         self.scene.selectionChanged.connect(self._on_selection)
         self.view = FlowView(self.scene)
         self.view.connect_requested.connect(self._connect_to)
+        self.view.link_dragged.connect(self._link_dragged)
         self.view.node_clicked.connect(self._tool_click)
         self._tool_head: str | None = None
         self._tool_from: str | None = None
@@ -845,6 +908,11 @@ class FlowchartBuilderDialog(QDialog):
         self.view.ensureVisible(self._items[n.id], 40, 40)
         self.node_text.setFocus()
         self.node_text.selectAll()
+
+    def _link_dragged(self, a: NodeItem, b: NodeItem) -> None:
+        if self.fc.connect(a.node.id, b.node.id) is not None:
+            self._commit()
+            self.status.setText("Arrow added. Select it to give it a label.")
 
     def _connect_to(self, target: NodeItem) -> None:
         src = self._selected_node_id()
