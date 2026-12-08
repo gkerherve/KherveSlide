@@ -3011,8 +3011,10 @@ def test_old_presentations_open_as_light_or_dark():
 
 
 def test_templates_use_the_light_theme():
+    # Light, except the one dark design on a slide master.
     for name in templates.builtin_names():
-        assert templates.instantiate_builtin(name).theme == "Light"
+        want = "Dark" if name == "Night Indigo (master)" else "Light"
+        assert templates.instantiate_builtin(name).theme == want
 
 
 def test_canvas_text_follows_the_theme():

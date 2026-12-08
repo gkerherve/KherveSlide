@@ -110,6 +110,13 @@ _BUILTINS: dict[str, callable] = {
 }
 
 
+# Designs on a real slide master (master_designs.py).
+from .master_designs import template_deck as _master_deck  # noqa: E402
+from .master_designs import DESIGNS as _DESIGNS  # noqa: E402
+for _d in _DESIGNS:
+    _BUILTINS[f"{_d[0]} (master)"] = (lambda n=_d[0]: _master_deck(n))
+
+
 def builtin_names() -> list[str]:
     return list(_BUILTINS.keys())
 

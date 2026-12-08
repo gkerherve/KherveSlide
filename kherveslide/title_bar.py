@@ -99,7 +99,7 @@ class TitleBar(QWidget):
                 border: 1px solid rgba(255, 255, 255, 170);
                 border-radius: 11px; padding: 2px 10px; font-size: 12px; }}
             QWidget#PowerPointTitleBar QToolButton#TitleCoffee {{
-                border-radius: 13px; padding: 2px 4px; }}
+                border-radius: 15px; padding: 1px 3px; }}
             QWidget#PowerPointTitleBar QToolButton#TitleSearch {{
                 background: rgba(0, 0, 0, 38);
                 border: 1.5px solid rgba(255, 255, 255, 150);
@@ -198,7 +198,7 @@ class TitleBar(QWidget):
         cup = QToolButton()
         cup.setObjectName("TitleCoffee")
         cup.setIcon(icons.coffee_icon())
-        cup.setIconSize(QSize(18, 18))
+        cup.setIconSize(QSize(26, 26))
         cup.setToolTip("Buy me a coffee: support kSlide (shows a QR code)")
         cup.setFocusPolicy(Qt.NoFocus)
         cup.clicked.connect(lambda: show_coffee(self.window()))

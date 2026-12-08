@@ -1241,7 +1241,9 @@ from .examples_designed import DESIGNED  # noqa: E402
 from .examples_more import MORE  # noqa: E402
 from .examples_science import SCIENCE  # noqa: E402
 
-EXAMPLES = DESIGNED + MORE + SCIENCE + EXAMPLES
+from .master_designs import EXAMPLES as MASTERED  # noqa: E402
+
+EXAMPLES = DESIGNED + MORE + SCIENCE + MASTERED + EXAMPLES
 
 
 def example_names() -> list[str]:
@@ -1333,6 +1335,8 @@ def with_master(deck: Deck) -> Deck:
     presentation with no repeated furniture gets a thin accent bar in its
     main colour as its master."""
     from collections import Counter
+    if deck.master.objects:
+        return deck                 # designed on a master already
     n = len(deck.slides)
     count = Counter()
     for s in deck.slides:
@@ -1434,6 +1438,12 @@ CATEGORIES = [
                         "Conference keynote (dark)", "Event plan",
                         "Non-profit fundraising"]),
     ("Diagrams", ["Diagrams & workflows"]),
+    ("With slide masters", ["Strategy offsite (master)",
+                            "Research seminar (master)",
+                            "Statistics lecture (master)",
+                            "Product roadmap (master)",
+                            "Team update (master)",
+                            "Keynote (dark, master)"]),
     ("Kherve tools", ["The Kherve tools", "XPS fitting tutorial",
                       "Molecule to model"]),
 ]
