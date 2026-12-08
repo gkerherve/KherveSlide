@@ -251,6 +251,17 @@ video, poster and kTeX element (+ its .ktex.json). Opening extracts the
 media to the user's KherveSlide/open folder; old plain-JSON .kslide files
 still open. The .kslide is the only file Save writes (no .tex beside it).
 
+## Drawing tools (as PowerPoint)
+
+Qt-free logic in `arrange.py` (Align / Distribute / nudge, connectors:
+`SlideLine.start_to` / `end_to` = [shape uid, side], `reroute`) and
+`freeform.py` (drawn shapes' `SlideShape.points`, rings split by
+[-1, -1] and filled even-odd; `bake` for Edit Points); Merge Shapes in
+`shape_ops.py` (QPainterPath booleans). Canvas: rotate handle, crop mode,
+Shift (straight drags / proportions / 45° line ends), Ctrl-drag copies,
+Scribble / Freeform drawing (`SlideView.draw_mode`), Edit Points,
+`Deck.guides`. Every one ends in `_arranged` / `_touch_current`.
+
 ## Fonts (Home > Font)
 
 `fonts.py` (Qt-free) is every font a box can use (`font_family`): ""
