@@ -299,6 +299,18 @@ class SlideShape:
     text: str = ""
     font_size: float = 18.0     # pt
     text_color: str = ""
+    # Text laid out like a text box inside the shape (a card's title and
+    # body, a band's caption): where it sits, as [left, top, width, height]
+    # fractions of the shape, and its formatting. Empty = PowerPoint's
+    # default, centred in the shape. With text_rect set, text_color ""
+    # follows the theme's text colour, as a text box's.
+    text_rect: list = field(default_factory=list)
+    text_bold: bool = False
+    text_italic: bool = False
+    text_align: str = "center"   # left | center | right | justify
+    text_valign: str = "middle"  # top | middle | bottom
+    text_font: str = ""
+    text_spacing: float = 1.0
     type: str = "SlideShape"
 
 
@@ -713,6 +725,14 @@ def _build_object(d: dict) -> SlideObject:
             text=str(d.get("text", "")),
             font_size=float(d.get("font_size", 18.0)),
             text_color=str(d.get("text_color", "")),
+            text_rect=[float(v) for v in d.get("text_rect", [])][:4]
+            if len(d.get("text_rect", []) or []) == 4 else [],
+            text_bold=bool(d.get("text_bold", False)),
+            text_italic=bool(d.get("text_italic", False)),
+            text_align=str(d.get("text_align", "center")),
+            text_valign=str(d.get("text_valign", "middle")),
+            text_font=str(d.get("text_font", "")),
+            text_spacing=float(d.get("text_spacing", 1.0)),
         )
     if t == "SlideVideo":
         return SlideVideo(
@@ -871,6 +891,41 @@ def to_back(slide: Slide, index: int) -> int:
         slide.objects.insert(0, obj)
         return 0
     return index
+
+
+def fit_rect(x: float, y: float, w: float, h: float, img_w: float,
+             img_h: float, page_aspect: float) -> tuple[float, float,
+                                                       float, float]:
+    """The largest rectangle with the image's shape inside (x, y, w, h)
+    (slide fractions), centred in it — a picture put into a placeholder
+    fits it, never stretched. *page_aspect* = slide width / height."""
+    if img_w <= 0 or img_h <= 0 or w <= 0 or h <= 0 or page_aspect <= 0:
+        return x, y, w, h
+    img = img_w / img_h
+    box = (w * page_aspect) / h
+    if img > box:                     # wider: full width
+        nh = w * page_aspect / img
+        return x, y + (h - nh) / 2, w, nh
+    nw = h * img / page_aspect        # taller: full height
+    return x + (w - nw) / 2, y, nw, h
+
+
+def shape_label(shape):
+    """A shape's laid-out text as the text box it prints as (slide
+    coordinates), or None when the shape has no text or uses PowerPoint's
+    default centred text."""
+    r = getattr(shape, "text_rect", None)
+    if not (getattr(shape, "text", "") or "").strip() or not r \
+            or len(r) != 4:
+        return None
+    return SlideText(
+        x=shape.x + r[0] * shape.w, y=shape.y + r[1] * shape.h,
+        w=r[2] * shape.w, h=r[3] * shape.h, text=shape.text,
+        font_pt=int(round(shape.font_size)), color=shape.text_color,
+        bold=shape.text_bold, italic=shape.text_italic,
+        align=shape.text_align, valign=shape.text_valign,
+        font_family=shape.text_font, line_spacing=shape.text_spacing,
+        locked=False)
 
 
 def shape_text_color(shape) -> str:

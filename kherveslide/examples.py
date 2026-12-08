@@ -1260,6 +1260,71 @@ def _big(o) -> bool:
     return getattr(o, "w", 0) * getattr(o, "h", 0) > 0.5
 
 
+def _inside(a, b, tol=0.006) -> bool:
+    return (a.x >= b.x - tol and a.y >= b.y - tol
+            and a.x + a.w <= b.x + b.w + tol
+            and a.y + a.h <= b.y + b.h + tol)
+
+
+def _overlap(a, b) -> bool:
+    return not (a.x + a.w <= b.x or b.x + b.w <= a.x
+                or a.y + a.h <= b.y or b.y + b.h <= a.y)
+
+
+def fold_text_into_shapes(deck: Deck) -> Deck:
+    """A text box lying on a coloured shape becomes that shape's own text
+    (PowerPoint's way: type in the rectangle), keeping exactly where and
+    how it prints (text_rect + the box's formatting). One object instead
+    of two, which is what a user expects to click, move and edit."""
+    def foldable(t) -> bool:
+        return (isinstance(t, SlideText) and t.text.strip()
+                and not getattr(t, "block", "") and not t.fill
+                and not getattr(t, "border_color", "")
+                and int(getattr(t, "columns", 1) or 1) == 1
+                and getattr(t, "text_dir", "horz") == "horz"
+                and not getattr(t, "char_spacing", 0.0)
+                and not getattr(t, "group", 0)
+                and getattr(t, "w", 0) > 0 and getattr(t, "h", 0) > 0)
+
+    for slide in list(deck.slides) + [deck.master]:
+        objs = slide.objects
+        i = 0
+        while i < len(objs):
+            t = objs[i]
+            if not foldable(t):
+                i += 1
+                continue
+            host = None
+            for j in range(i - 1, -1, -1):
+                o = objs[j]
+                if isinstance(o, SlideShape) and not o.text.strip() \
+                        and not o.rotation and not o.flip_h \
+                        and not o.flip_v and o.w > 0 and o.h > 0 and _inside(t, o):
+                    host = j
+                    break
+                if _overlap(o, t):
+                    break          # something lies between: keep it apart
+            if host is None:
+                i += 1
+                continue
+            sh = objs[host]
+            sh.text = t.text
+            sh.font_size = float(t.font_pt)
+            colour = t.color or ""
+            sh.text_color = "" if colour.upper() in ("", "#000000") \
+                else colour
+            sh.text_rect = [round((t.x - sh.x) / sh.w, 4),
+                            round((t.y - sh.y) / sh.h, 4),
+                            round(t.w / sh.w, 4), round(t.h / sh.h, 4)]
+            sh.text_bold, sh.text_italic = t.bold, t.italic
+            sh.text_align = t.align
+            sh.text_valign = getattr(t, "valign", "top")
+            sh.text_font = getattr(t, "font_family", "")
+            sh.text_spacing = float(getattr(t, "line_spacing", 1.0) or 1.0)
+            del objs[i]
+    return deck
+
+
 def with_master(deck: Deck) -> Deck:
     """Give an example presentation a real slide master, as a PowerPoint
     template has: the bars, bands and rules repeated on most slides move to
@@ -1340,7 +1405,7 @@ def build_example(name: str, assets: Path) -> Deck:
             from .examples_elements import add_elements
             deck = factory(Path(assets))
             deck = with_master(add_elements(name, deck, Path(assets)))
-            return _fit_boxes(name, deck)
+            return fold_text_into_shapes(_fit_boxes(name, deck))
     raise KeyError(name)
 
 

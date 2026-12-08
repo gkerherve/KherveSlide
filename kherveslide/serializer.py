@@ -850,7 +850,10 @@ def _serialize_shape(obj: SlideShape, gap: float, idx: int) -> str:
     center = pt(0.5, 0.5)
     xr, yr = "0.5\\linewidth", f"{_fmt(0.5 * obj.h)}\\TPVertModule"
     defs, opts, body = _shape_tikz(obj, idx, pt, center, xr, yr)
-    tdefs, node = _shape_text_node(obj, idx, center, "0.86\\linewidth")
+    from .model import shape_label
+    label = shape_label(obj)
+    tdefs, node = (("", "") if label is not None else
+                   _shape_text_node(obj, idx, center, "0.86\\linewidth"))
     pic = (f"\\begin{{tikzpicture}}\n"
            f"\\useasboundingbox (0,0) rectangle ({wlen},-{hlen});\n"
            f"\\path[{opts}] {body};\n{node}"
@@ -858,7 +861,8 @@ def _serialize_shape(obj: SlideShape, gap: float, idx: int) -> str:
     defs += tdefs
     return (defs +
             f"\\begin{{textblock}}{{{_fmt(obj.w)}}}({_fmt(obj.x)},{_fmt(obj.y)})\n"
-            f"{pic}\n\\end{{textblock}}")
+            f"{pic}\n\\end{{textblock}}"
+            + ("\n" + _serialize_text(label) if label is not None else ""))
 
 
 # --- "behind" variants: page-absolute tikz drawn in the frame background
@@ -908,8 +912,18 @@ def _serialize_shape_bg(obj: SlideShape, gap: float, idx: int) -> str:
     xr = f"{_fmt(0.5 * obj.w * span)}\\paperwidth"
     yr = f"{_fmt(0.5 * obj.h * span)}\\paperheight"
     defs, opts, body = _shape_tikz(obj, idx, pt, center, xr, yr)
-    tdefs, node = _shape_text_node(
-        obj, idx, center, f"{_fmt(0.86 * obj.w * span)}\\paperwidth")
+    from .model import shape_label
+    label = shape_label(obj)
+    if label is not None:
+        r = obj.text_rect
+        tdefs = ""
+        node = (f"\\node[anchor=north west, inner sep=0pt] at "
+                f"{pt(r[0], r[1])} {{\\begin{{minipage}}[t]"
+                f"{{{_fmt(label.w * span)}\\paperwidth}}"
+                f"{_text_inner(label)}\\end{{minipage}}}};\n")
+    else:
+        tdefs, node = _shape_text_node(
+            obj, idx, center, f"{_fmt(0.86 * obj.w * span)}\\paperwidth")
     return (defs + tdefs +
             "\\begin{tikzpicture}[remember picture,overlay]\n"
             f"\\path[{opts}] {body};\n{node}"

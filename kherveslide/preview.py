@@ -42,6 +42,9 @@ class PdfPreview(QWidget):
         # The host can add the clicked page's own actions (kSlide: the
         # slide's menu — layout, duplicate, hide, delete…): (menu, page).
         self.page_menu_hook = None
+        self._numbers = False      # slide numbers in a left margin
+        self._radius = 0.0         # rounded page corners (px)
+        self.page_label = None     # page -> its number's text (hidden slides)
 
         self._status = QLabel(self)
         self._status.hide()
@@ -312,6 +315,20 @@ class PdfPreview(QWidget):
         y = tops[page] - self._view.verticalScrollBar().value()
         return QRectF(x, y, w, h)
 
+    def set_slide_frame_style(self, numbers: bool = True,
+                              radius: float = 5.0) -> None:
+        """kSlide's slides frame: each page's slide number at its left (in
+        a margin kept for it), and slightly rounded page corners."""
+        self._numbers, self._radius = numbers, radius
+        if _QTPDF_AVAILABLE and self._view is not None:
+            from PySide6.QtCore import QMargins
+            m = self._view.documentMargins()
+            side = 24 if numbers else m.right()
+            # QPdfView centres the pages, so the gutter is on both sides.
+            self._view.setDocumentMargins(QMargins(side, m.top(), side,
+                                                   m.bottom()))
+            self._ring.update()
+
     def set_page_spacing(self, px: int) -> None:
         if _QTPDF_AVAILABLE and self._view is not None:
             self._view.setPageSpacing(px)
@@ -529,8 +546,31 @@ class _Ring(QWidget):
         from PySide6.QtGui import QColor, QPainter, QPen
         from . import desk
         p = QPainter(self)
-        for _i, pr in self._preview.visible_pages():
+        pages = self._preview.visible_pages()
+        for _i, pr in pages:
             desk.paint_pdf_shadow(p, pr)
+        rad = self._preview._radius
+        if rad > 0:
+            # Slightly rounded pages: the desk's colour over each corner.
+            from PySide6.QtGui import QPainterPath
+            p.setRenderHint(QPainter.Antialiasing)
+            for _i, pr in pages:
+                outer = QPainterPath()
+                outer.addRect(pr)
+                inner = QPainterPath()
+                inner.addRoundedRect(pr, rad, rad)
+                p.fillPath(outer.subtracted(inner), desk.pdf_desk_color())
+        if self._preview._numbers:
+            from PySide6.QtCore import QRectF
+            f = p.font()
+            f.setPixelSize(12)
+            p.setFont(f)
+            p.setPen(QColor("#F2F2F2"))
+            for i, pr in pages:
+                lab = (self._preview.page_label(i)
+                       if self._preview.page_label else str(i + 1))
+                p.drawText(QRectF(pr.left() - 24, pr.top() + 2, 19, 18),
+                           int(Qt.AlignRight | Qt.AlignTop), lab)
         page = self._preview._highlight
         r = self._preview.page_rect(page) if page >= 0 else None
         if r is None:
@@ -539,5 +579,6 @@ class _Ring(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(QPen(QColor("#C43E1C"), 3))
         p.setBrush(Qt.NoBrush)
-        p.drawRoundedRect(r.adjusted(-2.5, -2.5, 2.5, 2.5), 3, 3)
+        rr = max(3.0, self._preview._radius + 2.5)
+        p.drawRoundedRect(r.adjusted(-2.5, -2.5, 2.5, 2.5), rr, rr)
         p.end()

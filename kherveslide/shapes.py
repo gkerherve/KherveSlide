@@ -129,8 +129,10 @@ def outline(shape: str):
     return ("rect", False)
 
 
-def qt_path(shape: str, rect):
-    """Build a QPainterPath for *shape* filling *rect* (a QRectF)."""
+def qt_path(shape: str, rect, radius: float | None = None):
+    """Build a QPainterPath for *shape* filling *rect* (a QRectF).
+    *radius*: a rounded rectangle's corner radius in px (the PDF's 6 pt
+    on the canvas); default a share of the shape (icons, previews)."""
     from PySide6.QtGui import QPainterPath
     kind = outline(shape)
     path = QPainterPath()
@@ -138,7 +140,9 @@ def qt_path(shape: str, rect):
         path.addEllipse(rect)
     elif kind[0] == "rect":
         if kind[1]:
-            r = min(rect.width(), rect.height()) * 0.14
+            r = (radius if radius is not None
+                 else min(rect.width(), rect.height()) * 0.14)
+            r = min(r, rect.width() / 2, rect.height() / 2)
             path.addRoundedRect(rect, r, r)
         else:
             path.addRect(rect)

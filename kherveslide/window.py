@@ -2457,6 +2457,9 @@ class SlideWindow(QMainWindow):
         self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
         self._add_show_in_pdf_menu(self.pdf_nav)
         self.pdf_nav.page_menu_hook = self._pdf_page_menu
+        self.pdf_nav.set_slide_frame_style(numbers=True, radius=5.0)
+        self.pdf_nav.page_label = (
+            lambda page: str(self._slide_of_pdf_page(page) + 1))
         # Delete / Backspace on the PDF frame deletes the slide being edited
         # (undoable with Ctrl+Z, so no "Are you sure?").
         for key in (Qt.Key_Delete, Qt.Key_Backspace):
@@ -3762,6 +3765,11 @@ class SlideWindow(QMainWindow):
         elif isinstance(item.obj, SlideShape):
             self._edit_shape_text(item)
         elif isinstance(item, PictureBoxItem):
+            if not (item.obj.path or "").strip():
+                # An empty picture placeholder: choose the image (an empty
+                # path made Path(".").with_suffix raise, so nothing opened).
+                self._pick_image_for(item)
+                return
             # A drawing or a chemical structure reopens the editor that
             # made it (its source sits next to the picture).
             from .drawing_dialog import drawing_source_for
@@ -4609,9 +4617,7 @@ class SlideWindow(QMainWindow):
             self, "Choose image", "", IMAGE_FILTER)
         path = ensure_raster(path)
         if path:
-            item.obj.path = path
-            item.update()
-            self._touch_current()
+            self._put_image_in(item.obj, path)
 
     # ---------------- slides ----------------
     def _prev_slide(self):
@@ -5036,9 +5042,44 @@ class SlideWindow(QMainWindow):
             item.update()
             self._touch_current()
 
+    @staticmethod
+    def _ktex_sidecar(item):
+        p = (item.obj.path or "").strip()
+        if not p:
+            return None
+        from . import ktex_elements as K
+        try:
+            return K.read_sidecar(Path(p))
+        except Exception:
+            return None
+
+    def _put_image_in(self, obj, path: str) -> None:
+        """Put the image at *path* into picture *obj*, fitted to its box:
+        as big as fits, centred, never stretched (undoable)."""
+        from PySide6.QtGui import QImageReader
+        from .model import fit_rect
+        size = QImageReader(path).size()
+        if size.isValid():
+            ar = self.scene.page_w / self.scene.page_h
+            obj.x, obj.y, obj.w, obj.h = (round(v, 4) for v in fit_rect(
+                obj.x, obj.y, obj.w, obj.h, size.width(), size.height(),
+                ar))
+        obj.path = path
+        obj.keep_aspect = True
+        obj.crop_l = obj.crop_t = obj.crop_r = obj.crop_b = 0.0
+        self._reload_scene()
+        self._touch_current()
+
     def _on_image_dropped(self, path, scene_pos):
-        """An image file was dragged onto the canvas — place a picture box
-        centred on the drop point."""
+        """An image file was dragged onto the canvas: dropped on a picture
+        (an empty placeholder or not), it goes into that picture, fitted
+        to its box; elsewhere a new picture is placed centred on the drop
+        point, in the image's own proportions."""
+        for it in self.scene.items(scene_pos):
+            if isinstance(it, PictureBoxItem) and it in self._items \
+                    and self._ktex_sidecar(it) is None:
+                self._put_image_in(it.obj, ensure_raster(path) or path)
+                return
         g = self.scene.gap
         cw = (1 - 2 * g) * self.scene.page_w
         ch = (1 - 2 * g) * self.scene.page_h
@@ -5048,12 +5089,11 @@ class SlideWindow(QMainWindow):
         y = (scene_pos.y() - oy) / ch - h / 2
         x = max(0.0, min(1 - w, x))
         y = max(0.0, min(1 - h, y))
-        self.slide.objects.append(SlidePicture(
-            x=round(x, 4), y=round(y, 4), w=w, h=h, path=path,
-            keep_aspect=True))
-        self._reload_scene()
+        obj = SlidePicture(x=round(x, 4), y=round(y, 4), w=w, h=h,
+                           path="", keep_aspect=True)
+        self.slide.objects.append(obj)
+        self._put_image_in(obj, path)
         self._select_last()
-        self._touch_current()
 
     def _add_table(self):
         self._insert_table(2, 2)

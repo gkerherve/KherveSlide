@@ -473,3 +473,30 @@ def test_pdf_page_scale_when_every_page_fits(tmp_path):
     scale = (vp - m.left() - m.right()) / 400
     assert r is not None and abs(r.width() - 400 * scale) < 2
     assert abs(r.top() - (m.top() + 225 * scale + p._view.pageSpacing())) < 3
+
+
+def test_empty_picture_double_click_and_drop_fit_the_image(monkeypatch,
+                                                           tmp_path):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QImage
+    from PySide6.QtWidgets import QFileDialog
+    from kherveslide.model import SlidePicture
+    img = tmp_path / "wide.png"
+    q = QImage(400, 100, QImage.Format_RGB32)
+    q.fill(0xFF0000)
+    q.save(str(img))
+    w = _window(monkeypatch)
+    w.slide.objects = [SlidePicture(x=0.1, y=0.2, w=0.4, h=0.5, path="")]
+    w._reload_all()
+    monkeypatch.setattr(QFileDialog, "getOpenFileName",
+                        staticmethod(lambda *a, **k: (str(img), "")))
+    w._on_double_click(w._items[0])
+    o = w.slide.objects[0]
+    assert o.path == str(img) and abs(o.w - 0.4) < 1e-3 and o.h < 0.5
+    # Dropped onto the picture: goes into it (still fitted).
+    o.path = ""
+    o.x, o.y, o.w, o.h = 0.1, 0.2, 0.4, 0.5
+    w._reload_scene()
+    it = w._items[0]
+    w._on_image_dropped(str(img), it.scene_rect().center())
+    assert len(w.slide.objects) == 1 and w.slide.objects[0].path

@@ -1253,22 +1253,27 @@ class TextBoxItem(BoxItem):
     def _wrap_like_tex(self, doc, width: float) -> None:
         """Wrap as TeX does. TeX may shrink the spaces of a line (up to a
         third of each) to keep a word on it, which Qt cannot; so a line
-        that just fits in the PDF wrapped on the canvas. Allow that
-        shrink; and when the compiled PDF shows fewer lines than the canvas
-        makes, widen the wrap width just enough to make the same lines."""
-        doc.setTextWidth(width * 1.02)
+        that just fits in the PDF wrapped on the canvas (and TeX's line
+        breaking can push a word down that Qt keeps). So once the compiled
+        PDF is read, widen or narrow the wrap width just enough to make
+        the same number of lines as TeX."""
+        doc.setTextWidth(width)
         c = self._pdf_check
         if c is None or not c.count:
             return
         n = self.canvas_line_count(doc)
         step = width * 0.01
-        extra = 2
-        while n > c.count and extra < 8:
-            extra += 1
-            doc.setTextWidth(width + step * extra)
+        k = 0
+        while n > c.count and k < 8:          # TeX squeezed a word in
+            k += 1
+            doc.setTextWidth(width + step * k)
             n = self.canvas_line_count(doc)
-        if n > c.count:
-            doc.setTextWidth(width * 1.02)
+        while n < c.count and k > -4:         # TeX pushed a word down
+            k -= 1
+            doc.setTextWidth(width + step * k)
+            n = self.canvas_line_count(doc)
+        if n != c.count:
+            doc.setTextWidth(width)
 
     def _paint_math_box(self, painter) -> bool:
         """A box that is one equation ($…$, \\[…\\]) or one \\ce{…}
@@ -2130,7 +2135,9 @@ class ShapeBoxItem(BoxItem):
         else:
             painter.setPen(Qt.NoPen)
         fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
-        path = _shapes.qt_path(effective_shape(obj), r)
+        # TikZ's "rounded corners=6pt", as the serializer writes it.
+        path = _shapes.qt_path(effective_shape(obj), r,
+                               radius=6.0 * self._font_scale)
         if fh or fv:
             from PySide6.QtGui import QTransform
             cx, cy = r.center().x(), r.center().y()
@@ -2164,10 +2171,20 @@ class ShapeBoxItem(BoxItem):
         self._paint_selection(painter)
 
     def _paint_shape_text(self, painter, r):
-        """The shape's text, centred in it (as the PDF's TikZ node)."""
+        """The shape's text, centred in it (as the PDF's TikZ node) — or,
+        with a text_rect, laid out as the text box it prints as."""
         from PySide6.QtGui import QTextDocument, QTextOption
-        from .model import shape_text_color
+        from .model import shape_label, shape_text_color
         obj = self.obj
+        label = shape_label(obj)
+        if label is not None:
+            tr = obj.text_rect
+            paint_text_in(painter, label,
+                          QRectF(r.x() + tr[0] * r.width(),
+                                 r.y() + tr[1] * r.height(),
+                                 tr[2] * r.width(), tr[3] * r.height()),
+                          self._font_scale)
+            return
         doc = QTextDocument()
         f = canvas_font(max(4.0, obj.font_size * self._font_scale))
         doc.setDefaultFont(f)
@@ -2184,6 +2201,27 @@ class ShapeBoxItem(BoxItem):
         painter.translate(r.center().x() - r.width() * 0.43,
                           r.center().y() - h / 2)
         doc.drawContents(painter)
+
+
+def paint_text_in(painter, obj, rect: QRectF, font_scale: float) -> None:
+    """Paint text box *obj*'s text into *rect* exactly as a TextBoxItem
+    lays it out (TeX's first baseline, spacing, bullets, vertical place)."""
+    doc = QTextDocument()
+    font_px, bullets = style_box_document(doc, obj, obj.text, font_scale)
+    doc.setTextWidth(rect.width())
+    shift = _first_baseline_shift(doc)
+    valign = getattr(obj, "valign", "top")
+    if valign in ("middle", "bottom"):
+        spare = rect.height() - doc.size().height()
+        if spare > 0:
+            shift += spare / 2 if valign == "middle" else spare
+    slack = doc.textWidth() - rect.width()
+    dx = {"center": -slack / 2, "right": -slack}.get(obj.align, 0.0)
+    painter.save()
+    painter.translate(rect.topLeft() + QPointF(dx, shift))
+    doc.drawContents(painter)
+    _draw_bullets(painter, bullets, obj.font_pt, font_px)
+    painter.restore()
 
 
 def make_item(obj, page_w, page_h, gap=0.0, font_scale=FONT_SCALE) -> BoxItem:
