@@ -686,3 +686,29 @@ def test_pdf_frame_arrow_keys_change_slide(monkeypatch):
     assert w.current == 3
     w._step_slide(-10**6)
     assert w.current == 0
+
+
+def test_slide_master_view_edits_a_layouts_master(monkeypatch):
+    from kherveslide import templates
+    from kherveslide.model import SlideShape, layout_master
+    w = _window(monkeypatch)
+    w.set_view_mode(window_mod_master())
+    i = w._master_pick.findData("Title + content")
+    assert w._master_pick.itemData(0) == "" and i > 0
+    w._master_pick.setCurrentIndex(i)
+    w._on_master_picked(i)
+    lm = layout_master(w.deck, "Title + content")
+    assert lm is not None and w.slide is lm.slide
+    w.slide.objects.append(SlideShape(fill="#C55A11"))
+    w._master_hide_main.setChecked(True)
+    assert lm.slide.hide_master
+    # A new slide of that layout shows the band behind it.
+    from kherveslide.model import backdrop_of
+    s = templates.new_slide_of_layout(w.deck, "Title + content")
+    assert any(getattr(o, "fill", "") == "#C55A11"
+               for o in backdrop_of(w.deck, s)[0])
+
+
+def window_mod_master():
+    from kherveslide.window import VIEW_MASTER
+    return VIEW_MASTER

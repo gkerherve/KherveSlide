@@ -537,7 +537,51 @@ class Deck:
     # absolutely (never flowed). Empty by default, so decks without a master
     # render exactly as before.
     master: Slide = field(default_factory=Slide)
+    # PowerPoint's layout masters: one per layout (Title Slide, Title and
+    # Content…), each drawn behind the slides of that layout, over the
+    # main master — or instead of it when its slide hides the master.
+    layout_masters: list = field(default_factory=list)
     type: str = "Deck"
+
+
+@dataclass
+class LayoutMaster:
+    """A layout's own master: *slide* holds its graphics (logos, bars),
+    its background (bg) and hide_master (PowerPoint's "Hide Background
+    Graphics" on the layout); *placeholders* are the boxes a new slide of
+    this layout starts with (empty: kSlide's built-in layout of that
+    name)."""
+    name: str = ""
+    slide: Slide = field(default_factory=Slide)
+    placeholders: list = field(default_factory=list)
+    type: str = "LayoutMaster"
+
+
+def layout_master(deck, name: str):
+    """The layout master called *name*, or None."""
+    for lm in getattr(deck, "layout_masters", None) or []:
+        if lm.name == name:
+            return lm
+    return None
+
+
+def backdrop_of(deck, slide) -> tuple[list, str]:
+    """What is drawn behind *slide*: (objects, background colour) — the
+    main master's objects (unless the slide or its layout hides them),
+    then its layout master's, and the layout's background when the slide
+    has none of its own."""
+    lm = layout_master(deck, getattr(slide, "layout", "") or "")
+    objs: list = []
+    hide = getattr(slide, "hide_master", False) or (
+        lm is not None and lm.slide.hide_master)
+    if not hide:
+        objs += list(deck.master.objects)
+    bg = ""
+    if lm is not None:
+        if not getattr(slide, "hide_master", False):
+            objs += list(lm.slide.objects)
+        bg = lm.slide.bg
+    return objs, bg
 
 
 # ---------------- JSON serialisation ----------------
@@ -827,7 +871,17 @@ def _build_deck(d: dict) -> Deck:
         foot_right=str(d.get("foot_right", "")),
         hf_skip_title=bool(d.get("hf_skip_title", False)),
         master=_build_slide(d.get("master", {})),
+        layout_masters=[_build_layout_master(x)
+                        for x in d.get("layout_masters", []) or []],
     )
+
+
+def _build_layout_master(d: dict) -> LayoutMaster:
+    return LayoutMaster(
+        name=str(d.get("name", "")),
+        slide=_build_slide(d.get("slide", {})),
+        placeholders=[_build_object(o) for o in d.get("placeholders", [])
+                      if isinstance(o, dict)])
 
 
 def _theme_of(d: dict) -> str:

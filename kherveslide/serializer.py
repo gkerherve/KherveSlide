@@ -33,7 +33,7 @@ from .model import (
     SlideVideo, blend_over_white, line_path, TABLE_HEADER_BG, TABLE_HEADER_FG,
     TABLE_RULE, TABLE_CAPTION_FG, theme_colours, callout_kind, callout_color,
     accent_band,
-    callout_title,
+    callout_title, backdrop_of,
 )
 
 
@@ -1342,12 +1342,16 @@ def serialize_deck(deck: Deck) -> str:
         # PowerPoint's "Don't show on title slide": the first slide.
         foot = (("", "", "") if i == 0 and getattr(deck, "hf_skip_title",
                                                      False) else slots)
+        # Behind the slide: the main master, then its layout's master
+        # (PowerPoint's order); the layout's background when it has none.
+        objs, lay_bg = backdrop_of(deck, slide)
+        if lay_bg and not slide.bg:
+            slide = replace(slide, bg=lay_bg)
         lines.append(_serialize_slide(slide, deck.plain_frames, g, counter,
                                       getattr(deck, "page_number", "none"),
                                       deck.nav_symbols, i,
-                                      master=(None if getattr(
-                                          slide, "hide_master", False)
-                                          else getattr(deck, "master", None)),
+                                      master=Slide(objects=objs) if objs
+                                      else None,
                                       footer=foot))
     lines += ["", "\\end{document}"]
     return "\n".join(lines) + "\n"
@@ -1415,7 +1419,8 @@ def _probe_frame(size: int) -> list[str]:
 NO_MASTER_MARK = "% KherveSlide backdrop without the master\n"
 
 
-def serialize_backdrop(deck: Deck, master: bool = True) -> str:
+def serialize_backdrop(deck: Deck, master: bool = True,
+                       edit_layout: str | None = None, at: int = 0) -> str:
     """The presentation with every slide's own objects removed — only what
     the beamer theme draws around them is left: the frame title bar,
     headline / footline, slide numbers, navigation symbols, background and
@@ -1429,14 +1434,27 @@ def serialize_backdrop(deck: Deck, master: bool = True) -> str:
 
     With *master* False the master slide's objects are left out too (and
     the source starts with NO_MASTER_MARK): the page under the canvas
-    while the master itself is being edited there."""
+    while the master itself is being edited there. With *edit_layout*,
+    the layout master of that name is being edited: page *at* becomes a
+    slide of that layout, the main master behind it, without the layout's
+    own objects (they are on the canvas)."""
+    from .model import LayoutMaster
     # Every slide — hidden ones too — so page i stays slide i.
     slides = [Slide(objects=[], title=s.title, bg=s.bg, bg_alpha=s.bg_alpha,
-                    free=s.free)
+                    free=s.free, layout=s.layout,
+                    hide_master=s.hide_master)
               for s in deck.slides]
-    bare = replace(deck, slides=slides)
+    layouts = list(getattr(deck, "layout_masters", []) or [])
+    if edit_layout is not None:
+        layouts = [replace(lm, slide=replace(lm.slide, objects=[]))
+                   if lm.name == edit_layout else lm for lm in layouts]
+        if 0 <= at < len(slides):
+            slides[at] = Slide(layout=edit_layout)
+    bare = replace(deck, slides=slides, layout_masters=layouts)
     if not master:
-        bare = replace(bare, master=Slide())
+        bare = replace(bare, master=Slide(), layout_masters=[
+            replace(lm, slide=replace(lm.slide, objects=[]))
+            if isinstance(lm, LayoutMaster) else lm for lm in layouts])
     tex = serialize_deck(bare)
     if not master:
         tex = NO_MASTER_MARK + tex

@@ -642,39 +642,109 @@ def import_pptx(path, media_dir, master_only: bool = False) -> Deck:
     def shows_master(part) -> bool:
         return part._element.get("showMasterSp", "1") != "0"
 
-    import copy as _copy
+    def full_page(pic):
+        return SlidePicture(x=0, y=0, w=1, h=1, path=pic, keep_aspect=False,
+                            locked=False)
+
+    def placeholders(lay) -> list:
+        """A layout's placeholders as the boxes a new slide of it starts
+        with: title, subtitle and text boxes (in the layout's own type),
+        empty picture frames; not date / footer / slide number."""
+        out: list = []
+        for sp in lay.shapes:
+            if not _is_placeholder(sp):
+                continue
+            try:
+                kind = str(sp.placeholder_format.type).split(".")[-1] \
+                    .split(" ")[0].lower()
+            except Exception:
+                kind = "body"
+            if kind in ("date", "footer", "slide_number"):
+                continue
+            # A layout's placeholder usually inherits its place from the
+            # master's: python-pptx resolves that.
+            try:
+                gx, gy, gw, gh = (int(sp.left), int(sp.top), int(sp.width),
+                                  int(sp.height))
+            except (TypeError, ValueError):
+                continue
+            x, y, w, h = frac_rect((gx, gy, gw, gh))
+            if kind == "picture":
+                out.append(SlidePicture(x=x, y=y, w=w, h=h, path="",
+                                        locked=False))
+                continue
+            prompt = {"title": "Click to add title",
+                      "center_title": "Click to add title",
+                      "subtitle": "Click to add subtitle"}.get(
+                kind, "Click to add text")
+            try:
+                boxes = pptx_text.text_boxes(sp, prs, theme,
+                                             (gx, gy, gw, gh), sw, sh)
+            except Exception:
+                boxes = []
+            if boxes:
+                b = boxes[0]
+                b.x, b.y, b.w, b.h = x, y, w, h
+                b.text = (f"\\begin{{itemize}}\n\\item {prompt}\n"
+                          "\\end{itemize}" if "\\item" in b.text
+                          else prompt)
+                out.append(b)
+            else:
+                from .model import SlideText
+                out.append(SlideText(x=x, y=y, w=w, h=h, text=prompt,
+                                     locked=False))
+        return out
+
+    from .model import LayoutMaster
     master = prs.slide_master
     master_objs = graphics(master.shapes)
     master_bg = background(master)
-    layouts: dict = {}
-    for slide in ([] if master_only else prs.slides):
-        lay = slide.slide_layout
-        key = lay.part.partname
-        if key not in layouts:
-            layouts[key] = (graphics(lay.shapes), background(lay),
-                            shows_master(lay))
-        lay_objs, lay_bg, lay_master = layouts[key]
-        objs: list = []
+    if master_bg and master_bg[1]:
+        master_objs.insert(0, full_page(master_bg[1]))
+    # Every layout of the master becomes a kSlide layout: its graphics and
+    # background (its layout master) and its placeholders (what a new slide
+    # of it starts with).
+    layout_masters: list = []
+    names: dict = {}
+    for lay in master.slide_layouts:
+        name = (lay.name or "Layout").strip() or "Layout"
+        base, n = name, 2
+        while name in {lm.name for lm in layout_masters}:
+            name = f"{base} {n}"
+            n += 1
+        objs = graphics(lay.shapes)
+        bg = background(lay) or (master_bg if master_bg and not
+                                 master_bg[1] else None)
         colour = ""
-        bg = background(slide) or lay_bg or master_bg
         if bg:
             colour, pic = bg
             if pic:
-                objs.append(SlidePicture(x=0, y=0, w=1, h=1, path=pic,
-                                         keep_aspect=False, locked=False))
-        # The layout's own graphics sit behind the slide's, as PowerPoint
-        # draws them; the master's become kSlide's master.
-        objs.extend(_copy.deepcopy(lay_objs))
+                objs.insert(0, full_page(pic))
+        layout_masters.append(LayoutMaster(
+            name=name, slide=Slide(objects=objs, bg=colour or "",
+                                   hide_master=not shows_master(lay)),
+            placeholders=placeholders(lay)))
+        names[lay.part.partname] = name
+    for slide in ([] if master_only else prs.slides):
+        objs: list = []
+        colour = ""
+        own = background(slide)
+        if own:
+            colour, pic = own
+            if pic:
+                objs.append(full_page(pic))
         walk(slide.shapes, _Xform(), objs)
-        hide = not (lay_master and shows_master(slide))
         slides.append(Slide(objects=objs, bg=(colour or ""),
-                            hide_master=hide))
+                            layout=names.get(slide.slide_layout.part.partname,
+                                             ""),
+                            hide_master=not shows_master(slide)))
 
     if not slides:
         slides = [Slide()]
     font = _deck_font(theme)
     return Deck(
         master=Slide(objects=master_objs),
+        layout_masters=layout_masters,
         slides=slides,
         title=(prs.core_properties.title or "Imported presentation"),
         page_w_cm=round(sw / _EMU_PER_CM, 3) if sw else 0.0,

@@ -69,7 +69,6 @@ from .object_props import (
 )
 from .preview import PdfPreview
 from .overview import SlideOverview
-from .serializer import NO_MASTER_MARK
 from .view_bar import VIEW_MASTER, VIEW_NORMAL, VIEW_OVERVIEW, ViewBar
 from .serializer import (
     serialize_deck, serialize_backdrop, deck_body_family, deck_typeface,
@@ -2629,12 +2628,22 @@ class SlideWindow(QMainWindow):
             "background: #FBE3D6; color: #80350E;")
         mb_l = QHBoxLayout(self._master_banner)
         mb_l.setContentsMargins(10, 4, 6, 4)
-        mb_text = QLabel(
-            "<b>Master</b> — what you put here (logo, text, lines, "
-            "pictures…) shows on every slide, behind the slide's own "
-            "content.")
-        mb_text.setWordWrap(True)
-        mb_l.addWidget(mb_text, 1)
+        # Which master: the main one (every slide) or a layout's (the
+        # slides of that layout, over the main one) — as PowerPoint.
+        mb_l.addWidget(QLabel("<b>Editing:</b>"))
+        self._master_pick = QComboBox()
+        self._master_pick.setMinimumWidth(190)
+        self._master_pick.activated.connect(self._on_master_picked)
+        mb_l.addWidget(self._master_pick)
+        self._master_hide_main = QCheckBox("Hide the main master")
+        self._master_hide_main.setToolTip(
+            "PowerPoint's Hide Background Graphics for this layout: its "
+            "slides show the layout's master only")
+        self._master_hide_main.toggled.connect(self._on_layout_hides_main)
+        mb_l.addWidget(self._master_hide_main)
+        self._master_text = QLabel()
+        self._master_text.setWordWrap(True)
+        mb_l.addWidget(self._master_text, 1)
         mb_close = QPushButton("Close master view")
         mb_close.clicked.connect(lambda: self.set_view_mode(VIEW_NORMAL))
         mb_l.addWidget(mb_close)
@@ -2889,10 +2898,68 @@ class SlideWindow(QMainWindow):
     # ---------------- reload ----------------
     @property
     def slide(self) -> Slide:
-        """The slide on the canvas — the master while it is edited."""
+        """The slide on the canvas — the master while it is edited (the
+        main one, or the layout master picked in the banner)."""
         if self._master_mode:
-            return self.deck.master
+            lm = self._edited_layout_master()
+            return lm.slide if lm is not None else self.deck.master
         return self.deck.slides[self.current]
+
+    def _edited_layout_master(self):
+        from .model import layout_master
+        name = getattr(self, "_master_target", None)
+        return layout_master(self.deck, name) if name else None
+
+    def _sync_master_banner(self) -> None:
+        """The banner's master list: the main master, then every layout
+        (the presentation's own, then kSlide's built-in ones)."""
+        names = templates.deck_layout_names(self.deck)
+        target = getattr(self, "_master_target", None)
+        if target and target not in names:
+            target = self._master_target = None
+        self._master_pick.blockSignals(True)
+        self._master_pick.clear()
+        self._master_pick.addItem("Main master (every slide)", "")
+        for n in names:
+            self._master_pick.addItem(f"{n} layout", n)
+        self._master_pick.setCurrentIndex(
+            max(0, self._master_pick.findData(target or "")))
+        self._master_pick.blockSignals(False)
+        lm = self._edited_layout_master()
+        self._master_hide_main.blockSignals(True)
+        self._master_hide_main.setVisible(bool(target))
+        self._master_hide_main.setChecked(bool(lm and lm.slide.hide_master))
+        self._master_hide_main.blockSignals(False)
+        self._master_text.setText(
+            f"What you put here shows on every “{target}” slide, over the "
+            "main master and behind the slide's own content." if target else
+            "What you put here (logo, text, lines, pictures…) shows on every "
+            "slide, behind the slide's own content.")
+
+    def _on_master_picked(self, i: int) -> None:
+        from .model import LayoutMaster
+        name = self._master_pick.itemData(i) or None
+        if name and self._edited_layout_master_named(name) is None:
+            # A built-in layout's master starts empty, the first time.
+            self.deck.layout_masters.append(LayoutMaster(name=name))
+        self._master_target = name
+        self._sync_master_banner()
+        self._bd_cache.clear()
+        self._schedule_backdrop()
+        self._reload_all()
+
+    def _edited_layout_master_named(self, name):
+        from .model import layout_master
+        return layout_master(self.deck, name)
+
+    def _on_layout_hides_main(self, on: bool) -> None:
+        lm = self._edited_layout_master()
+        if lm is None:
+            return
+        lm.slide.hide_master = on
+        self._bd_cache.clear()
+        self._schedule_backdrop()
+        self._reload_all()
 
     def _reload_all(self):
         if getattr(self, "_ptheme_actions", None):
@@ -4771,19 +4838,27 @@ class SlideWindow(QMainWindow):
 
     def _add_slide_with_layout(self, name="Blank", row=None):
         at = (self.current if row is None else row) + 1
-        self.deck.slides.insert(at, templates.instantiate_slide_layout(name))
+        self.deck.slides.insert(at, templates.new_slide_of_layout(self.deck, name))
         self.current = at
         self._reload_all()
 
     def _layout_pixmap(self, name):
         """A cached small schematic thumbnail of a layout (real object
         arrangement, rendered like a mini slide)."""
-        key = (name, self.deck.aspect)
+        from .model import backdrop_of, object_to_dict
+        slide = templates.new_slide_of_layout(self.deck, name)
+        behind, bg = backdrop_of(self.deck, slide)
+        key = (name, self.deck.aspect, self.deck.page_w_cm,
+               json.dumps([object_to_dict(o) for o in behind + slide.objects],
+                          default=str), bg)
         pm = self._layout_pixmaps.get(key)
         if pm is None:
+            import copy
             from .canvas import render_thumbnail
-            slide = templates.instantiate_slide_layout(name)
-            d = Deck(aspect=self.deck.aspect, slides=[slide])
+            slide = Slide(layout=name, bg=slide.bg or bg,
+                          objects=copy.deepcopy(behind) + slide.objects)
+            d = Deck(aspect=self.deck.aspect, page_w_cm=self.deck.page_w_cm,
+                     page_h_cm=self.deck.page_h_cm, slides=[slide])
             pm = render_thumbnail(slide, d, 78)
             self._layout_pixmaps[key] = pm
         return pm
@@ -4800,7 +4875,7 @@ class SlideWindow(QMainWindow):
                 m.hide()
                 m = m.parentWidget()
             on_pick(name)
-        for name in templates.slide_layout_names():
+        for name in templates.deck_layout_names(self.deck):
             act = QWidgetAction(menu)
             row_w = _LayoutMenuRow(self._layout_pixmap(name), name)
             row_w.activated.connect(lambda n=name: pick(n))
@@ -5146,7 +5221,7 @@ class SlideWindow(QMainWindow):
         return sum(1 for s in self.deck.slides[:row] if not s.hidden)
 
     def _apply_layout(self, row, name):
-        layout = templates.instantiate_slide_layout(name)
+        layout = templates.new_slide_of_layout(self.deck, name)
         self.deck.slides[row] = layout
         self.current = row
         self._reload_all()
@@ -5268,6 +5343,14 @@ class SlideWindow(QMainWindow):
         if master != self._master_mode:
             self._master_mode = master
             self.nav.master_index = self.current if master else None
+            if master:
+                # Start on the master of the slide being edited's layout
+                # when it has one, else the main master.
+                lay = self.deck.slides[self.current].layout \
+                    if 0 <= self.current < len(self.deck.slides) else ""
+                self._master_target = lay if self._edited_layout_master_named(
+                    lay) is not None else None
+                self._sync_master_banner()
             self._master_banner.setVisible(master)
             self._sync_left_frame()
             self.f_frame_title.setEnabled(not master)
@@ -6694,7 +6777,7 @@ class SlideWindow(QMainWindow):
         """Put the slide's layout placeholders back where the layout has
         them, keeping what was typed in them and the other objects."""
         slide = self.deck.slides[self.current]
-        fresh = templates.instantiate_slide_layout(slide.layout or "Blank")
+        fresh = templates.new_slide_of_layout(self.deck, slide.layout or "Blank")
         texts = [o for o in slide.objects if isinstance(o, SlideText)]
         keep_rest = [o for o in slide.objects if not isinstance(o, SlideText)]
         new_objs = []
@@ -7831,7 +7914,11 @@ class SlideWindow(QMainWindow):
     def _schedule_backdrop(self):
         if not self._show_theme or not tectonic_available():
             return
-        tex = serialize_backdrop(self.deck, master=not self._master_mode)
+        target = getattr(self, "_master_target", None) \
+            if self._master_mode else None
+        tex = serialize_backdrop(
+            self.deck, master=not (self._master_mode and not target),
+            edit_layout=target, at=self.current)
         if tex == self._bd_wanted:
             return
         self._bd_wanted = tex
@@ -7914,9 +8001,8 @@ class SlideWindow(QMainWindow):
         when there is none (theme display off, no compile yet, or the
         pages are for a different number of slides)."""
         pdf = self._bd_pdf
-        if self._master_mode and not self._bd_done.startswith(
-                NO_MASTER_MARK):
-            return None     # these pages still carry the master: wait
+        if self._master_mode and self._bd_done != self._bd_wanted:
+            return None     # these pages still carry the edited master
         if (not self._show_theme or pdf is None
                 or pdf.page_count != len(self.deck.slides) + len(PROBE_SIZES)
                 or not 0 <= index < len(self.deck.slides)):
@@ -8249,18 +8335,21 @@ class SlideWindow(QMainWindow):
         """The whole master — every object and the files its pictures and
         elements use — on the clipboard, for another kSlide window."""
         from . import master_copy
-        if not self.deck.master.objects:
+        if not self.deck.master.objects and not self.deck.layout_masters:
             self.statusBar().showMessage("The master is empty.", 4000)
             return
         text = master_copy.pack(self.deck.master,
-                                self.path.parent if self.path else None)
+                                self.path.parent if self.path else None,
+                                self.deck.layout_masters)
         md = QMimeData()
         md.setData(self._MASTER_MIME, QByteArray(text.encode("utf-8")))
         QApplication.clipboard().setMimeData(md)
         n = len(self.deck.master.objects)
+        k = len(self.deck.layout_masters)
         self.statusBar().showMessage(
-            f"Master copied ({n} object{'s' if n > 1 else ''}) — Paste "
-            "Master in another presentation", 5000)
+            f"Master copied ({n} object{'s' if n != 1 else ''}"
+            + (f", {k} layouts" if k else "") + ") — Paste Master in "
+            "another presentation", 5000)
 
     def _paste_master(self) -> None:
         """Replace this presentation's master with the copied one (its
@@ -8271,12 +8360,13 @@ class SlideWindow(QMainWindow):
             self.statusBar().showMessage(
                 "No master on the clipboard: use Copy Master first.", 4000)
             return
-        slide = master_copy.unpack(
+        got = master_copy.unpack_all(
             bytes(md.data(self._MASTER_MIME)).decode("utf-8"),
             self._figures_dir())
-        if slide is None:
+        if got is None:
             return
-        self.deck.master = slide
+        self.deck.master, self.deck.layout_masters = got
+        self._layout_pixmaps.clear()
         self._bd_cache.clear()
         self._schedule_backdrop()
         self._reload_all()
@@ -8308,13 +8398,16 @@ class SlideWindow(QMainWindow):
             return
         QApplication.restoreOverrideCursor()
         self.deck.master = deck.master
+        self.deck.layout_masters = deck.layout_masters
+        self._layout_pixmaps.clear()
         self._bd_cache.clear()
         self._schedule_backdrop()
         self._reload_all()
         n = len(deck.master.objects)
         self.statusBar().showMessage(
             f"PowerPoint's master imported ({n} object"
-            f"{'s' if n != 1 else ''}) — Ctrl+Z undoes it", 5000)
+            f"{'s' if n != 1 else ''}, {len(deck.layout_masters)} layouts: "
+            "New Slide offers them) — Ctrl+Z undoes it", 5000)
 
     def _import_pptx(self, path=None):
         from . import pptx_import

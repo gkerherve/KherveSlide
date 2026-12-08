@@ -287,6 +287,29 @@ def slide_layout_names() -> list[str]:
     return list(_SLIDE_LAYOUTS.keys())
 
 
+def deck_layout_names(deck) -> list[str]:
+    """Every layout this presentation offers: its own (from PowerPoint, or
+    a built-in one whose master was edited) first, then kSlide's
+    built-in ones."""
+    own = [lm.name for lm in getattr(deck, "layout_masters", []) or []
+           if lm.name]
+    return own + [n for n in slide_layout_names() if n not in own]
+
+
+def new_slide_of_layout(deck, name: str) -> Slide:
+    """A new slide of layout *name*: the layout master's placeholders when
+    it has them (a PowerPoint layout), else kSlide's built-in layout."""
+    import copy
+    from .model import layout_master
+    lm = layout_master(deck, name)
+    if lm is not None and lm.placeholders:
+        return Slide(layout=name, objects=copy.deepcopy(lm.placeholders))
+    slide = instantiate_slide_layout(name)
+    if lm is not None:
+        slide.layout = name
+    return slide
+
+
 def instantiate_slide_layout(name: str) -> Slide:
     slide = _SLIDE_LAYOUTS.get(name, _lay_blank)()
     slide.layout = name if name in _SLIDE_LAYOUTS else "Blank"
@@ -351,8 +374,10 @@ class TemplateStore:
         old = self._data.get(name, {}).get("files")
         kept = copy.deepcopy(deck)
         files = self.path.parent / "template_files" / uuid.uuid4().hex[:12]
-        for s in [kept.master, *kept.slides]:
-            master_copy.copy_files(s.objects, files, src_dir)
+        master_copy.copy_files(
+            [o for s in [kept.master, *kept.slides] for o in s.objects]
+            + master_copy.layout_objects(kept.layout_masters), files,
+            src_dir)
         self._data[name] = {
             "theme": deck.theme,
             "aspect": deck.aspect,

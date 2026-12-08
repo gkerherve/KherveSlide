@@ -53,3 +53,44 @@ def test_template_keeps_master_size_and_pictures(tmp_path):
     folder = Path(logo.path).parent
     store.delete("Company")
     assert not folder.exists()
+
+
+def test_layout_master_drawn_on_its_slides_only():
+    from kherveslide.model import LayoutMaster
+    from kherveslide.serializer import serialize_deck, serialize_backdrop
+    band = SlideShape(shape="rect", x=0, y=0.9, w=1, h=0.1, fill="#C55A11")
+    logo = SlideShape(shape="rect", x=0, y=0, w=0.1, h=0.1, fill="#1F6FB5")
+    d = Deck(master=Slide(objects=[logo]),
+             layout_masters=[LayoutMaster(name="Title Slide",
+                                          slide=Slide(objects=[band],
+                                                      bg="#EEEEEE"))],
+             slides=[Slide(title="a", layout="Title Slide"),
+                     Slide(title="b", layout="Blank")])
+    tex = serialize_deck(d)
+    frames = tex.split("% Slide ")[1:]
+    assert "C55A11" in frames[0] and "C55A11" not in frames[1]
+    assert "1F6FB5" in frames[0] and "1F6FB5" in frames[1]
+    assert "EEEEEE" in tex                     # the layout's background
+    # The layout hides the main master: its slides lose the logo only.
+    d.layout_masters[0].slide.hide_master = True
+    frames = serialize_deck(d).split("% Slide ")[1:]
+    assert "1F6FB5" not in frames[0] and "C55A11" in frames[0]
+    assert "1F6FB5" in frames[1]
+    # Editing that layout's master: page 0 is a slide of it, without the
+    # layout's own band (on the canvas), main master behind it.
+    d.layout_masters[0].slide.hide_master = False
+    bd = serialize_backdrop(d, edit_layout="Title Slide", at=0)
+    assert "C55A11" not in bd and "1F6FB5" in bd
+
+
+def test_master_with_layouts_travels(tmp_path):
+    from kherveslide.model import LayoutMaster
+    d = _deck(tmp_path)
+    d.layout_masters = [LayoutMaster(
+        name="Section", slide=Slide(objects=[SlidePicture(
+            path=d.master.objects[1].path)]),
+        placeholders=[])]
+    text = master_copy.pack(d.master, None, d.layout_masters)
+    master, layouts = master_copy.unpack_all(text, tmp_path / "x")
+    assert len(master.objects) == 3 and layouts[0].name == "Section"
+    assert Path(layouts[0].slide.objects[0].path).parent == tmp_path / "x"

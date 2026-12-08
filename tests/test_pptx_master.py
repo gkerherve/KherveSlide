@@ -45,11 +45,27 @@ def test_master_layout_and_background(tmp_path):
     # No placeholder of the master became an object.
     assert all(isinstance(o, SlideShape) for o in d.master.objects)
     s1, s2, s3 = d.slides
-    band = lambda s: [o for o in s.objects if isinstance(o, SlideShape)
-                      and o.fill.upper() == "#C55A11"]
-    assert not band(s1) and band(s2) and band(s3)
+    # The band is on the body layout's own master, drawn behind the
+    # slides of that layout only (not copied onto each slide).
+    from kherveslide.model import backdrop_of, layout_master
+    band = lambda objs: [o for o in objs if isinstance(o, SlideShape)
+                         and o.fill.upper() == "#C55A11"]
+    assert not band(s2.objects)
+    assert s1.layout != s2.layout and s2.layout == s3.layout
+    assert band(layout_master(d, s2.layout).slide.objects)
+    assert not band(backdrop_of(d, s1)[0])
+    assert band(backdrop_of(d, s2)[0])
     assert s2.bg.upper() == "#228844"
     assert not s1.hide_master and not s2.hide_master and s3.hide_master
+    # Every layout of the master came in, with its placeholders.
+    assert len(d.layout_masters) == 11
+    title = layout_master(d, s1.layout)
+    texts = [o.text for o in title.placeholders]
+    assert "Click to add title" in texts and "Click to add subtitle" in texts
+    from kherveslide.templates import new_slide_of_layout
+    new = new_slide_of_layout(d, s2.layout)
+    assert new.layout == s2.layout and len(new.objects) >= 2
+    assert any("\\item Click to add text" in o.text for o in new.objects)
 
 
 def test_master_only_reads_no_slides(tmp_path):
