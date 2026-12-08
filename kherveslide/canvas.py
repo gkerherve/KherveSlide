@@ -2491,6 +2491,42 @@ class ShapeBoxItem(BoxItem):
 
     LOCKABLE = False
 
+    def shape(self) -> QPainterPath:
+        """Hit only the shape's own outline (a triangle's three sides, a
+        star's points), not its bounding box: a filled shape inside, an
+        unfilled one or a scribble along its stroke; plus the handles when
+        selected."""
+        from PySide6.QtGui import QPainterPathStroker, QTransform
+        obj = self.obj
+        r = self._rect
+        if self._ep is not None:
+            out = QPainterPath()
+            out.addRect(self.boundingRect())
+            return out
+        path = _shapes.qt_path(effective_shape(obj), r,
+                               radius=6.0 * self._font_scale,
+                               points=getattr(obj, "points", None))
+        fh, fv = getattr(obj, "flip_h", False), getattr(obj, "flip_v", False)
+        c = r.center()
+        t = QTransform().translate(c.x(), c.y())
+        if obj.rotation:
+            t = t.rotate(obj.rotation)
+        t = t.scale(-1 if fh else 1, -1 if fv else 1).translate(-c.x(),
+                                                                -c.y())
+        path = t.map(path)
+        st = QPainterPathStroker()
+        st.setWidth(max(10.0, obj.border_width * self._font_scale + 8))
+        out = st.createStroke(path)
+        if obj.fill and obj.shape != "scribble" or obj.text.strip():
+            out = out.united(path)
+        if self.isSelected():
+            for hr in self._handle_rects().values():
+                out.addRect(hr.adjusted(-2, -2, 2, 2))
+            rc = self._rot_handle()
+            if rc is not None:
+                out.addEllipse(rc, 9, 9)
+        return out
+
     def paint(self, painter, option, widget=None):
         obj: SlideShape = self.obj
         r = self._rect
