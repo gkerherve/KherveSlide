@@ -159,7 +159,8 @@ Start-up mirrors KherveTeX too: a runtime-painted splash
 (`splash.py`), then the Welcome page — shown inside the window, not as a
 dialog (`start_page.py`): a big blank slide in the slide area with new /
 open / import, template and example cards, while the slides frame lists
-recent files. It also asks how to work (`welcome.py`), worded exactly as
+recent files. It no longer asks how to work (the user removed the choice;
+Visual + PDF side by side is the default). The layouts (`welcome.py`), worded as
 KherveTeX: Visual + PDF side by side, Visual + PDF in its own window
 (close it to dock back), or Visual only (PDF/console hidden, no
 background compiles). Switch any time from View (Ctrl+4 / 5 / 6). The

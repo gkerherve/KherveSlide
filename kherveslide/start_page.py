@@ -540,17 +540,6 @@ class StartPage(QWidget):
         self.show_at_start = QCheckBox("Show this page when kSlide starts")
         self.show_at_start.toggled.connect(self.showAtStartChanged)
         h.addWidget(self.show_at_start)
-        h.addSpacing(18)
-        h.addWidget(QLabel("How do you want to work?"))
-        self.layout_box = QComboBox()
-        for mode in LAYOUTS:
-            title, text = LAYOUT_TEXT[mode]
-            self.layout_box.addItem(title, mode)
-            self.layout_box.setItemData(self.layout_box.count() - 1, text,
-                                        Qt.ToolTipRole)
-        self.layout_box.activated.connect(
-            lambda i: self.layoutChosen.emit(self.layout_box.itemData(i)))
-        h.addWidget(self.layout_box)
         h.addStretch(1)
         cancel = QPushButton("Cancel")
         cancel.clicked.connect(self.continueRequested)
@@ -642,9 +631,8 @@ class StartPage(QWidget):
             self.recommended.set_file(first)
 
     def set_layout(self, mode: str) -> None:
-        i = self.layout_box.findData(normalise_layout(mode))
-        if i >= 0:
-            self.layout_box.setCurrentIndex(i)
+        """No choice here any more (the user: Visual + PDF side by side is
+        the way to work); View still switches."""
 
     def set_show_at_start(self, on: bool) -> None:
         self.show_at_start.blockSignals(True)
