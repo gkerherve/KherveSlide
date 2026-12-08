@@ -448,8 +448,8 @@ def test_pdf_frame_page_menu_deletes_the_slide_undoably(monkeypatch):
     menu = QMenu()
     w._pdf_page_menu(menu, 1)
     acts = {a.text(): a for a in menu.actions()}
-    assert "Delete slide" in acts
-    acts["Delete slide"].trigger()
+    assert "Delete Slide" in acts
+    acts["Delete Slide"].trigger()
     assert [s.title for s in w.deck.slides] == ["a", "c"]
     w.current = 0
     w._delete_current_slide_from_pdf()
@@ -551,3 +551,30 @@ def test_no_section_button(monkeypatch):
     names = {(b.defaultAction().text() if b.defaultAction() else b.text())
              for b in w._ribbon.tab("Home").findChildren(QToolButton)}
     assert not any("Section" in n for n in names)
+
+
+def test_pdf_slide_menu_and_slide_clipboard(monkeypatch):
+    # PowerPoint's slide menu on the PDF frame, and Cut / Copy / Paste of
+    # whole slides (all undoable through _reload_all).
+    from PySide6.QtWidgets import QMenu
+    from kherveslide.model import Slide, SlideText
+    w = _window(monkeypatch)
+    w.deck.slides[:] = [Slide(objects=[SlideText(text="one")]),
+                        Slide(objects=[SlideText(text="two")])]
+    w.current = 0
+    w._reload_all()
+    m = QMenu()
+    w._fill_pdf_slide_menu(m, 0)
+    items = [a.text() for a in m.actions() if a.text()]
+    assert items == ["Cut", "Copy", "Paste", "Select All", "New Slide",
+                     "Duplicate Slide", "Delete Slide", "Hide Slide",
+                     "Layout", "Reset Slide", "Format Background…",
+                     "Slide Show", "New Comment"]
+    w._copy_slides()
+    w._paste_slides()
+    assert [s.objects[0].text for s in w.deck.slides] == ["one", "one", "two"]
+    w.current = 2
+    w._cut_slides()
+    assert [s.objects[0].text for s in w.deck.slides] == ["one", "one"]
+    w._paste_slides()
+    assert w.deck.slides[-1].objects[0].text == "two"

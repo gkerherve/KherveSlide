@@ -487,6 +487,13 @@ def _deck_font(theme) -> str:
     return ""
 
 
+def _is_placeholder(shape) -> bool:
+    try:
+        return bool(shape.is_placeholder)
+    except Exception:
+        return shape._element.find(f".//{_P}nvPr/{_P}ph") is not None
+
+
 def import_pptx(path, media_dir) -> Deck:
     """Parse *path* (a .pptx) into a :class:`Deck`. Extracted images are
     written under *media_dir*."""
@@ -588,15 +595,85 @@ def import_pptx(path, media_dir) -> Deck:
             objs.extend(pptx_text.text_boxes(shape, prs, theme, rect,
                                              sw, sh))
 
-    for slide in prs.slides:
+    def graphics(shapes) -> list:
+        """A master's / layout's own drawing: its logos, bars and
+        pictures, not its placeholders (those are the slides' text)."""
         objs: list = []
+        walk([sp for sp in shapes if not _is_placeholder(sp)], _Xform(),
+             objs)
+        return objs
+
+    def background(part):
+        """(colour, picture) of a slide / layout / master's own <p:bg>,
+        or None when it has none (it inherits)."""
+        bg = part._element.find(f"{_P}cSld/{_P}bg")
+        if bg is None:
+            return None
+        pr = bg.find(f"{_P}bgPr")
+        if pr is None:                       # <p:bgRef>: a theme colour
+            ref = bg.find(f"{_P}bgRef")
+            if ref is not None and len(ref):
+                return pptx_text.color_of(ref[0], theme)[0], None
+            return None
+        sf = pr.find(f"{_A}solidFill")
+        if sf is not None and len(sf):
+            return pptx_text.color_of(sf[0], theme)[0], None
+        gf = pr.find(f"{_A}gradFill")
+        if gf is not None:
+            gs = gf.find(f".//{_A}gs")
+            if gs is not None and len(gs):
+                return pptx_text.color_of(gs[0], theme)[0], None
+        blip = pr.find(f".//{_A}blip")
+        if blip is not None:
+            rid = blip.get("{http://schemas.openxmlformats.org/"
+                           "officeDocument/2006/relationships}embed")
+            try:
+                img = part.part.related_part(rid)
+                blob, ext = img.blob, img.partname.ext
+            except Exception:
+                return None
+            counters["img"] += 1
+            media.mkdir(parents=True, exist_ok=True)
+            return "", _save_image(blob, ext,
+                                   media / f"bg_{counters['img']:03d}")
+        return None
+
+    def shows_master(part) -> bool:
+        return part._element.get("showMasterSp", "1") != "0"
+
+    import copy as _copy
+    master = prs.slide_master
+    master_objs = graphics(master.shapes)
+    master_bg = background(master)
+    layouts: dict = {}
+    for slide in prs.slides:
+        lay = slide.slide_layout
+        key = lay.part.partname
+        if key not in layouts:
+            layouts[key] = (graphics(lay.shapes), background(lay),
+                            shows_master(lay))
+        lay_objs, lay_bg, lay_master = layouts[key]
+        objs: list = []
+        colour = ""
+        bg = background(slide) or lay_bg or master_bg
+        if bg:
+            colour, pic = bg
+            if pic:
+                objs.append(SlidePicture(x=0, y=0, w=1, h=1, path=pic,
+                                         keep_aspect=False, locked=False))
+        # The layout's own graphics sit behind the slide's, as PowerPoint
+        # draws them; the master's become kSlide's master.
+        objs.extend(_copy.deepcopy(lay_objs))
         walk(slide.shapes, _Xform(), objs)
-        slides.append(Slide(objects=objs))
+        hide = not (lay_master and shows_master(slide))
+        slides.append(Slide(objects=objs, bg=(colour or ""),
+                            hide_master=hide))
 
     if not slides:
         slides = [Slide()]
     font = _deck_font(theme)
     return Deck(
+        master=Slide(objects=master_objs),
         slides=slides,
         title=(prs.core_properties.title or "Imported presentation"),
         page_w_cm=round(sw / _EMU_PER_CM, 3) if sw else 0.0,

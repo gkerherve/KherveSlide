@@ -2501,6 +2501,15 @@ class SlideWindow(QMainWindow):
             sc = QShortcut(QKeySequence(key), self.pdf_nav)
             sc.setContext(Qt.WidgetWithChildrenShortcut)
             sc.activated.connect(self._delete_current_slide_from_pdf)
+        # Cut / Copy / Paste / Select All on the PDF frame act on slides.
+        for keys, fn in ((QKeySequence.Cut, lambda: self._cut_slides()),
+                         (QKeySequence.Copy, lambda: self._copy_slides()),
+                         (QKeySequence.Paste, lambda: self._paste_slides()),
+                         (QKeySequence.SelectAll,
+                          lambda: self._select_all_slides())):
+            sc = QShortcut(QKeySequence(keys), self.pdf_nav)
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
+            sc.activated.connect(fn)
         self._nav_stack.addWidget(self.pdf_nav)
         nv.addWidget(self._nav_stack)
 
@@ -4667,6 +4676,7 @@ class SlideWindow(QMainWindow):
     def _on_slide_changed(self, row):
         if self._loading or not (0 <= row < len(self.deck.slides)):
             return
+        self._all_slides_selected = False
         if self._master_mode:          # the list holds the master alone
             return
         self.current = row
@@ -4766,9 +4776,118 @@ class SlideWindow(QMainWindow):
         row = self._slide_of_pdf_page(page)
         if row < 0 or self._master_mode:
             return
-        self._fill_slide_menu(menu, row)
+        if row != self.current:
+            self.nav.setCurrentRow(row)
+        self._fill_pdf_slide_menu(menu, row)
+
+    _SLIDES_MIME = "application/x-kslide-slides"
+
+    def _fill_pdf_slide_menu(self, menu, row) -> None:
+        """PowerPoint's slide menu, item for item (Add Section left out:
+        the user had it removed)."""
+        def add(text, fn, keys=None, enabled=True):
+            a = menu.addAction(text, fn)
+            if keys:
+                a.setShortcut(QKeySequence(keys))
+                a.setShortcutVisibleInContextMenu(True)
+            a.setEnabled(enabled)
+            return a
+        add("Cut", self._cut_slides, QKeySequence.Cut,
+            len(self.deck.slides) > 1)
+        add("Copy", self._copy_slides, QKeySequence.Copy)
+        add("Paste", self._paste_slides, QKeySequence.Paste,
+            self._slides_on_clipboard() is not None)
+        menu.addSeparator()
+        add("Select All", self._select_all_slides, QKeySequence.SelectAll)
+        menu.addSeparator()
+        add("New Slide", lambda: self._add_slide_with_layout(
+            self.deck.slides[row].layout or "Title and Content", row),
+            "Ctrl+Shift+N")
+        add("Duplicate Slide", lambda: self._duplicate_slide(row),
+            "Ctrl+Shift+D")
+        add("Delete Slide", lambda: self._delete_slide_at(row),
+            enabled=len(self.deck.slides) > 1)
+        add("Show Slide" if self.deck.slides[row].hidden else "Hide Slide",
+            lambda: self._toggle_hidden(row))
+        menu.addSeparator()
+        self._fill_layout_menu(menu.addMenu("Layout"),
+                               lambda n: self._apply_layout(row, n))
+        add("Reset Slide", self._reset_slide)
+        menu.addSeparator()
+        add("Format Background…", self._pick_slide_bg)
+        menu.addSeparator()
+        add("Slide Show", lambda: self.start_slideshow(from_current=True),
+            "Ctrl+Shift+Return")
+        menu.addSeparator()
+        add("New Comment", self._new_comment, "Ctrl+Shift+M")
+
+    # Slides on the clipboard (Cut / Copy / Paste on the PDF frame).
+    def _clip_rows(self) -> list[int]:
+        if getattr(self, "_all_slides_selected", False):
+            return list(range(len(self.deck.slides)))
+        return [self.current] if 0 <= self.current < len(self.deck.slides) \
+            else []
+
+    def _copy_slides(self) -> None:
+        from dataclasses import asdict
+        from PySide6.QtCore import QMimeData
+        rows = self._clip_rows()
+        if not rows or self._master_mode:
+            return
+        data = json.dumps([asdict(self.deck.slides[r]) for r in rows])
+        mime = QMimeData()
+        mime.setData(self._SLIDES_MIME, data.encode("utf-8"))
+        QApplication.clipboard().setMimeData(mime)
+        self.statusBar().showMessage(
+            f"{len(rows)} slide{'s' if len(rows) > 1 else ''} copied", 3000)
+
+    def _cut_slides(self) -> None:
+        rows = self._clip_rows()
+        if not rows or len(rows) >= len(self.deck.slides):
+            if rows:
+                self.statusBar().showMessage(
+                    "A presentation keeps at least one slide.", 4000)
+            return
+        self._copy_slides()
+        for r in sorted(rows, reverse=True):
+            del self.deck.slides[r]
+        self._all_slides_selected = False
+        self.current = min(rows[0], len(self.deck.slides) - 1)
+        self._reload_all()
+
+    def _slides_on_clipboard(self):
+        mime = QApplication.clipboard().mimeData()
+        if mime is None or not mime.hasFormat(self._SLIDES_MIME):
+            return None
+        try:
+            from .model import _build_slide
+            return [_build_slide(d) for d in json.loads(
+                bytes(mime.data(self._SLIDES_MIME)).decode("utf-8"))]
+        except Exception:
+            return None
+
+    def _paste_slides(self) -> None:
+        slides = self._slides_on_clipboard()
+        if not slides or self._master_mode:
+            return
+        at = self.current + 1
+        self.deck.slides[at:at] = slides
+        self._all_slides_selected = False
+        self.current = at + len(slides) - 1
+        self._reload_all()
+
+    def _select_all_slides(self) -> None:
+        self._all_slides_selected = True
+        self.statusBar().showMessage(
+            f"All {len(self.deck.slides)} slides selected — Cut / Copy "
+            "act on all of them", 4000)
 
     def _delete_current_slide_from_pdf(self) -> None:
+        if getattr(self, "_all_slides_selected", False):
+            self._all_slides_selected = False
+            self.statusBar().showMessage(
+                "A presentation keeps at least one slide.", 4000)
+            return
         if not self._master_mode and 0 <= self.current < len(self.deck.slides):
             self._delete_slide_at(self.current)
 
