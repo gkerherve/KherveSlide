@@ -541,6 +541,9 @@ class Deck:
     # Content…), each drawn behind the slides of that layout, over the
     # main master — or instead of it when its slide hides the master.
     layout_masters: list = field(default_factory=list)
+    # PowerPoint's drawing guides (View ▸ Guides): [axis, position] with
+    # axis "v" (a vertical line, position across) or "h", position 0..1.
+    guides: list = field(default_factory=list)
     type: str = "Deck"
 
 
@@ -873,6 +876,9 @@ def _build_deck(d: dict) -> Deck:
         master=_build_slide(d.get("master", {})),
         layout_masters=[_build_layout_master(x)
                         for x in d.get("layout_masters", []) or []],
+        guides=[[str(g[0]), float(g[1])] for g in d.get("guides", []) or []
+                if isinstance(g, (list, tuple)) and len(g) == 2
+                and str(g[0]) in ("h", "v")],
     )
 
 

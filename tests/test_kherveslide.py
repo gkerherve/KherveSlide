@@ -3195,3 +3195,14 @@ def test_lock_never_resizes_and_pdf_frame_widens(monkeypatch):
     app.processEvents()
     assert sp.sizes()[0] >= 800      # the hidden Welcome page no longer caps it
     w.close()
+
+
+def test_deck_guides_round_trip_and_bad_entries_dropped():
+    import json
+    from kherveslide.model import Deck, deck_from_json, deck_to_json
+    d = Deck(guides=[["v", 0.5], ["h", 0.25]])
+    assert deck_from_json(deck_to_json(d)).guides == [["v", 0.5],
+                                                       ["h", 0.25]]
+    raw = json.loads(deck_to_json(d))
+    raw["guides"] = [["x", 1], "junk", ["h", 0.1]]
+    assert deck_from_json(json.dumps(raw)).guides == [["h", 0.1]]

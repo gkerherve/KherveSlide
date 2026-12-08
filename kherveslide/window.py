@@ -975,6 +975,18 @@ class SlideWindow(QMainWindow):
             a.setChecked(div == self._grid_divisions)
             a.triggered.connect(lambda _=False, d=div: self._set_grid_divisions(d))
             self._grid_group.addAction(a)
+        # PowerPoint's guides (Alt+F9): lines to drag and snap to.
+        self.act_guides = m_view.addAction("Guides")
+        self.act_guides.setCheckable(True)
+        self.act_guides.setShortcut("Alt+F9")
+        self.act_guides.setToolTip("Show the drawing guides: drag them, and "
+                                   "objects snap to them")
+        self.act_guides.toggled.connect(self._toggle_guides)
+        m_guides = m_view.addMenu("Add guide")
+        m_guides.addAction("Add Vertical Guide",
+                           lambda: self._add_guide("v"))
+        m_guides.addAction("Add Horizontal Guide",
+                           lambda: self._add_guide("h"))
         self.act_snap_grid = m_view.addAction("Snap to grid")
         self.act_snap_grid.setCheckable(True)
         self.act_snap_grid.toggled.connect(self._toggle_snap_grid)
@@ -1933,7 +1945,8 @@ class SlideWindow(QMainWindow):
         view.add_group("PDF", large=[self.act_pdf_side, self.act_pdf_detach])
         view.add_group("Show", large=[self.act_notes],
                        rows=[[self.act_show_nav], [self.act_grid],
-                             [self.act_canvas_theme]], text=True)
+                             [self.act_guides], [self.act_canvas_theme]],
+                       text=True)
         view.add_group("Snap", rows=[[self.act_snap_grid],
                                      [self.act_snap_obj]], text=True)
         view.add_group("Zoom", large=[
@@ -3077,6 +3090,7 @@ class SlideWindow(QMainWindow):
         self._refresh_master_list()
 
     def _reload_scene(self):
+        self._link_guides()
         self._cancel_edit()
         self._load_notes()
         self._sync_hide_master()
@@ -8526,6 +8540,35 @@ class SlideWindow(QMainWindow):
         self.scene.backdrop = self.backdrop_pixmap(self.current,
                                                    self._backdrop_width())
         self.scene.update()
+
+    # ── PowerPoint's guides (Deck.guides, dragged on the scene) ──────────
+    def _link_guides(self) -> None:
+        from .canvas import content_cm
+        sc = getattr(self, "scene", None)
+        if sc is None:
+            return
+        if not getattr(sc, "_guides_hooked", False):
+            sc.guidesChanged.connect(self._touch_current)
+            sc._guides_hooked = True
+        sc.draw_guides = self.deck.guides
+        sc.guide_cm = content_cm(self.deck)
+
+    def _toggle_guides(self, on: bool) -> None:
+        self._link_guides()
+        self.scene.show_guides = on
+        if on and not self.deck.guides:
+            # As PowerPoint: one of each, through the centre.
+            self.deck.guides[:] = [["v", 0.5], ["h", 0.5]]
+            self._touch_current()
+        self.scene.update()
+
+    def _add_guide(self, axis: str) -> None:
+        if not self.act_guides.isChecked():
+            self.act_guides.setChecked(True)
+        self.deck.guides.append([axis, 0.5])
+        self._link_guides()
+        self.scene.update()
+        self._touch_current()
 
     def _toggle_grid(self, on):
         self.scene.show_grid = on

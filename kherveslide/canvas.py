@@ -2558,6 +2558,12 @@ class SlideScene(QGraphicsScene):
         self.show_grid = False
         self.snap_grid = False
         self.snap_objects = False
+        # PowerPoint's guides: the presentation's list of [axis, 0..1]
+        # (Deck.guides, shared), shown and dragged while show_guides.
+        self.draw_guides: list = []
+        self.show_guides = False
+        self.guide_cm = (16.0, 9.0)      # the slide's size, for the label
+        self._guide_drag = None
         self.grid_frac = 0.025        # grid spacing as a fraction of the page
         # PowerPoint's smart guides: while a box is dragged it snaps to the
         # page's centre / edges and to other boxes' edges and centres, and
@@ -2579,6 +2585,12 @@ class SlideScene(QGraphicsScene):
         pw, ph = self.page_w, self.page_h
         xs = [(0.0, 0.0, ph), (pw / 2, 0.0, ph), (pw, 0.0, ph)]
         ys = [(0.0, 0.0, pw), (ph / 2, 0.0, pw), (ph, 0.0, pw)]
+        if self.show_guides:
+            for axis, f in self.draw_guides:
+                if axis == "v":
+                    xs.append((f * pw, 0.0, ph))
+                else:
+                    ys.append((f * ph, 0.0, pw))
         for it in self.items():
             if it is exclude or not isinstance(it, BoxItem) \
                     or not it.isVisible() or it.isSelected():
@@ -2653,6 +2665,17 @@ class SlideScene(QGraphicsScene):
     duplicateDragged = Signal(list)
 
     def mousePressEvent(self, event):
+        # A guide is dragged when the press is on it and not on a box.
+        g = self._guide_at(event.scenePos())
+        if g is not None and event.button() == Qt.LeftButton and not any(
+                isinstance(it, BoxItem) and it.isSelected()
+                for it in self.items(event.scenePos())):
+            if event.modifiers() & (Qt.ControlModifier | Qt.AltModifier):
+                self.draw_guides.append(list(self.draw_guides[g]))
+                g = len(self.draw_guides) - 1      # Ctrl-drag: a copy
+            self._guide_drag = g
+            event.accept()
+            return
         super().mousePressEvent(event)
         sel = [it for it in self.selectedItems() if isinstance(it, BoxItem)]
         # Ctrl-click on an unselected box selects it only on release: the
@@ -2664,7 +2687,27 @@ class SlideScene(QGraphicsScene):
         self._press_model = [(it.obj, it.obj.x, it.obj.y) for it in sel
                              if hasattr(it.obj, "x")]
 
+    def mouseMoveEvent(self, event):
+        if self._guide_drag is not None:
+            g = self.draw_guides[self._guide_drag]
+            p = event.scenePos()
+            g[1] = round(p.x() / self.page_w if g[0] == "v"
+                         else p.y() / self.page_h, 4)
+            self.update()
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
     def mouseReleaseEvent(self, event):
+        if self._guide_drag is not None:
+            g = self.draw_guides[self._guide_drag]
+            self._guide_drag = None
+            if not 0.0 <= g[1] <= 1.0:            # dragged off: removed
+                self.draw_guides.remove(g)
+            self.update()
+            self.guidesChanged.emit()
+            event.accept()
+            return
         super().mouseReleaseEvent(event)
         start = getattr(self, "_press_model", None) or []
         self._press_pos = {}
@@ -2702,9 +2745,48 @@ class SlideScene(QGraphicsScene):
             self._guides = []
             self.update()
 
+    # -- PowerPoint's guides ---------------------------------------
+    guidesChanged = Signal()
+
+    def _guide_at(self, pos: QPointF, tol: float = 5.0):
+        """Index of the guide under *pos* (scene px), or None."""
+        if not self.show_guides:
+            return None
+        for i, (axis, f) in enumerate(self.draw_guides):
+            d = abs(pos.x() - f * self.page_w) if axis == "v" \
+                else abs(pos.y() - f * self.page_h)
+            if d <= tol:
+                return i
+        return None
+
+    def _paint_draw_guides(self, painter) -> None:
+        if not self.show_guides or not self.draw_guides:
+            return
+        painter.save()
+        pen = QPen(QColor("#8A8A8A"), 0, Qt.DashLine)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        pw, ph = self.page_w, self.page_h
+        for axis, f in self.draw_guides:
+            if axis == "v":
+                painter.drawLine(QPointF(f * pw, -ph), QPointF(f * pw, 2 * ph))
+            else:
+                painter.drawLine(QPointF(-pw, f * ph), QPointF(2 * pw, f * ph))
+        if self._guide_drag is not None:
+            axis, f = self.draw_guides[self._guide_drag]
+            cm = (f - 0.5) * (self.guide_cm[0] if axis == "v"
+                              else self.guide_cm[1])
+            text = f"{abs(cm):.2f}"
+            painter.setPen(QColor("#202020"))
+            p = (QPointF(f * pw + 6, 14) if axis == "v"
+                 else QPointF(6, f * ph - 6))
+            painter.drawText(p, text)
+        painter.restore()
+
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
         self._paint_group_frames(painter)
+        self._paint_draw_guides(painter)
         if not self._guides:
             return
         painter.save()

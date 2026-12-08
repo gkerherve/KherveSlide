@@ -3606,3 +3606,14 @@ for _where in ("Shape Format ▸ Size", "Picture Format ▸ Size"):
                 "its proportions.",
         "latex": "The textpos box's width and position, from the slide's "
                  "real size (beamer's paper: 16 × 9 cm at 16:9)."}
+
+TIPS["Guides|View ▸ Show"] = {
+    "title": "Guides",
+    "what": "Shows PowerPoint's drawing guides: dashed lines across the "
+            "slide (one of each through the centre to start). Drag a guide "
+            "to move it — its distance from the centre shows in cm; "
+            "Ctrl-drag copies it, dragging it off the slide removes it. "
+            "Objects you move or resize snap to the guides. View ▸ Add "
+            "guide adds more. They are saved with the presentation and "
+            "never print.",
+    "latex": "Nothing: guides are only on the canvas."}

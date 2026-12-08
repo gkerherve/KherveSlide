@@ -934,3 +934,22 @@ def test_size_boxes_show_and_set_centimetres(monkeypatch):
     w._set_size_cm("w", 6.4)
     assert (p.w, p.h) == (0.4, 0.8)
     w.close()
+
+
+def test_guides_show_snap_drag_and_save(monkeypatch):
+    from PySide6.QtCore import QPointF
+    w = _window(monkeypatch)
+    w.act_guides.setChecked(True)
+    assert w.deck.guides == [["v", 0.5], ["h", 0.5]]
+    sc = w.scene
+    assert sc._guide_at(QPointF(sc.page_w / 2 + 2, 50)) == 0
+    w._add_guide("v")
+    assert len(w.deck.guides) == 3
+    # Objects snap to a guide moved off the centre.
+    w.deck.guides[0][1] = 0.3
+    xs, _ys = sc._guide_targets(None)
+    assert any(abs(x - 0.3 * sc.page_w) < 1e-6 for x, _a, _b in xs)
+    # Saved with the presentation.
+    from kherveslide.model import deck_from_json, deck_to_json
+    assert deck_from_json(deck_to_json(w.deck)).guides[0] == ["v", 0.3]
+    w.close()
