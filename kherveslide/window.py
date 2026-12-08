@@ -6594,14 +6594,13 @@ class SlideWindow(QMainWindow):
                 menu.addSeparator()
             positioned = isinstance(item.obj, (SlideLine, SlideShape,
                                                SlideVideo))
-            locked = getattr(item.obj, "locked", True)
-            lk = menu.addAction("Lock position (no dragging)" if positioned
-                                else "Locked (beamer places it)")
-            lk.setCheckable(True)
-            lk.setChecked(locked)
-            lk.setToolTip("Locked: beamer lays the box out. "
-                          "Unlocked: drag it anywhere on the slide.")
-            lk.toggled.connect(self._set_selected_locked)
+            if not positioned:     # shapes / lines are always placed
+                lk = menu.addAction("Locked (beamer places it)")
+                lk.setCheckable(True)
+                lk.setChecked(getattr(item.obj, "locked", True))
+                lk.setToolTip("Locked: beamer lays the box out. "
+                              "Unlocked: drag it anywhere on the slide.")
+                lk.toggled.connect(self._set_selected_locked)
             menu.addAction("Bring to front", lambda: self._zorder("front"))
             menu.addAction("Send to back", lambda: self._zorder("back"))
             if isinstance(item.obj, SlideShape) and len(sel) == 1:

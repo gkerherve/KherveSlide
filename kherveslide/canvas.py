@@ -849,8 +849,12 @@ class BoxItem(QGraphicsObject):
     def _aspect_locked(self) -> bool:
         return False
 
+    # Only boxes LaTeX can flow (text, pictures, tables) have a padlock;
+    # shapes, lines and videos are always drawn where they are.
+    LOCKABLE = True
+
     def _is_locked(self) -> bool:
-        return bool(getattr(self.obj, "locked", True))
+        return self.LOCKABLE and bool(getattr(self.obj, "locked", True))
 
     def _apply_lock(self) -> None:
         """A locked box is beamer-controlled: it can be selected (to edit or
@@ -859,6 +863,8 @@ class BoxItem(QGraphicsObject):
 
     def _lock_rect(self) -> QRectF:
         """The clickable lock toggle, on the box's right side near the top."""
+        if not self.LOCKABLE:
+            return QRectF()
         s = 18.0
         r = self._rect
         return QRectF(r.right() - s - 5, r.top() + 5, s, s)
@@ -1235,6 +1241,8 @@ class BoxItem(QGraphicsObject):
         """A small, quiet padlock badge: a white disc with a grey line
         padlock — closed and orange when locked to LaTeX, open when placed
         freely. Click it to toggle."""
+        if not self.LOCKABLE:
+            return
         r = self._lock_rect()
         locked = self._is_locked()
         ink = QColor(196, 62, 28) if locked else QColor(110, 110, 110)
@@ -1962,6 +1970,8 @@ class VideoBoxItem(BoxItem):
     canvas reads like PowerPoint's video frame. Double-click swaps the
     video file (handled by the window)."""
 
+    LOCKABLE = False
+
     def __init__(self, obj, page_w, page_h, gap=0.0, font_scale=FONT_SCALE):
         super().__init__(obj, page_w, page_h, gap, font_scale)
         self._pix: QPixmap | None = None
@@ -2178,6 +2188,8 @@ class LineBoxItem(BoxItem):
     """A line / arrow between two endpoints. Each end has its own handle and
     can be dragged anywhere (so the line can point in any direction); the
     box's (w, h) are the signed deltas from end 1 to end 2."""
+
+    LOCKABLE = False
 
     def __init__(self, obj, page_w, page_h, gap=0.0, font_scale=FONT_SCALE):
         self._drag_end = None
@@ -2476,6 +2488,8 @@ class ShapeBoxItem(BoxItem):
 
     """Any vector shape (rectangle, ellipse, polygon, arrow, star…) with
     editable fill / outline / corners / rotation."""
+
+    LOCKABLE = False
 
     def paint(self, painter, option, widget=None):
         obj: SlideShape = self.obj
