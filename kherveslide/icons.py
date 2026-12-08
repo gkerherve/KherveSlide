@@ -4437,3 +4437,34 @@ def arrow_size() -> QIcon:
     c.poly([(21, 17), (12, 12.5), (12, 21.5)], fill=_blue(), color=_blue(),
            lw=1)
     return c.done()
+
+
+# ── Arrange ▸ Align / Distribute (PowerPoint's) ───────────────────────
+def align_objects(how: str = "left") -> QIcon:
+    """A guide line and two boxes lined up on it; "distribute_h" /
+    "distribute_v": three boxes evenly spaced."""
+    c = _W()
+    blue, paper = _blue(), _paper()
+    if how in ("left", "center", "right"):
+        gx = {"left": 3, "center": 12, "right": 21}[how]
+        for y, w in ((5, 12), (13, 8)):
+            x = {"left": gx + 1, "center": gx - w / 2,
+                 "right": gx - 1 - w}[how]
+            c.rect(x, y, w, 6, fill=paper if w == 12 else blue, r=1)
+        c.line(gx, 2, gx, 22, color=blue, w=1.4)
+    elif how in ("top", "middle", "bottom"):
+        gy = {"top": 3, "middle": 12, "bottom": 21}[how]
+        for x, h in ((5, 12), (13, 8)):
+            y = {"top": gy + 1, "middle": gy - h / 2,
+                 "bottom": gy - 1 - h}[how]
+            c.rect(x, y, 6, h, fill=paper if h == 12 else blue, r=1)
+        c.line(2, gy, 22, gy, color=blue, w=1.4)
+    elif how == "distribute_h":
+        for x in (2.5, 9.5, 16.5):
+            c.rect(x, 7, 5, 10, fill=blue if x == 9.5 else paper, r=1)
+        c.line(1, 20.5, 23, 20.5, w=1.0)
+    else:
+        for y in (2.5, 9.5, 16.5):
+            c.rect(7, y, 10, 5, fill=blue if y == 9.5 else paper, r=1)
+        c.line(20.5, 1, 20.5, 23, w=1.0)
+    return c.done()

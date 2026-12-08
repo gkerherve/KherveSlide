@@ -2840,6 +2840,8 @@ class SlideView(QGraphicsView):
 
     imageDropped = Signal(str, QPointF)   # (local path, scene position)
     deleteRequested = Signal()            # Delete pressed with a selection
+    # Arrow keys with a selection: (dx, dy, fine) — Alt / Ctrl for a hair.
+    nudgeRequested = Signal(int, int, bool)
     contextMenuRequested = Signal(object, object)   # (globalPos, scenePos)
     zoomChanged = Signal()                # zoomed, or fitted to the window
     # A header / footer box double-clicked: ("date" | "footer" | "number"
@@ -2950,6 +2952,18 @@ class SlideView(QGraphicsView):
                 and self.scene().selectedItems() \
                 and self.scene().focusItem() is None:
             self.deleteRequested.emit()
+            event.accept()
+            return
+        arrows = {Qt.Key_Left: (-1, 0), Qt.Key_Right: (1, 0),
+                  Qt.Key_Up: (0, -1), Qt.Key_Down: (0, 1)}
+        if event.key() in arrows and self.scene() \
+                and self.scene().selectedItems() \
+                and self.scene().focusItem() is None:
+            dx, dy = arrows[event.key()]
+            fine = bool(event.modifiers() & (Qt.AltModifier
+                                             | Qt.ControlModifier
+                                             | Qt.MetaModifier))
+            self.nudgeRequested.emit(dx, dy, fine)
             event.accept()
             return
         super().keyPressEvent(event)

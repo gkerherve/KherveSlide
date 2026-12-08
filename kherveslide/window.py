@@ -1646,6 +1646,8 @@ class SlideWindow(QMainWindow):
             m.addAction(icons.to_back(), "Send to Back",
                         lambda: self._zorder("back"))
             m.addSeparator()
+            m.addMenu(self._align_menu())
+            m.addSeparator()
             m.addAction("Group", self._group_selected)
             m.addAction("Ungroup", self._ungroup_selected)
             return m
@@ -1834,6 +1836,8 @@ class SlideWindow(QMainWindow):
             A(icons.group_objects, "Group", self._group_selected),
             A(icons.ungroup_objects, "Ungroup", self._ungroup_selected),
             menu_action(icons.arrange_icon(), "Arrange", zorder_menu(), self),
+            menu_action(icons.align_objects("left"), "Align",
+                        self._align_menu(), self),
             menu_action(icons.pic_rotate(), "Rotate", self._rotate_menu(),
                         self)],
             rows=[[A(icons.raise_box, "Bring Forward",
@@ -1978,10 +1982,14 @@ class SlideWindow(QMainWindow):
         line_btns[3].setToolTip("How big the arrowheads are")
         sf.add_group("Line", large=line_btns)
         sf.add_group("Band", large=[band])
+        align_btn = menu_action(icons.align_objects("left"), "Align",
+                                self._align_menu(), self)
+        align_btn.setToolTip("Line the selected objects up, or space them "
+                             "evenly")
         sf.add_group("Arrange", large=[
             A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
             A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
-            arrange_btn, rotate])
+            arrange_btn, align_btn, rotate])
         pf = rb.add_contextual_tab("Picture Format", "picture")
         self._build_picture_tab(pf, A, arrange_btn)
         self._build_box_tab(rb, A)
@@ -2589,6 +2597,7 @@ class SlideWindow(QMainWindow):
         self.view.setDragMode(QGraphicsView.RubberBandDrag)
         self.view.imageDropped.connect(self._on_image_dropped)
         self.view.deleteRequested.connect(self._delete_selected)
+        self.view.nudgeRequested.connect(self._nudge)
         self.view.contextMenuRequested.connect(self._canvas_context_menu)
         self.view.furnitureDoubleClicked.connect(self._edit_furniture)
         # Re-render the theme backdrop at the new resolution after a zoom
@@ -5975,6 +5984,83 @@ class SlideWindow(QMainWindow):
                 n += 1
         self._touch_current()
         self.statusBar().showMessage(f"Ungrouped {n} objects", 4000)
+
+    # ── Arrange ▸ Align / Distribute, and nudging (arrange.py) ──────────
+    def _align_menu(self) -> QMenu:
+        m = QMenu("Align", self)
+        for how, label in (("left", "Align Left"), ("center", "Align Center"),
+                           ("right", "Align Right"), ("top", "Align Top"),
+                           ("middle", "Align Middle"),
+                           ("bottom", "Align Bottom")):
+            m.addAction(icons.align_objects(how), label,
+                        lambda h=how: self._align(h))
+            if how == "right":
+                m.addSeparator()
+        m.addSeparator()
+        m.addAction(icons.align_objects("distribute_h"),
+                    "Distribute Horizontally",
+                    lambda: self._distribute("h"))
+        m.addAction(icons.align_objects("distribute_v"),
+                    "Distribute Vertically",
+                    lambda: self._distribute("v"))
+        m.addSeparator()
+        to_slide = m.addAction("Align to Slide")
+        to_slide.setCheckable(True)
+        to_slide.setChecked(getattr(self, "_align_to_slide", False))
+        to_slide.toggled.connect(
+            lambda on: setattr(self, "_align_to_slide", on))
+        sel = m.addAction("Align Selected Objects")
+        sel.setCheckable(True)
+        sel.setChecked(not getattr(self, "_align_to_slide", False))
+        sel.toggled.connect(
+            lambda on: setattr(self, "_align_to_slide", not on))
+        m.aboutToShow.connect(lambda: (
+            to_slide.setChecked(getattr(self, "_align_to_slide", False)),
+            sel.setChecked(not getattr(self, "_align_to_slide", False))))
+        return m
+
+    def _arranged(self, objs) -> None:
+        """After objects moved in the model: redraw them, keep them
+        selected, record one undo step."""
+        keep = {id(o) for o in objs}
+        self._reload_scene()
+        for it in self.scene.items():
+            if id(getattr(it, "obj", None)) in keep:
+                it.setSelected(True)
+        self._touch_current()
+
+    def _sel_objs(self) -> list:
+        return [it.obj for it in self._selected_items()
+                if hasattr(it.obj, "x") and hasattr(it.obj, "w")]
+
+    def _align(self, how: str) -> None:
+        from . import arrange
+        objs = self._sel_objs()
+        to_slide = True if getattr(self, "_align_to_slide", False) else None
+        if arrange.align(objs, how, to_slide):
+            self._arranged(objs)
+
+    def _distribute(self, axis: str) -> None:
+        from . import arrange
+        objs = self._sel_objs()
+        if arrange.distribute(objs, axis,
+                              getattr(self, "_align_to_slide", False)):
+            self._arranged(objs)
+        elif len(objs) < 3:
+            self.statusBar().showMessage(
+                "Distribute: select three objects or more (or tick Align "
+                "to Slide)", 4000)
+
+    def _nudge(self, dx: int, dy: int, fine: bool) -> None:
+        """The arrow keys move the selection: a grid step, or a hair with
+        Alt / Ctrl (as PowerPoint)."""
+        from . import arrange
+        objs = self._sel_objs()
+        if not objs:
+            return
+        step = 0.002 if fine else 0.01
+        if arrange.nudge(objs, dx * step, dy * step):
+            self._arranged(objs)
 
     def _zorder(self, how):
         item = self._selected_item()

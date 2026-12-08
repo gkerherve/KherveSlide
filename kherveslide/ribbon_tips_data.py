@@ -3555,3 +3555,43 @@ TIPS["Arrow Size|Shape Format ▸ Line"] = {
     "what": "How big the selected arrow's heads are: small, medium, large "
             "or extra large.",
     "latex": "The Stealth tip's length / width scale."}
+
+for _where in ("Shape Format ▸ Arrange", "Draw ▸ Arrange"):
+    TIPS[f"Align|{_where}"] = {
+        "title": "Align",
+        "what": "Lines the selected objects up on their left, centre or "
+                "right edge, or their top, middle or bottom; Distribute "
+                "spaces three or more evenly. With one object selected (or "
+                "Align to Slide ticked) it lines up with the slide instead. "
+                "The arrow keys move the selection a step; with Alt or "
+                "Ctrl, a hair.",
+        "latex": "Only the boxes' textpos positions change."}
+
+_ALIGN_ITEMS = {
+    "Align Left": "Moves the selected objects so their left edges line up "
+                  "(on the slide's left edge with one object).",
+    "Align Center": "Lines the selected objects' centres up on one "
+                    "vertical line (the slide's centre with one object).",
+    "Align Right": "Moves the selected objects so their right edges line up.",
+    "Align Top": "Moves the selected objects so their tops line up.",
+    "Align Middle": "Lines the selected objects' middles up on one "
+                    "horizontal line.",
+    "Align Bottom": "Moves the selected objects so their bottoms line up.",
+    "Distribute Horizontally": "Spaces three or more objects evenly from "
+                               "left to right; the outer two stay put.",
+    "Distribute Vertically": "Spaces three or more objects evenly from top "
+                             "to bottom; the outer two stay put.",
+    "Align to Slide": "Align and Distribute use the slide's edges and "
+                      "centre instead of the selection's.",
+    "Align Selected Objects": "Align and Distribute use the selection's own "
+                              "edges (the default with several objects).",
+}
+for _where in ("Draw ▸ Arrange ▸ Align", "Shape Format ▸ Arrange ▸ Align",
+               "Home ▸ Drawing ▸ Arrange ▸ Align",
+               "Picture Format ▸ Arrange ▸ Arrange ▸ Align",
+               "Shape Format ▸ Arrange ▸ Arrange ▸ Align",
+               "Draw ▸ Arrange ▸ Arrange ▸ Align"):
+    for _label, _what in _ALIGN_ITEMS.items():
+        TIPS[f"{_label}|{_where}"] = {
+            "title": _label, "what": _what,
+            "latex": "Only the boxes' textpos positions change."}

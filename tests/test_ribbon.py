@@ -858,3 +858,27 @@ def test_format_painter_shape_to_shape_takes_the_colours(monkeypatch):
             other.accent) == ("#4472C4", "#2F528F", 3.0, "#FFB000")
     assert (other.shape, other.x, other.w) == ("rounded_rect", 0.6, 0.2)
     w.close()
+
+
+def test_align_distribute_and_nudge_from_the_window(monkeypatch):
+    from kherveslide.model import SlideShape
+    w = _window(monkeypatch)
+    objs = [SlideShape(x=0.1, y=0.1, w=0.1, h=0.1),
+            SlideShape(x=0.3, y=0.4, w=0.1, h=0.1),
+            SlideShape(x=0.7, y=0.2, w=0.1, h=0.1)]
+    w.slide.objects += objs
+    w._reload_scene()
+    for it in w.scene.items():
+        if getattr(it, "obj", None) in objs:
+            it.setSelected(True)
+    w._align("top")
+    assert {o.y for o in objs} == {0.1}
+    assert len(w._selected_items()) == 3      # still selected
+    w._distribute("h")
+    assert objs[1].x == 0.4
+    w._nudge(1, 0, False)
+    assert objs[0].x == 0.11
+    m = w._align_menu()
+    labels = [a.text() for a in m.actions()]
+    assert "Distribute Horizontally" in labels and "Align to Slide" in labels
+    w.close()
