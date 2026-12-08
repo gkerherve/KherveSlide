@@ -39,6 +39,9 @@ class PdfPreview(QWidget):
         self._fit_to_width = True
         self._current_pdf: Path | None = None
         self._extra_context_actions: list[tuple[str, object]] = []
+        # The host can add the clicked page's own actions (kSlide: the
+        # slide's menu — layout, duplicate, hide, delete…): (menu, page).
+        self.page_menu_hook = None
 
         self._status = QLabel(self)
         self._status.hide()
@@ -196,11 +199,30 @@ class PdfPreview(QWidget):
         spacing = self._view.pageSpacing()
         margins = self._view.documentMargins()
         heights = [self._doc.pagePointSize(i).height() for i in range(n)]
-        total = vbar.maximum() + vbar.pageStep()
-        room = total - margins.top() - margins.bottom() - spacing * (n - 1)
-        scale = room / sum(heights) if sum(heights) > 0 else 0
+        scale = self._scale()
         y = margins.top() + sum(h * scale + spacing for h in heights[:page])
         vbar.setValue(int(round(y)))
+
+    def _scale(self) -> float:
+        """Pixels per PDF point. From the scroll range when the pages
+        scroll; from the zoom when they all fit (then the range is only
+        the viewport, which put the outline in the middle of a page)."""
+        n = self._doc.pageCount()
+        vbar = self._view.verticalScrollBar()
+        spacing = self._view.pageSpacing()
+        margins = self._view.documentMargins()
+        heights = [self._doc.pagePointSize(i).height() for i in range(n)]
+        if vbar.maximum() > 0 and sum(heights) > 0:
+            room = (vbar.maximum() + vbar.pageStep() - margins.top()
+                    - margins.bottom() - spacing * (n - 1))
+            if room > 0:
+                return room / sum(heights)
+        vp = self._view.viewport()
+        widths = [self._doc.pagePointSize(i).width() for i in range(n)]
+        if self._view.zoomMode() == QPdfView.ZoomMode.FitToWidth and widths:
+            return (vp.width() - margins.left() - margins.right()) \
+                / max(widths)
+        return self._view.zoomFactor() * (vp.logicalDpiY() or 72) / 72.0
 
     def _page_tops(self) -> tuple[list[float], float]:
         """Each page's top in scroll coordinates, and the px-per-point
@@ -210,9 +232,7 @@ class PdfPreview(QWidget):
         spacing = self._view.pageSpacing()
         margins = self._view.documentMargins()
         heights = [self._doc.pagePointSize(i).height() for i in range(n)]
-        total = vbar.maximum() + vbar.pageStep()
-        room = total - margins.top() - margins.bottom() - spacing * (n - 1)
-        scale = room / sum(heights) if sum(heights) > 0 else 0
+        scale = self._scale()
         tops, y = [], float(margins.top())
         for h in heights:
             tops.append(y)
@@ -484,6 +504,11 @@ class PdfPreview(QWidget):
         menu = QMenu(self)
         for label, callback in self._extra_context_actions:
             menu.addAction(label, callback)
+        if self.page_menu_hook is not None:
+            page = self.page_at(pos.y())
+            if page >= 0:
+                menu.addSeparator()
+                self.page_menu_hook(menu, page)
         menu.exec(self._view.viewport().mapToGlobal(pos))
 
 

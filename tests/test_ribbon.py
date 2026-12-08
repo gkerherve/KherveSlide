@@ -429,3 +429,47 @@ def test_a_group_snaps_as_one_box_to_the_page_centre(monkeypatch):
     assert abs((got.x() - a.pos().x()) - (dx - 3)) < 1e-6
     assert abs((got_b.x() - b.pos().x()) - (dx - 3)) < 1e-6   # same shift
     assert sc._guides
+
+
+def test_pdf_frame_page_menu_deletes_the_slide_undoably(monkeypatch):
+    from PySide6.QtWidgets import QMenu
+    from kherveslide.model import Slide
+    w = _window(monkeypatch)
+    w.deck.slides = [Slide(title="a"), Slide(title="b"), Slide(title="c")]
+    w._reload_all()
+    w._capture_state() if hasattr(w, "_capture_state") else None
+    menu = QMenu()
+    w._pdf_page_menu(menu, 1)
+    acts = {a.text(): a for a in menu.actions()}
+    assert "Delete slide" in acts
+    acts["Delete slide"].trigger()
+    assert [s.title for s in w.deck.slides] == ["a", "c"]
+    w.current = 0
+    w._delete_current_slide_from_pdf()
+    assert [s.title for s in w.deck.slides] == ["c"]
+
+
+def test_pdf_page_scale_when_every_page_fits(tmp_path):
+    import time
+    import pymupdf
+    from PySide6.QtWidgets import QApplication
+    from kherveslide.preview import PdfPreview
+    doc = pymupdf.open()
+    for _ in range(2):
+        doc.new_page(width=400, height=225)
+    pdf = tmp_path / "p.pdf"
+    doc.save(str(pdf))
+    p = PdfPreview()
+    p.resize(300, 1200)
+    p.show()
+    p.set_fit_to_width(True)
+    p.show_pdf(pdf)
+    for _ in range(20):
+        QApplication.processEvents()
+        time.sleep(0.02)
+    r = p.page_rect(1)
+    vp = p._view.viewport().width()
+    m = p._view.documentMargins()
+    scale = (vp - m.left() - m.right()) / 400
+    assert r is not None and abs(r.width() - 400 * scale) < 2
+    assert abs(r.top() - (m.top() + 225 * scale + p._view.pageSpacing())) < 3

@@ -26,7 +26,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QAction, QActionGroup, QColor, QCursor, QFont, QIcon, QKeySequence,
-    QPainter, QPixmap,
+    QPainter, QPixmap, QShortcut,
     QTextCharFormat, QTextCursor,
     QTextListFormat, QTransform,
 )
@@ -2456,6 +2456,13 @@ class SlideWindow(QMainWindow):
         self.pdf_nav.show_message("The PDF appears here once compiled")
         self.pdf_nav.pageClicked.connect(self._on_pdf_page_clicked)
         self._add_show_in_pdf_menu(self.pdf_nav)
+        self.pdf_nav.page_menu_hook = self._pdf_page_menu
+        # Delete / Backspace on the PDF frame deletes the slide being edited
+        # (undoable with Ctrl+Z, so no "Are you sure?").
+        for key in (Qt.Key_Delete, Qt.Key_Backspace):
+            sc = QShortcut(QKeySequence(key), self.pdf_nav)
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
+            sc.activated.connect(self._delete_current_slide_from_pdf)
         self._nav_stack.addWidget(self.pdf_nav)
         nv.addWidget(self._nav_stack)
 
@@ -4708,6 +4715,22 @@ class SlideWindow(QMainWindow):
         if not (0 <= row < len(self.deck.slides)) or self._master_mode:
             return
         menu = QMenu(self)
+        self._fill_slide_menu(menu, row)
+        menu.exec(global_pos)
+
+    def _pdf_page_menu(self, menu, page: int) -> None:
+        """Right-click a page of the PDF frame: that slide's own menu, as
+        a thumbnail's (Delete slide included — undoable, so no question)."""
+        row = self._slide_of_pdf_page(page)
+        if row < 0 or self._master_mode:
+            return
+        self._fill_slide_menu(menu, row)
+
+    def _delete_current_slide_from_pdf(self) -> None:
+        if not self._master_mode and 0 <= self.current < len(self.deck.slides):
+            self._delete_slide_at(self.current)
+
+    def _fill_slide_menu(self, menu, row) -> None:
         self._fill_layout_menu(menu.addMenu("Apply layout to this slide"),
                                lambda n: self._apply_layout(row, n))
         menu.addSeparator()
@@ -4726,7 +4749,6 @@ class SlideWindow(QMainWindow):
         hide.setToolTip("A hidden slide stays here but is left out of the "
                         "PDF and the slideshow")
         menu.addAction("Delete slide", lambda: self._delete_slide_at(row))
-        menu.exec(global_pos)
 
     def _toggle_hidden(self, row):
         """PowerPoint's Hide slide: kept in the presentation, left out of

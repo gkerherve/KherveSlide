@@ -235,6 +235,9 @@ def _pretty_inline_html(s: str) -> str:
             t = t.replace("\\,", "\u2009").replace("\\;", " ")
             t = t.replace("\\ ", " ").replace("~", "\u00a0")
             t = t.replace("\\$", "$").replace("---", "—").replace("--", "–")
+            # TeX's quote ligatures, as they print.
+            t = (t.replace("``", "“").replace("''", "”")
+                 .replace("&#x27;&#x27;", "”").replace("&#39;&#39;", "”"))
             t = t.replace("\\today", _today())
             out.append(t)
         else:                                     # $…$ or \(…\)
@@ -1222,7 +1225,7 @@ class TextBoxItem(BoxItem):
             self._paint_columns(painter, doc, inner, cols, font_px)
             self._paint_selection(painter)
             return
-        doc.setTextWidth(inner.width())
+        self._wrap_like_tex(doc, inner.width())
         shift = _first_baseline_shift(doc)
         valign = getattr(obj, "valign", "top")
         if valign in ("middle", "bottom") and not getattr(obj, "block", ""):
@@ -1231,16 +1234,41 @@ class TextBoxItem(BoxItem):
                 shift += spare / 2 if valign == "middle" else spare
         shift += self._pdf_baseline_fix(doc, inner, shift, font_px)
 
+        # The slack _wrap_like_tex added must not move centred or
+        # right-aligned lines off their place.
+        slack = doc.textWidth() - inner.width()
+        dx = {"center": -slack / 2, "right": -slack}.get(obj.align, 0.0)
         painter.save()
-        painter.translate(inner.topLeft() + QPointF(0, shift))
+        painter.translate(inner.topLeft() + QPointF(dx, shift))
         # Clip generously below so glyphs/descenders and overflow aren't cut.
-        painter.setClipRect(QRectF(-font_px, -2, inner.width() + font_px,
+        painter.setClipRect(QRectF(-4 * font_px, -2,
+                                   inner.width() + 8 * font_px,
                                    max(inner.height(), doc.size().height()) + 6))
         doc.drawContents(painter)
         _draw_bullets(painter, bullets, obj.font_pt, font_px)
         painter.restore()
         self._paint_pdf_flags(painter, doc)
         self._paint_selection(painter)
+
+    def _wrap_like_tex(self, doc, width: float) -> None:
+        """Wrap as TeX does. TeX may shrink the spaces of a line (up to a
+        third of each) to keep a word on it, which Qt cannot; so a line
+        that just fits in the PDF wrapped on the canvas. Allow that
+        shrink; and when the compiled PDF shows fewer lines than the canvas
+        makes, widen the wrap width just enough to make the same lines."""
+        doc.setTextWidth(width * 1.02)
+        c = self._pdf_check
+        if c is None or not c.count:
+            return
+        n = self.canvas_line_count(doc)
+        step = width * 0.01
+        extra = 2
+        while n > c.count and extra < 8:
+            extra += 1
+            doc.setTextWidth(width + step * extra)
+            n = self.canvas_line_count(doc)
+        if n > c.count:
+            doc.setTextWidth(width * 1.02)
 
     def _paint_math_box(self, painter) -> bool:
         """A box that is one equation ($…$, \\[…\\]) or one \\ce{…}
@@ -1615,9 +1643,16 @@ class PictureBoxItem(BoxItem):
             painter.drawPixmap(target, pm, src)
             painter.restore()
         else:
-            painter.fillRect(self._rect, QColor(235, 235, 235))
-            painter.setPen(QPen(QColor(150, 150, 150)))
-            painter.drawText(self._rect, Qt.AlignCenter, "Image\n(set path)")
+            # As the PDF prints it: an empty framed box (\\framebox, 0.4 pt)
+            # — the hint to add a picture only while it is selected.
+            painter.setPen(QPen(QColor(text_color("")),
+                                0.4 * self._font_scale))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRect(self._rect)
+            if self.isSelected():
+                painter.setPen(QPen(QColor(150, 150, 150)))
+                painter.drawText(self._rect, Qt.AlignCenter,
+                                 "Double-click to add a picture")
         self._paint_selection(painter)
 
 
