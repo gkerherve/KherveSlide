@@ -3561,6 +3561,18 @@ TIPS["LaTeX Layout|Home ▸ Slides"] = {
             "box ▸ Role to say what it is.",
     "latex": "\\frametitle, \\framesubtitle and the frame body's flow "
              "(columns) instead of textpos boxes."}
+TIPS["Grid|View ▸ Show"] = {
+    "title": "Grid",
+    "what": "Show the grid on the slide you edit, snap objects to it, and "
+            "choose its spacing in cm (0.1 to 2 cm), as PowerPoint's Grid "
+            "and Guides. The grid is a drawing aid: it is never in the PDF.",
+    "latex": "Nothing — the grid exists only on the canvas."}
+for _lbl, _what in (("Show grid", "Draws the grid over the slide you edit."),
+                    ("Snap to grid", "Moved and resized objects snap to it."),
+                    ("Grid Spacing", "How far apart the lines are, in cm.")):
+    TIPS[f"{_lbl}|View ▸ Show ▸ Grid"] = {
+        "title": _lbl, "what": _what + " Never in the PDF.",
+        "latex": "Nothing — canvas only."}
 TIPS["Connector|Shape Format ▸ Line"] = {
     "title": "Connector",
     "what": "Straight, or an elbow connector: the line bends at right "

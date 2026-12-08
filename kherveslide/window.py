@@ -964,17 +964,9 @@ class SlideWindow(QMainWindow):
         self.act_grid.toggled.connect(self._toggle_grid)
         # Grid spacing (divisions across the slide width). Persisted.
         m_grid_size = m_view.addMenu("Grid size")
-        self._grid_group = QActionGroup(self)
-        self._grid_divisions = int(QSettings("kherveDOC", "KherveSlide").value(
-            "grid_divisions", 40))
-        for label, div in (("Coarse (10)", 10), ("Medium (20)", 20),
-                           ("Fine (40)", 40), ("Very fine (60)", 60),
-                           ("Ultra fine (80)", 80)):
-            a = m_grid_size.addAction(label)
-            a.setCheckable(True)
-            a.setChecked(div == self._grid_divisions)
-            a.triggered.connect(lambda _=False, d=div: self._set_grid_divisions(d))
-            self._grid_group.addAction(a)
+        self._grid_cm = float(QSettings("kherveDOC", "KherveSlide").value(
+            "grid_cm", 0.5))
+        self._fill_grid_sizes(m_grid_size)
         # PowerPoint's guides (Alt+F9): lines to drag and snap to.
         self.act_guides = m_view.addAction("Guides")
         self.act_guides.setCheckable(True)
@@ -1955,7 +1947,9 @@ class SlideWindow(QMainWindow):
                      self._import_master_pptx)]], text=True)
         view.add_group("PDF", large=[self.act_pdf_side, self.act_pdf_detach])
         view.add_group("Show", large=[self.act_notes],
-                       rows=[[self.act_show_nav], [self.act_grid],
+                       rows=[[self.act_show_nav],
+                             [menu_action(icons.grid(), "Grid",
+                                          self._grid_menu(), self)],
                              [self.act_guides], [self.act_canvas_theme]],
                        text=True)
         view.add_group("Snap", rows=[[self.act_snap_grid],
@@ -2655,11 +2649,12 @@ class SlideWindow(QMainWindow):
                 sc.activated.connect(
                     lambda st=step, sh=shift: self._step_slide(st, sh))
         # Cut / Copy / Paste / Select All on the PDF frame act on slides.
-        for keys, fn in ((QKeySequence.Cut, lambda: self._cut_slides()),
-                         (QKeySequence.Copy, lambda: self._copy_slides()),
-                         (QKeySequence.Paste, lambda: self._paste_slides()),
-                         (QKeySequence.SelectAll,
-                          lambda: self._select_all_slides())):
+        # (Cut / Copy / Paste are the Edit menu's own Ctrl+X / C / V, which
+        # send them here when the PDF frame has the focus: a second
+        # shortcut on the same keys made Qt fire neither.)
+        self.pdf_nav.setFocusPolicy(Qt.StrongFocus)
+        for keys, fn in ((QKeySequence.SelectAll,
+                          lambda: self._select_all_slides()),):
             sc = QShortcut(QKeySequence(keys), self.pdf_nav)
             sc.setContext(Qt.WidgetWithChildrenShortcut)
             sc.activated.connect(fn)
@@ -2677,6 +2672,8 @@ class SlideWindow(QMainWindow):
         self.scene = SlideScene(self.deck.aspect)
         self.scene.duplicateDragged.connect(self._duplicate_dragged)
         self.scene.grid_frac = 1.0 / max(2, getattr(self, "_grid_divisions", 40))
+        self.scene.grid_cm = getattr(self, "_grid_cm", 0.5)
+        self.scene.page_cm = self._page_w_cm
         self.scene.selectionChanged.connect(self._on_selection)
         self.view = SlideView(self.scene)
         # Rubber-band selection on empty canvas; drag on an item moves it.
@@ -5391,6 +5388,7 @@ class SlideWindow(QMainWindow):
         if self._view_mode != VIEW_NORMAL:
             self.set_view_mode(VIEW_NORMAL)
         self._from_pdf_click = True
+        self.pdf_nav.setFocus()          # Ctrl+C / X / V now act on slides
         try:
             if row == self.current:
                 self._on_slide_changed(row)
@@ -6438,7 +6436,18 @@ class SlideWindow(QMainWindow):
     # ---------------- clipboard: copy / cut / paste / duplicate ----------
     _OBJ_MIME = "application/x-kherveslide-objects"
 
+    def _pdf_has_focus(self) -> bool:
+        """The PDF frame (the slides) has the keyboard: Cut / Copy / Paste
+        act on whole slides there, as PowerPoint's thumbnails."""
+        w = QApplication.focusWidget()
+        nav = getattr(self, "pdf_nav", None)
+        return (nav is not None and w is not None and nav.isVisible()
+                and (w is nav or nav.isAncestorOf(w)))
+
     def _copy_selected(self):
+        if self._pdf_has_focus():
+            self._copy_slides()
+            return
         # Everything selected, in stacking order (the user: copying a
         # master's logo, bar and footer one by one was three trips).
         objs = {id(it.obj) for it in self._selected_items()}
@@ -6453,6 +6462,9 @@ class SlideWindow(QMainWindow):
             f"Copied {len(chosen)} objects" if len(chosen) > 1 else "Copied")
 
     def _cut_selected(self):
+        if self._pdf_has_focus():
+            self._cut_slides()
+            return
         if self._selected_items():
             self._copy_selected()
             self._delete_selected()
@@ -6474,6 +6486,9 @@ class SlideWindow(QMainWindow):
                             or _dropped_image(md)))
 
     def _paste(self, scene_pos=None):
+        if self._pdf_has_focus() and self._slides_on_clipboard():
+            self._paste_slides()
+            return
         if not isinstance(scene_pos, QPointF):   # menu/shortcut pass a bool
             scene_pos = None
         cb = QApplication.clipboard()
@@ -8843,12 +8858,58 @@ class SlideWindow(QMainWindow):
         self.scene.update()
         self._touch_current()
 
+    def _page_w_cm(self) -> float:
+        """The whole slide's width in cm (the grid's ruler)."""
+        from .canvas import content_cm
+        w = content_cm(self.deck)[0]
+        g = getattr(self.deck, "gap", 0.0) or 0.0
+        return w / max(1e-6, 1 - 2 * g)
+
     def _toggle_grid(self, on):
         self.scene.show_grid = on
         self.scene.update()
 
+    GRID_CM = (0.1, 0.2, 0.25, 0.5, 1.0, 2.0)
+
+    def _fill_grid_sizes(self, menu) -> None:
+        """Grid spacing in cm, as PowerPoint's Grid and Guides."""
+        group = QActionGroup(menu)
+        acts = []
+        for cm in self.GRID_CM:
+            a = menu.addAction(f"{cm:g} cm")
+            a.setCheckable(True)
+            a.setChecked(abs(cm - self._grid_cm) < 1e-6)
+            a.triggered.connect(lambda _=False, c=cm: self._set_grid_cm(c))
+            group.addAction(a)
+            acts.append(a)
+        menu.aboutToShow.connect(lambda: [
+            a.setChecked(abs(c - self._grid_cm) < 1e-6)
+            for a, c in zip(acts, self.GRID_CM)])
+
+    def _grid_menu(self) -> QMenu:
+        """View ▸ Grid: show it, its spacing, snap to it — on the canvas
+        only, never in the PDF."""
+        m = QMenu("Grid", self)
+        m.addAction(self.act_grid)
+        m.addAction(self.act_snap_grid)
+        m.addSeparator()
+        self._fill_grid_sizes(m.addMenu("Grid Spacing"))
+        return m
+
+    def _set_grid_cm(self, cm: float) -> None:
+        self._grid_cm = cm
+        self.scene.grid_cm = cm
+        if not self.act_grid.isChecked():
+            self.act_grid.setChecked(True)      # show what was chosen
+        self.scene.update()
+        QSettings("kherveDOC", "KherveSlide").setValue("grid_cm", cm)
+        self.statusBar().showMessage(
+            f"Grid every {cm:g} cm (on the slide you edit only, not in "
+            "the PDF)", 3000)
+
     def _set_grid_divisions(self, divisions):
         self._grid_divisions = divisions
+        self.scene.grid_cm = 0.0           # spacing by divisions instead
         self.scene.grid_frac = 1.0 / max(2, divisions)
         self.scene.update()
         QSettings("kherveDOC", "KherveSlide").setValue(

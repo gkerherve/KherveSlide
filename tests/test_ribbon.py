@@ -1062,3 +1062,27 @@ def test_edit_points_drag_a_corner_and_merge(monkeypatch):
     shapes = [o for o in w.slide.objects if isinstance(o, SlideShape)]
     assert len(shapes) == 1 and shapes[0].shape == "freeform"
     w.close()
+
+
+def test_ctrl_c_v_in_the_pdf_frame_copy_several_slides(monkeypatch):
+    from kherveslide.model import Slide, SlideText
+    w = _window(monkeypatch)
+    w.deck.slides = [Slide(objects=[SlideText(text=t)]) for t in "abc"]
+    w._reload_all()
+    w.current = 1
+    w.pdf_nav.selected = {0, 1}
+    monkeypatch.setattr(w, "_pdf_has_focus", lambda: True)
+    w._copy_selected()                     # the Edit menu's Ctrl+C
+    w._paste()                             # Ctrl+V: after the current
+    texts = [s.objects[0].text for s in w.deck.slides]
+    assert texts == ["a", "b", "a", "b", "c"]
+    w.close()
+
+
+def test_grid_spacing_in_cm_is_square(monkeypatch):
+    w = _window(monkeypatch)
+    w._set_grid_cm(1.0)
+    gx, gy = w.scene.grid_step()
+    assert gx == gy and w.act_grid.isChecked()
+    assert abs(w.scene.page_w / gx - w._page_w_cm()) < 0.01
+    w.close()

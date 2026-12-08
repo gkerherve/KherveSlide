@@ -412,6 +412,45 @@ HANDLE = 9.0                    # half-size of a resize handle, in px
 SEL_FRAME = "#8C8C8C"           # PowerPoint's grey selection frame
 
 
+def _draw_turn_arrow(painter, c: QPointF, r: float, colour, w: float):
+    """A circular arrow (the turn sign) of radius *r* round *c*."""
+    pen = QPen(colour, w)
+    pen.setCapStyle(Qt.RoundCap)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+    painter.drawArc(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r),
+                    70 * 16, 280 * 16)
+    a = math.radians(70)
+    tip = QPointF(c.x() + r * math.cos(a), c.y() - r * math.sin(a))
+    painter.setBrush(colour)
+    painter.setPen(Qt.NoPen)
+    s = r * 0.75
+    painter.drawPolygon(QPolygonF([tip + QPointF(s * 0.9, -s * 0.1),
+                                   tip + QPointF(-s * 0.5, -s * 0.8),
+                                   tip + QPointF(-s * 0.3, s * 0.8)]))
+
+
+_ROT_CURSOR = None
+
+
+def rotate_cursor():
+    """The mouse over a rotate handle: a circular arrow, as PowerPoint."""
+    global _ROT_CURSOR
+    if _ROT_CURSOR is None:
+        from PySide6.QtGui import QCursor
+        pm = QPixmap(48, 48)
+        pm.setDevicePixelRatio(2.0)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        c = QPointF(12, 12)
+        _draw_turn_arrow(p, c, 7.5, QColor("white"), 4.2)   # white halo
+        _draw_turn_arrow(p, c, 7.5, QColor("black"), 2.0)
+        p.end()
+        _ROT_CURSOR = QCursor(pm, 12, 12)
+    return _ROT_CURSOR
+
+
 def paint_handle(painter, c, radius: float = 5.0) -> None:
     """PowerPoint's resize handle: a small white disc, grey rim, a touch
     of shadow. (The hit area stays HANDLE wide.)"""
@@ -973,7 +1012,7 @@ class BoxItem(QGraphicsObject):
             return
         self.setToolTip("")
         if self._on_rot_handle(event.pos()):
-            self.setCursor(Qt.CrossCursor)
+            self.setCursor(rotate_cursor())
             self.setToolTip("Drag to turn (Shift: 15° steps)")
             super().hoverMoveEvent(event)
             return
@@ -1263,19 +1302,19 @@ class BoxItem(QGraphicsObject):
         self._paint_lock(painter)
 
     def _paint_rot_handle(self, painter, c: QPointF) -> None:
-        """PowerPoint's rotate handle: a circular arrow above the box."""
+        """PowerPoint's rotate handle: a stem up from the box's top and a
+        big round handle with a circular arrow in it."""
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing, True)
-        paint_handle(painter, c, 7.0)
-        pen = QPen(QColor("#505050"), 1.3)
-        pen.setCosmetic(True)
-        painter.setPen(pen)
-        painter.setBrush(Qt.NoBrush)
-        r = QRectF(c.x() - 3.6, c.y() - 3.6, 7.2, 7.2)
-        painter.drawArc(r, 60 * 16, 290 * 16)
-        tip = QPointF(c.x() + 1.8, c.y() - 3.1)
-        painter.drawLine(tip, tip + QPointF(-2.4, -1.2))
-        painter.drawLine(tip, tip + QPointF(0.4, 2.4))
+        stem = QPen(QColor(SEL_FRAME), 1)
+        stem.setCosmetic(True)
+        painter.setPen(stem)
+        painter.drawLine(QPointF(c.x(), self._rect.top()),
+                         QPointF(c.x(), c.y() + 9))
+        painter.setPen(QPen(QColor("#8A8A8A"), 1))
+        painter.setBrush(QColor("white"))
+        painter.drawEllipse(c, 9.0, 9.0)
+        _draw_turn_arrow(painter, c, 5.0, QColor("#2B579A"), 1.8)
         painter.restore()
 
     def _paint_decoration(self, painter, border_only=False):
@@ -3304,7 +3343,17 @@ class SlideScene(QGraphicsScene):
                 paint_handle(painter, c)
         painter.restore()
 
+    # PowerPoint's grid: square cells of grid_cm, the slide's real width
+    # in cm from page_cm() (set by the window). On the canvas only.
+    grid_cm = 0.0
+    page_cm = None
+
     def grid_step(self):
+        if self.grid_cm > 0 and self.page_cm is not None:
+            w_cm = self.page_cm()
+            if w_cm > 0:
+                s = self.grid_cm / w_cm * self.page_w
+                return s, s
         return self.grid_frac * self.page_w, self.grid_frac * self.page_h
 
     def snap_point(self, pt, exclude=None):
