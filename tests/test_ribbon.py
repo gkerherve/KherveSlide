@@ -532,3 +532,13 @@ def test_home_font_reads_and_sets_a_shapes_text(monkeypatch):
     assert sh.text_bold
     w._set_align("left")
     assert sh.text_align == "left"
+
+
+def test_export_as_zip_packs_the_presentation(monkeypatch, tmp_path):
+    import zipfile
+    w = _window(monkeypatch)
+    out = tmp_path / "talk.zip"
+    w._export_zip(str(out))
+    names = zipfile.ZipFile(out).namelist()
+    assert any(n.endswith(".kslide") for n in names)
+    assert any(n.endswith(".tex") for n in names)

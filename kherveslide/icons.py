@@ -2754,6 +2754,30 @@ def title_pdf() -> QIcon:
     return QIcon(px)
 
 
+def title_zip() -> QIcon:
+    """The title bar's Export as .zip: a white page with a zipper."""
+    px, p = _title_canvas()
+    path = QPainterPath()
+    path.moveTo(6, 3.5); path.lineTo(14.5, 3.5); path.lineTo(18.5, 7.5)
+    path.lineTo(18.5, 20.5); path.lineTo(6, 20.5); path.closeSubpath()
+    p.drawPath(path)
+    for y in (5.5, 8, 10.5, 13):
+        p.drawLine(QPointF(11, y), QPointF(13, y))
+    p.drawRect(QRectF(10.5, 14.5, 3, 3.5))
+    p.end()
+    return QIcon(px)
+
+
+def export_zip() -> QIcon:
+    """Export as .zip: a page with a zipper (Office style)."""
+    c = _W(); c.page(4, 2.5, 14, 19)
+    for y in (5, 8, 11, 14):
+        c.line(10, y, 12, y, _ink(), 1.4)
+    c.pen(_blue(), 1.4).brush(_paper())
+    c.p.drawRect(QRectF(9.5, 15.5, 3, 3.5))
+    return c.done()
+
+
 def title_sync() -> QIcon:
     """The title bar's Sync (with Overleaf): white round arrows."""
     px, p = _title_canvas()

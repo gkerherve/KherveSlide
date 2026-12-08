@@ -395,5 +395,7 @@ class Backstage(QWidget):
             _big(icons.slide_add(), "PowerPoint\n(.pptx)…",
                  self._run("export_pptx")),
             _big(icons.code(), "LaTeX\n(.tex)…", self._run("export_tex")),
+            _big(icons.export_zip(), "Everything\n(.zip)…",
+                 self._run("export_zip")),
             _big(icons.overleaf_zip(), "Overleaf\n(.zip)…",
                  self._run("overleaf_zip"))]))

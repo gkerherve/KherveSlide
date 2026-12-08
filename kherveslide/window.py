@@ -2039,6 +2039,12 @@ class SlideWindow(QMainWindow):
                                     self._save_deck),
                        "export_pdf": tact(icons.title_pdf,
                                           "Export PDF…", self._export_pdf),
+                       "export_zip": tact(
+                           icons.title_zip,
+                           "Export as .zip… — the .kslide (the "
+                           "presentation, a JSON text file), its pictures, "
+                           "the LaTeX and the PDF in one file to send",
+                           self._export_zip),
                        "sync": tact(icons.title_sync,
                                     "Sync with Overleaf now",
                                     self.overleaf.sync),
@@ -3709,6 +3715,7 @@ class SlideWindow(QMainWindow):
                 "history": self._show_history,
                 "header_footer": self._header_footer_dialog,
                 "export_pdf": self._export_pdf,
+                "export_zip": self._export_zip,
                 "export_pptx": self._export_pptx,
                 "export_tex": self._export_tex, "git_push": self._share_push,
                 "overleaf_sync": ov.sync, "overleaf_send": ov.send,
@@ -7766,6 +7773,34 @@ class SlideWindow(QMainWindow):
             QMessageBox.warning(self, "Open file location", str(e))
 
     # ---------------- compile / IO ----------------
+    def _export_zip(self, out: str | None = None) -> None:
+        """Everything in one .zip, to send or keep: a .kslide is a JSON
+        text file and its pictures are separate files beside it, so this
+        packs the .kslide, the pictures (paths made relative), the beamer
+        .tex and the last compiled PDF."""
+        from . import overleaf as ol
+        stem = self._deck_stem(self.path) if self.path else "presentation"
+        if out is None:
+            default = str(self.path.with_name(f"{stem}.zip")) if self.path \
+                else f"{stem}.zip"
+            out, _ = QFileDialog.getSaveFileName(
+                self, "Export as .zip", default, "Zip archive (*.zip)")
+            if not out:
+                return
+        dest = Path(out)
+        if dest.suffix.lower() != ".zip":
+            dest = dest.with_suffix(".zip")
+        project = ol.project_for(
+            self.deck, self.path.parent if self.path else None)
+        ol.project_zip(project, dest, stem)
+        last = getattr(self, "_last_pdf", None)
+        if last and last[0] is not None and last[1] \
+                and Path(last[1]).is_file():
+            import zipfile
+            with zipfile.ZipFile(dest, "a", zipfile.ZIP_DEFLATED) as zf:
+                zf.write(last[1], f"{stem}.pdf")
+        self.statusBar().showMessage(f"Saved {dest}", 6000)
+
     def _export_pdf(self):
         if not tectonic_available():
             QMessageBox.warning(

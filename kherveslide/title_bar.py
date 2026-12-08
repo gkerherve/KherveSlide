@@ -127,7 +127,8 @@ class TitleBar(QWidget):
         h.addWidget(self.autosave_label)
         h.addWidget(self.autosave)
         h.addSpacing(6)
-        for key in ("home", "save", "export_pdf", "undo", "redo"):
+        for key in ("home", "save", "export_pdf", "export_zip", "undo",
+                    "redo"):
             if key in actions:
                 h.addWidget(self._icon_button(actions[key]))
         more = QToolButton()
