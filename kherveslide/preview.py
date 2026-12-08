@@ -520,7 +520,8 @@ class PdfPreview(QWidget):
         QTimer.singleShot(250, mark)
 
     def _show_context_menu(self, pos) -> None:
-        if not self._extra_context_actions:
+        # A frame with no Show in … items still has its page menu.
+        if not self._extra_context_actions and self.page_menu_hook is None:
             return
         # What the menu's Show in … acts on: the page and word clicked.
         self.menu_place = self.word_at(pos)
@@ -530,9 +531,14 @@ class PdfPreview(QWidget):
         if self.page_menu_hook is not None:
             page = self.page_at(pos.y())
             if page >= 0:
-                menu.addSeparator()
+                if menu.actions():
+                    menu.addSeparator()
                 self.page_menu_hook(menu, page)
-        menu.exec(self._view.viewport().mapToGlobal(pos))
+        if menu.actions():
+            self._exec_menu(menu, self._view.viewport().mapToGlobal(pos))
+
+    def _exec_menu(self, menu, global_pos) -> None:
+        menu.exec(global_pos)
 
 
 class _Ring(QWidget):

@@ -578,3 +578,38 @@ def test_pdf_slide_menu_and_slide_clipboard(monkeypatch):
     assert [s.objects[0].text for s in w.deck.slides] == ["one", "one"]
     w._paste_slides()
     assert w.deck.slides[-1].objects[0].text == "two"
+
+
+def test_pdf_frame_right_click_opens_the_page_menu(tmp_path, monkeypatch):
+    # The user: no menu at all on the PDF frame. With the Show in … items
+    # gone (v260) the frame returned before its page menu: a right-click
+    # must still open it.
+    import time
+    import pymupdf
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QApplication, QMenu
+    from kherveslide.preview import PdfPreview
+    _app = QApplication.instance() or QApplication([])  # noqa: F841
+    doc = pymupdf.open()
+    for _ in range(2):
+        doc.new_page(width=400, height=225)
+    pdf = tmp_path / "p.pdf"
+    doc.save(str(pdf))
+    p = PdfPreview()
+    p.resize(300, 800)
+    p.show()
+    p.set_fit_to_width(True)
+    p.show_pdf(pdf)
+    for _ in range(20):
+        QApplication.processEvents()
+        time.sleep(0.02)
+    assert not p._extra_context_actions
+    seen = []
+    p.page_menu_hook = lambda menu, page: (
+        seen.append(page), menu.addAction("Delete Slide"))
+    shown = []
+    p._exec_menu = lambda menu, _pos: shown.append(
+        [x.text() for x in menu.actions()])
+    r = p.page_rect(0)
+    p._show_context_menu(QPoint(int(r.center().x()), int(r.center().y())))
+    assert seen == [0] and shown == [["Delete Slide"]]
