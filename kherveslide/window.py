@@ -7495,12 +7495,15 @@ class SlideWindow(QMainWindow):
     # text) made from each colour.
     _QS_LOOKS = ("Colored Outline", "Colored Fill",
                  "Light 1 Fill, Colored Outline", "Subtle Effect",
-                 "Moderate Effect", "Intense Effect")
+                 "Moderate Effect", "Intense Effect", "Light Fill",
+                 "Dark Fill", "Pale Gradient", "Side Gradient",
+                 "Outline Only")
 
     @classmethod
     def _quick_style_grid(cls):
         from .ppt_colors import THEME_COLORS, shade
-        cols = [THEME_COLORS[1]] + list(THEME_COLORS[4:])
+        cols = ([THEME_COLORS[1], THEME_COLORS[3], ("Grey", "#7F7F7F")]
+                + list(THEME_COLORS[4:]))
         rows = []
         for look in cls._QS_LOOKS:
             row = []
@@ -7516,13 +7519,23 @@ class SlideWindow(QMainWindow):
                     st = (shade(c, 0.8), "", shade(c, 0.4), "#000000")
                 elif look == "Moderate Effect":
                     st = (shade(c, 0.3), c, "", "#FFFFFF")
-                else:
+                elif look == "Intense Effect":
                     st = (c, shade(c, -0.5), "", "#FFFFFF")
+                elif look == "Light Fill":
+                    st = (shade(c, 0.6), "", "", shade(c, -0.5))
+                elif look == "Dark Fill":
+                    st = (shade(c, -0.5), "", "", "#FFFFFF")
+                elif look == "Pale Gradient":
+                    st = (shade(c, 0.9), shade(c, 0.5), c, "#000000")
+                elif look == "Side Gradient":
+                    st = (shade(c, 0.4), shade(c, -0.25), "", "#FFFFFF")
+                else:
+                    st = ("", "", c, c)
                 row.append((name, *st))
             rows.append(row)
         return rows
 
-    def _quick_style(self, fill, outline, text, fill2=""):
+    def _quick_style(self, fill, outline, text, fill2="", grad="vertical"):
         items = [it for it in self._selected_items()
                  if hasattr(it.obj, "fill")]
         if not items:
@@ -7534,7 +7547,7 @@ class SlideWindow(QMainWindow):
             o.fill, o.border_color = fill, outline
             if hasattr(o, "fill2"):
                 o.fill2 = fill2
-                o.gradient = "vertical"
+                o.gradient = grad
             if outline and getattr(o, "border_width", 1) <= 0:
                 o.border_width = 1.0
             if isinstance(o, SlideText):
@@ -7564,7 +7577,9 @@ class SlideWindow(QMainWindow):
                 rect = QRectF(2, 2, 40, 26)
                 if fill2:
                     from PySide6.QtGui import QLinearGradient
-                    g = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+                    g = QLinearGradient(rect.topLeft(), rect.topRight()
+                                        if name.startswith("Side")
+                                        else rect.bottomLeft())
                     g.setColorAt(0, QColor(fill))
                     g.setColorAt(1, QColor(fill2))
                     p.setBrush(g)
@@ -7583,8 +7598,10 @@ class SlideWindow(QMainWindow):
                 b.setIconSize(QSize(44, 30))
                 b.setToolTip(name)
                 b.clicked.connect(
-                    lambda _=False, f=fill, f2=fill2, o=outline, t=text:
-                    (m.close(), self._quick_style(f, o, t, f2)))
+                    lambda _=False, f=fill, f2=fill2, o=outline, t=text,
+                    g=("horizontal" if name.startswith("Side") else
+                       "vertical"):
+                    (m.close(), self._quick_style(f, o, t, f2, g)))
                 grid.addWidget(b, r, c)
         wa = QWidgetAction(m)
         wa.setDefaultWidget(box)

@@ -116,7 +116,7 @@ class VideoOverlay(QWidget):
     it is paused, and a bar with play / pause, the position and the time
     left. Click the video to play / pause; keys go on to the slideshow."""
 
-    BAR = 30
+    BAR = 48
 
     def __init__(self, info: dict, parent: QWidget) -> None:
         super().__init__(parent)
@@ -146,10 +146,10 @@ class VideoOverlay(QWidget):
         self.big.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.big.setAlignment(Qt.AlignCenter)
         self.big.setStyleSheet(
-            "background: rgba(0,0,0,140); color: white; border-radius: 34px;"
-            "font-size: 30px; padding-left: 6px;")
+            "background: rgba(0,0,0,140); color: white; border-radius: 52px;"
+            "font-size: 46px; padding-left: 8px;")
         self.big.setText("▶")
-        self.big.resize(68, 68)
+        self.big.resize(104, 104)
         # The bar: play / pause, position, time played / left.
         # PowerPoint's media bar, UNDER the video: play / pause, a scrubber
         # to drag or click, the time played and left, sound on / off.
@@ -157,20 +157,21 @@ class VideoOverlay(QWidget):
         self.bar.setObjectName("mediabar")
         self.bar.setStyleSheet(
             "#mediabar { background: rgba(30,30,30,225); border-radius: 4px; }"
-            "QToolButton { color: white; border: 0; font-size: 14px; }"
-            "QSlider::groove:horizontal { height: 4px; background: #6b6b6b;"
-            " border-radius: 2px; }"
+            "QToolButton { color: white; border: 0; font-size: 26px;"
+            " min-width: 40px; min-height: 40px; }"
+            "QSlider::groove:horizontal { height: 8px; background: #6b6b6b;"
+            " border-radius: 4px; }"
             "QSlider::sub-page:horizontal { background: #ffffff;"
             " border-radius: 2px; }"
-            "QSlider::handle:horizontal { background: white; width: 12px;"
-            " height: 12px; margin: -4px 0; border-radius: 6px; }")
+            "QSlider::handle:horizontal { background: white; width: 20px;"
+            " height: 20px; margin: -6px 0; border-radius: 10px; }")
         bl = QHBoxLayout(self.bar)
-        bl.setContentsMargins(6, 2, 8, 2)
-        bl.setSpacing(8)
+        bl.setContentsMargins(8, 4, 10, 4)
+        bl.setSpacing(12)
         self.btn = QToolButton(self.bar)
         self.btn.setFocusPolicy(Qt.NoFocus)
         self.btn.setAutoRaise(True)
-        self.btn.setStyleSheet("color: white; font-size: 14px; border: 0;")
+        self.btn.setStyleSheet("color: white; font-size: 26px; border: 0;")
         self.btn.clicked.connect(self.toggle)
         bl.addWidget(self.btn)
         self.seek = _Scrubber(self.bar)
@@ -180,7 +181,7 @@ class VideoOverlay(QWidget):
         bl.addWidget(self.seek, 1)
         self.time = QLabel("0:00 / −0:00", self.bar)
         self.time.setStyleSheet("background: transparent; color: white;"
-                                "font-size: 12px;")
+                                "font-size: 18px;")
         bl.addWidget(self.time)
         self.mute = QToolButton(self.bar)
         self.mute.setFocusPolicy(Qt.NoFocus)

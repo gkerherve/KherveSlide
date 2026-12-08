@@ -2206,7 +2206,7 @@ class VideoBoxItem(BoxItem):
         self._player = None
         self._video_item = None
 
-    BAR = 24.0                 # PowerPoint's media bar, under the video
+    BAR = 34.0                 # PowerPoint's media bar, under the video
     _scrubbing = False
 
     def _badge(self) -> tuple[QPointF, float]:
@@ -2234,7 +2234,7 @@ class VideoBoxItem(BoxItem):
         """(play button, scrubber, time) rects of the media bar."""
         b = self._bar_rect()
         play = QRectF(b.left(), b.top(), self.BAR, self.BAR)
-        tw = min(92.0, b.width() * 0.4)
+        tw = min(120.0, b.width() * 0.42)
         time = QRectF(b.right() - tw - 6, b.top(), tw, self.BAR)
         scrub = QRectF(play.right() + 4, b.top(), max(
             10.0, time.left() - play.right() - 10), self.BAR)
@@ -2340,25 +2340,25 @@ class VideoBoxItem(BoxItem):
         painter.setBrush(QColor("white"))
         c = play.center()
         if self.playing():
-            painter.drawRect(QRectF(c.x() - 5, c.y() - 6, 3.5, 12))
-            painter.drawRect(QRectF(c.x() + 1.5, c.y() - 6, 3.5, 12))
+            painter.drawRect(QRectF(c.x() - 7, c.y() - 9, 5, 18))
+            painter.drawRect(QRectF(c.x() + 2, c.y() - 9, 5, 18))
         else:
             painter.drawPolygon(QPolygonF([
-                QPointF(c.x() - 4, c.y() - 6), QPointF(c.x() - 4, c.y() + 6),
-                QPointF(c.x() + 6, c.y())]))
+                QPointF(c.x() - 6, c.y() - 9), QPointF(c.x() - 6, c.y() + 9),
+                QPointF(c.x() + 9, c.y())]))
         y = scrub.center().y()
         painter.setBrush(QColor("#6B6B6B"))
-        painter.drawRoundedRect(QRectF(scrub.left(), y - 2, scrub.width(),
-                                       4), 2, 2)
+        painter.drawRoundedRect(QRectF(scrub.left(), y - 3, scrub.width(),
+                                       6), 3, 3)
         f = pos / dur if dur > 0 else 0.0
         kx = scrub.left() + f * scrub.width()
         painter.setBrush(QColor("white"))
-        painter.drawRoundedRect(QRectF(scrub.left(), y - 2,
-                                       kx - scrub.left(), 4), 2, 2)
-        painter.drawEllipse(QPointF(kx, y), 5.5, 5.5)
+        painter.drawRoundedRect(QRectF(scrub.left(), y - 3,
+                                       kx - scrub.left(), 6), 3, 3)
+        painter.drawEllipse(QPointF(kx, y), 8, 8)
         painter.setPen(QColor("white"))
         ft = painter.font()
-        ft.setPixelSize(11)
+        ft.setPixelSize(15)
         painter.setFont(ft)
         painter.drawText(time, Qt.AlignVCenter | Qt.AlignRight,
                          f"{_clock(pos)} / −{_clock(max(0, dur - pos))}")
