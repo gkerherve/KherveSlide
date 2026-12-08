@@ -127,6 +127,14 @@ class PdfPreview(QWidget):
             self._doc.close()
             self._current_pdf = None
 
+    def clear(self) -> None:
+        """Show nothing (a new / just-opened presentation, before its own
+        PDF exists): the previous presentation's pages go at once."""
+        self._status.hide()
+        if _QTPDF_AVAILABLE and self._view is not None:
+            self._doc.close()
+            self._current_pdf = None
+
     def show_pdf(self, pdf_path: Path) -> None:
         if not _QTPDF_AVAILABLE or self._view is None:
             return

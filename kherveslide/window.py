@@ -1853,9 +1853,11 @@ class SlideWindow(QMainWindow):
             A(icons.format_background, "Format Background", self._pick_slide_bg)],
             rows=[[A(icons.clear_background, "Clear Background", self._clear_slide_bg)],
                   [A(icons.frame_title, "Frame Title", self._set_frame_title)],
-                  [self.act_deco], [self.act_nav],
                   [self._hide_master_action()]],
             text=True)
+        # Three rows fit a ribbon group: the theme switches get their own.
+        des.add_group("Show", rows=[[self.act_deco], [self.act_nav]],
+                      text=True)
 
         # ---- Slide Show ----
         show = rb.add_tab("Slide Show")
@@ -3329,6 +3331,7 @@ class SlideWindow(QMainWindow):
         worker = _CompileWorker(tex, workdir, src_dir, self._skip_images)
         # What this PDF was made from, so a slideshow can reuse it.
         self._compiling = (tex, self._skip_images)
+        self._compile_gen = getattr(self, "_pdf_gen", 0)
         worker.done.connect(self._on_compiled)
         worker.line.connect(self._on_compile_line)
         worker.finished.connect(self._on_worker_finished)
@@ -3358,7 +3361,26 @@ class SlideWindow(QMainWindow):
             ln for ln in (log or "").splitlines()
             if "Fontconfig error" not in ln)
 
+    def _blank_pdf(self) -> None:
+        """A new or newly opened presentation starts with an empty PDF
+        frame — never the previous presentation's pages — and a compile
+        still running for the previous one is ignored when it ends."""
+        self._pdf_gen = getattr(self, "_pdf_gen", 0) + 1
+        self._last_pdf = None
+        for v in (getattr(self, "pdf_view", None),
+                  getattr(self, "pdf_nav", None)):
+            if v is not None and hasattr(v, "clear"):
+                v.clear()
+        old = getattr(self, "_thumb_pdf", None)
+        self._thumb_pdf = None
+        if old is not None:
+            old[0].close()
+            old[0].deleteLater()
+            old[1].deleteLater()
+
     def _on_compiled(self, result):
+        if getattr(self, "_compile_gen", 0) != getattr(self, "_pdf_gen", 0):
+            return          # compiled for the presentation shown before
         if result.ok and result.pdf_path:
             self._last_pdf = (getattr(self, "_compiling", None),
                               Path(result.pdf_path))
@@ -6775,6 +6797,7 @@ class SlideWindow(QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.deck = build_example(name, self.examples_dir())
+            self._blank_pdf()
         finally:
             QApplication.restoreOverrideCursor()
         self.current = 0
@@ -6788,6 +6811,7 @@ class SlideWindow(QMainWindow):
 
     def _new_from_template(self, name):
         self.deck = self.store.instantiate(name)
+        self._blank_pdf()
         self.current = 0
         self.path = None
         self._update_title()
@@ -6805,6 +6829,7 @@ class SlideWindow(QMainWindow):
             return
         if choice.startswith("New from: "):
             self.deck = self.store.instantiate(choice[len("New from: "):])
+            self._blank_pdf()
             self.current = 0
             self._reload_all()
         elif "Save current" in choice:
@@ -7691,6 +7716,7 @@ class SlideWindow(QMainWindow):
 
     def _new_deck(self):
         self.deck = templates.instantiate_builtin("Blank")
+        self._blank_pdf()
         self.current = 0
         self.path = None
         self._update_title()
@@ -7806,6 +7832,7 @@ class SlideWindow(QMainWindow):
             return
         QApplication.restoreOverrideCursor()
         self.deck = deck
+        self._blank_pdf()
         self.current = 0
         self.path = None          # imported — user saves it as a .kslide
         self._update_title()
@@ -7824,6 +7851,7 @@ class SlideWindow(QMainWindow):
             return
         try:
             self.deck = deck_from_json(p.read_text(encoding="utf-8"))
+            self._blank_pdf()
         except (ValueError, OSError) as e:
             QMessageBox.warning(self, "Open", str(e))
             return
