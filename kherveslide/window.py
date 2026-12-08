@@ -2486,6 +2486,12 @@ class SlideWindow(QMainWindow):
         from .start_page import StartPage
         self._nav_stack = QStackedWidget()
         self._nav_stack.addWidget(self.nav)
+        # Slide Master view: the main master and every layout's master,
+        # as PowerPoint's left pane.
+        from .master_list import MasterList
+        self.master_list = MasterList()
+        self.master_list.picked.connect(self._on_master_list_picked)
+        self._nav_stack.addWidget(self.master_list)
         self.pdf_nav = PdfPreview()
         self.pdf_nav.set_page_spacing(6)
         # The pages fill the frame's width: drag the splitter to see the
@@ -2948,6 +2954,26 @@ class SlideWindow(QMainWindow):
         self._schedule_backdrop()
         self._reload_all()
 
+    def _on_master_list_picked(self, name: str) -> None:
+        i = self._master_pick.findData(name or "")
+        if i >= 0 and (name or None) != getattr(self, "_master_target",
+                                                  None):
+            self._on_master_picked(i)
+
+    def _refresh_master_list(self) -> None:
+        """The left pane in Slide Master view: the main master, then each
+        layout's master drawn over it (as its slides show it)."""
+        if not getattr(self, "_master_mode", False):
+            return
+        from .canvas import render_thumbnail
+        d = self.deck
+        main = render_thumbnail(d.master or Slide(), d, 170)
+        entries = [("", "Main master (every slide)", main)]
+        for n in templates.deck_layout_names(d):
+            entries.append((n, f"{n} layout", self._layout_pixmap(n, 130)))
+        self.master_list.fill(entries,
+                              getattr(self, "_master_target", None) or "")
+
     def _edited_layout_master_named(self, name):
         from .model import layout_master
         return layout_master(self.deck, name)
@@ -2977,6 +3003,7 @@ class SlideWindow(QMainWindow):
         self._refresh_overviews()
         self._reload_scene()
         self._refresh_pdf_frame()
+        self._refresh_master_list()
 
     def _reload_scene(self):
         self._cancel_edit()
@@ -4842,13 +4869,13 @@ class SlideWindow(QMainWindow):
         self.current = at
         self._reload_all()
 
-    def _layout_pixmap(self, name):
+    def _layout_pixmap(self, name, width=78):
         """A cached small schematic thumbnail of a layout (real object
         arrangement, rendered like a mini slide)."""
         from .model import backdrop_of, object_to_dict
         slide = templates.new_slide_of_layout(self.deck, name)
         behind, bg = backdrop_of(self.deck, slide)
-        key = (name, self.deck.aspect, self.deck.page_w_cm,
+        key = (name, width, self.deck.aspect, self.deck.page_w_cm,
                json.dumps([object_to_dict(o) for o in behind + slide.objects],
                           default=str), bg)
         pm = self._layout_pixmaps.get(key)
@@ -4859,7 +4886,7 @@ class SlideWindow(QMainWindow):
                           objects=copy.deepcopy(behind) + slide.objects)
             d = Deck(aspect=self.deck.aspect, page_w_cm=self.deck.page_w_cm,
                      page_h_cm=self.deck.page_h_cm, slides=[slide])
-            pm = render_thumbnail(slide, d, 78)
+            pm = render_thumbnail(slide, d, width)
             self._layout_pixmaps[key] = pm
         return pm
 
@@ -5205,6 +5232,12 @@ class SlideWindow(QMainWindow):
         """The left frame: the compiled PDF, or the slides list while no
         PDF can exist."""
         if not hasattr(self, "_nav_stack") or self.start_page_shown():
+            return
+        if getattr(self, "_master_mode", False):
+            self._nav_stack.setCurrentWidget(self.master_list)
+            self._nav_title.setText("Slide Master")
+            self._nav_head.setVisible(True)
+            self._refresh_master_list()
             return
         pdf = self._pdf_frame_usable()
         self._nav_stack.setCurrentWidget(self.pdf_nav if pdf else self.nav)

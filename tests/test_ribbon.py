@@ -712,3 +712,16 @@ def test_slide_master_view_edits_a_layouts_master(monkeypatch):
 def window_mod_master():
     from kherveslide.window import VIEW_MASTER
     return VIEW_MASTER
+
+
+def test_slide_master_view_lists_every_layout_on_the_left(monkeypatch):
+    w = _window(monkeypatch)
+    w.set_view_mode(window_mod_master())
+    names = w.master_list.names()
+    assert names[0] == "" and "Title + content" in names
+    assert w._nav_stack.currentWidget() is w.master_list
+    w.master_list.setCurrentRow(names.index("Title + content"))
+    assert w._master_target == "Title + content"
+    w.set_view_mode("normal")
+    assert w._nav_stack.currentWidget() is not w.master_list
+    w.close()
