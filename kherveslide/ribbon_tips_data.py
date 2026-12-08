@@ -3683,3 +3683,21 @@ TIPS["Merge Shapes|Shape Format ▸ Insert Shapes"] = {
             "with the others cut out of it). The result takes the "
             "bottom-most shape's fill and outline.",
     "latex": "One TikZ path; holes use the even odd rule."}
+
+# Shape Format ▸ Shape Options and Rotate ▸ Exact Angle (v308).
+for _where in ("Draw ▸ Arrange ▸ Rotate", "Shape Format ▸ Arrange ▸ Rotate",
+               "Picture Format ▸ Arrange ▸ Rotate"):
+    TIPS[f"Exact Angle…|{_where}"] = {
+        "title": "Exact Angle",
+        "what": "Type the angle to turn the shape or picture by, in degrees.",
+        "latex": "\\rotatebox[origin=c]{…} with that angle."}
+for _lbl, _what in (
+        ("Gradient", "Fades the shape's fill into a second colour, top to "
+         "bottom or left to right."),
+        ("Corners", "Gives the shape sharp or rounded corners."),
+        ("Transparency", "Makes the shape more or less see-through."),
+        ("Format Shape", "Opens every setting of the shape in one window: "
+         "kind, fill, gradient, outline, corners, opacity, rotation.")):
+    TIPS[f"{_lbl}|Shape Format ▸ Shape Options"] = {
+        "title": _lbl, "what": _what,
+        "latex": "The shape's TikZ fill, outline and opacity options."}

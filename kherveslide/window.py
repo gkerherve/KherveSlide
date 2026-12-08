@@ -1981,8 +1981,7 @@ class SlideWindow(QMainWindow):
         merge_btn.setToolTip("Join two or more selected shapes into one: "
                              "Union, Combine, Intersect, Subtract")
         sf.add_group("Insert Shapes", large=[shapes_btn, text_box,
-                                             edit_shape, merge_btn],
-                     rows=[[box(self.type_combo)]])
+                                             edit_shape, merge_btn])
         sf.add_group("Shape Styles", large=[quick, self.act_fill,
                                             self.act_textcolor],
                      rows=[[outline]], text=True)
@@ -2016,6 +2015,22 @@ class SlideWindow(QMainWindow):
         sf.add_group("Line", large=line_btns)
         sf.add_group("Size", rows=self._size_rows("sf"), text=True)
         sf.add_group("Band", large=[band])
+        # Everything the shape's Properties dialog sets, on the ribbon too.
+        opts = [
+            menu_action(icons.shape_fill("#156082"), "Gradient",
+                        self._gradient_menu(), self),
+            menu_action(icons.format_background(), "Corners",
+                        self._corner_menu(), self),
+            menu_action(icons.pic_transparency(), "Transparency",
+                        self._transparency_menu(), self),
+            A(icons.format_painter, "Format Shape",
+              self._shape_props_dialog)]
+        opts[0].setToolTip("Fade the fill into a second colour, top to "
+                           "bottom or left to right")
+        opts[1].setToolTip("Sharp or rounded corners")
+        opts[2].setToolTip("How see-through the shape is")
+        opts[3].setToolTip("Every setting of the shape in one window")
+        sf.add_group("Shape Options", large=opts)
         align_btn = menu_action(icons.align_objects("left"), "Align",
                                 self._align_menu(), self)
         align_btn.setToolTip("Line the selected objects up, or space them "
@@ -2504,6 +2519,11 @@ class SlideWindow(QMainWindow):
                   self.act_textcolor, self.act_fill,
                   *self._align_actions.values()):
             w.setEnabled(on and is_text)
+        # A shape's fill and its text colour, whether it has text or not.
+        item = self._selected_item() if on else None
+        if item is not None and isinstance(item.obj, SlideShape):
+            self.act_fill.setEnabled(True)
+            self.act_textcolor.setEnabled(True)
         # A table: the whole table's font type and size, from Home.
         if on and is_table:
             self.fmt_font.setEnabled(True)
@@ -4632,6 +4652,44 @@ class SlideWindow(QMainWindow):
         m.addAction("Flip Horizontal", lambda: self._flip_selected("flip_h"))
         m.addSeparator()
         m.addAction("No Rotation", lambda: self._shape_set(rotation=0.0))
+        m.addAction("Exact Angle…", self._rotation_exact)
+        return m
+
+    def _rotation_exact(self):
+        from PySide6.QtWidgets import QInputDialog
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj,
+                                          (SlidePicture, SlideShape)):
+            return
+        a, ok = QInputDialog.getDouble(self, "Rotation", "Angle (°):",
+                                       item.obj.rotation, -180, 180, 1)
+        if ok:
+            self._rotate_selected(a - item.obj.rotation)
+
+    def _gradient_menu(self):
+        from .ppt_colors import color_menu
+        m = QMenu(self)
+        m.addAction("No Gradient", lambda: self._shape_set(fill2=""))
+        m.addSeparator()
+        for d in ("vertical", "horizontal"):
+            m.addAction(f"{d.title()} Direction",
+                        lambda d=d: self._shape_set(gradient=d))
+        sub = color_menu(self, lambda c: self._shape_set(fill2=c))
+        sub.setTitle("Second Colour")
+        m.addMenu(sub)
+        return m
+
+    def _corner_menu(self):
+        m = QMenu(self)
+        m.addAction("Sharp", lambda: self._shape_set(corner="sharp"))
+        m.addAction("Rounded", lambda: self._shape_set(corner="rounded"))
+        return m
+
+    def _transparency_menu(self):
+        m = QMenu(self)
+        for t in (0, 15, 30, 50, 65, 80, 95):
+            m.addAction(f"{t}%", lambda t=t: self._shape_set(
+                opacity=round(1 - t / 100, 2)))
         return m
 
     def _accent_menu(self):
@@ -7432,46 +7490,105 @@ class SlideWindow(QMainWindow):
             self._touch_current()
 
     # PowerPoint's Quick Styles: (name, fill, outline, text colour).
-    _QUICK_STYLES = (
-        ("Colored Outline - Blue", "", "#4472C4", "#000000"),
-        ("Colored Fill - Blue", "#4472C4", "#2F528F", "#FFFFFF"),
-        ("Colored Fill - Orange", "#ED7D31", "#AE5A21", "#FFFFFF"),
-        ("Colored Fill - Grey", "#A5A5A5", "#787878", "#FFFFFF"),
-        ("Colored Fill - Gold", "#FFC000", "#BC8C00", "#000000"),
-        ("Colored Fill - Green", "#70AD47", "#507E32", "#FFFFFF"),
-        ("Light 1 Fill, Colored Outline - Blue", "#DEEBF7", "#4472C4",
-         "#000000"),
-        ("Subtle Effect - Orange", "#FBE5D6", "#ED7D31", "#000000"),
-    )
+    # PowerPoint's Quick Styles: six looks (rows) in the theme's colours
+    # (columns: Text 1, then Accent 1 – 6) — (name, fill, fill2, outline,
+    # text) made from each colour.
+    _QS_LOOKS = ("Colored Outline", "Colored Fill",
+                 "Light 1 Fill, Colored Outline", "Subtle Effect",
+                 "Moderate Effect", "Intense Effect")
 
-    def _quick_style(self, fill, outline, text):
-        item = self._selected_item()
-        if item is None or not hasattr(item.obj, "fill"):
+    @classmethod
+    def _quick_style_grid(cls):
+        from .ppt_colors import THEME_COLORS, shade
+        cols = [THEME_COLORS[1]] + list(THEME_COLORS[4:])
+        rows = []
+        for look in cls._QS_LOOKS:
+            row = []
+            for cname, c in cols:
+                name = f"{look} - {cname.split(',')[0]}"
+                if look == "Colored Outline":
+                    st = ("#FFFFFF", "", c, "#000000")
+                elif look == "Colored Fill":
+                    st = (c, "", shade(c, -0.25), "#FFFFFF")
+                elif look.startswith("Light 1"):
+                    st = ("#FFFFFF", "", c, c)
+                elif look == "Subtle Effect":
+                    st = (shade(c, 0.8), "", shade(c, 0.4), "#000000")
+                elif look == "Moderate Effect":
+                    st = (shade(c, 0.3), c, "", "#FFFFFF")
+                else:
+                    st = (c, shade(c, -0.5), "", "#FFFFFF")
+                row.append((name, *st))
+            rows.append(row)
+        return rows
+
+    def _quick_style(self, fill, outline, text, fill2=""):
+        items = [it for it in self._selected_items()
+                 if hasattr(it.obj, "fill")]
+        if not items:
             self.statusBar().showMessage("Select a box to give it a style",
                                          4000)
             return
-        o = item.obj
-        o.fill, o.border_color = fill, outline
-        if hasattr(o, "fill2"):
-            o.fill2 = ""
-        if isinstance(o, SlideText):
-            o.color = text
-        item.update()
+        for item in items:
+            o = item.obj
+            o.fill, o.border_color = fill, outline
+            if hasattr(o, "fill2"):
+                o.fill2 = fill2
+                o.gradient = "vertical"
+            if outline and getattr(o, "border_width", 1) <= 0:
+                o.border_width = 1.0
+            if isinstance(o, SlideText):
+                o.color = text
+            elif isinstance(o, SlideShape):
+                o.text_color = text
+            item.update()
         self._touch_current()
 
     def _quick_styles_menu(self):
+        """The gallery: a grid of swatches, no words (the name is the
+        tooltip), as PowerPoint's Quick Styles."""
+        from PySide6.QtWidgets import QGridLayout, QToolButton, QWidgetAction
+        from PySide6.QtGui import QPen
         m = QMenu(self)
-        for name, fill, outline, text in self._QUICK_STYLES:
-            pm = QPixmap(28, 20); pm.fill(Qt.transparent)
-            p = QPainter(pm)
-            p.setPen(QColor(outline) if outline else Qt.NoPen)
-            p.setBrush(QColor(fill) if fill else Qt.NoBrush)
-            p.drawRoundedRect(1, 1, 26, 18, 3, 3)
-            p.setPen(QColor(text)); p.drawText(pm.rect(), Qt.AlignCenter, "Abc")
-            p.end()
-            m.addAction(QIcon(pm), name,
-                        lambda f=fill, o=outline, t=text:
-                        self._quick_style(f, o, t))
+        box = QWidget(m)
+        grid = QGridLayout(box)
+        grid.setContentsMargins(8, 8, 8, 8)
+        grid.setSpacing(5)
+        for r, row in enumerate(self._quick_style_grid()):
+            for c, (name, fill, fill2, outline, text) in enumerate(row):
+                pm = QPixmap(88, 60)
+                pm.setDevicePixelRatio(2.0)
+                pm.fill(Qt.transparent)
+                p = QPainter(pm)
+                p.setRenderHint(QPainter.Antialiasing, True)
+                rect = QRectF(2, 2, 40, 26)
+                if fill2:
+                    from PySide6.QtGui import QLinearGradient
+                    g = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+                    g.setColorAt(0, QColor(fill))
+                    g.setColorAt(1, QColor(fill2))
+                    p.setBrush(g)
+                else:
+                    p.setBrush(QColor(fill) if fill else Qt.NoBrush)
+                pen = QPen(QColor(outline), 1.6) if outline else Qt.NoPen
+                p.setPen(pen)
+                p.drawRoundedRect(rect, 3, 3)
+                # A short line of "text" in the style's text colour.
+                p.setPen(QPen(QColor(text), 2.2, Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(QPointF(13, 15), QPointF(31, 15))
+                p.end()
+                b = QToolButton(box)
+                b.setAutoRaise(True)
+                b.setIcon(QIcon(pm))
+                b.setIconSize(QSize(44, 30))
+                b.setToolTip(name)
+                b.clicked.connect(
+                    lambda _=False, f=fill, f2=fill2, o=outline, t=text:
+                    (m.close(), self._quick_style(f, o, t, f2)))
+                grid.addWidget(b, r, c)
+        wa = QWidgetAction(m)
+        wa.setDefaultWidget(box)
+        m.addAction(wa)
         return m
 
     # Format Painter: copy one box's look, paint it on the next one picked.
@@ -7720,17 +7837,21 @@ class SlideWindow(QMainWindow):
 
     def _pick_obj_color(self, which):
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or not isinstance(item.obj, (SlideText, SlideShape)):
             return
         self._color_menu(which).exec(QCursor.pos())
 
     def _set_obj_color(self, which, col):
         """Apply a palette colour ("" = Automatic / No Fill)."""
         item = self._selected_item()
-        if item is None or not isinstance(item.obj, SlideText):
+        if item is None or not isinstance(item.obj, (SlideText, SlideShape)):
             return
+        if isinstance(item.obj, SlideShape) and which == "color":
+            which = "text_color"           # a shape's text colour
         if getattr(item.obj, which) != col:
             setattr(item.obj, which, col)
+            if which == "fill" and hasattr(item.obj, "fill2"):
+                item.obj.fill2 = ""        # a plain colour ends a gradient
             item.update()
             self._touch_current()
 
