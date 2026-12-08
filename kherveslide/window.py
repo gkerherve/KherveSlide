@@ -1143,15 +1143,18 @@ class SlideWindow(QMainWindow):
         m_insert.addSeparator()
         m_shapes = m_insert.addMenu("S&hapes")
         self._m_shapes = m_shapes
-        m_shapes.addAction("Line", self._add_line)
-        m_shapes.addAction("Arrow", self._add_arrow)
-        m_shapes.addSeparator()
-        for group, items in shapes.GROUPS:
-            sub = m_shapes.addMenu(group.replace("&", "&&"))
-            for key, label in items:
-                sub.addAction(
-                    label,
-                    lambda _checked=False, k=key: self._add_shape(k))
+        # PowerPoint's gallery: every shape as a drawing, no text.
+        from PySide6.QtWidgets import QWidgetAction
+        from .shape_gallery import ShapeGallery
+        gal_act = QWidgetAction(m_shapes)
+        self._shape_gallery = ShapeGallery()
+        gal_act.setDefaultWidget(self._shape_gallery)
+        m_shapes.addAction(gal_act)
+
+        def _gallery_pick(key, menu=m_shapes):
+            menu.close()
+            self._insert_gallery_shape(key)
+        self._shape_gallery.picked.connect(_gallery_pick)
 
         m_table = m_insert.addMenu("&Table")
         self._m_table = m_table
@@ -2345,6 +2348,20 @@ class SlideWindow(QMainWindow):
         self._reload_scene()
         self._select_last()
         self._touch_current()
+
+    def _insert_gallery_shape(self, key: str) -> None:
+        if key == "line":
+            self._add_line()
+        elif key == "arrow":
+            self._add_arrow()
+        elif key == "double_line_arrow":
+            self.slide.objects.append(SlideLine(arrow_start=True,
+                                                arrow_end=True))
+            self._reload_scene()
+            self._select_last()
+            self._touch_current()
+        else:
+            self._add_shape(key)
 
     def _add_arrow(self):
         self.slide.objects.append(SlideLine(arrow_end=True))

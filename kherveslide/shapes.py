@@ -39,9 +39,11 @@ _POLY: dict[str, list[tuple[float, float]]] = {
     "hexagon": _regular(6),
     "heptagon": _regular(7),
     "octagon": _regular(8),
-    "star5": _star(5),
-    "star6": _star(6),
-    "star4": _star(4, inner=0.34),
+    # Inner radius as PowerPoint draws them (the outer one is 0.5): near
+    # 0.4 the points vanish and a star looks like a polygon.
+    "star5": _star(5, inner=0.19),
+    "star6": _star(6, inner=0.25),
+    "star4": _star(4, inner=0.12),
     "arrow_right": [(0.0, 0.32), (0.6, 0.32), (0.6, 0.06), (1.0, 0.5),
                     (0.6, 0.94), (0.6, 0.68), (0.0, 0.68)],
     "arrow_left": [(1.0, 0.32), (0.4, 0.32), (0.4, 0.06), (0.0, 0.5),
