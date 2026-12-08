@@ -25,6 +25,7 @@ from __future__ import annotations
 import copy
 import io
 import math
+import os
 import re
 import tempfile
 from dataclasses import dataclass, field
@@ -737,10 +738,28 @@ class _Exporter:
         import mimetypes
         x, y, w, h = self.geo.emu(o)
         poster = self._path(o.poster)
-        slide.shapes.add_movie(
+        frame, dur = None, 0
+        if poster is None:
+            # No poster: the video's own first frame, not PowerPoint's
+            # generic speaker picture.
+            try:
+                from .video_player import first_frame
+                frame, dur = first_frame(str(path))
+            except Exception:
+                frame = None
+        if frame:
+            import tempfile
+            fd, tmp = tempfile.mkstemp(suffix=".png")
+            os.close(fd)
+            Path(tmp).write_bytes(frame)
+            poster = Path(tmp)
+        mime = mimetypes.guess_type(str(path))[0] or "video/mp4"
+        movie = slide.shapes.add_movie(
             str(path), x, y, w, h,
             poster_frame_image=str(poster) if poster else None,
-            mime_type=mimetypes.guess_type(str(path))[0] or "video/mp4")
+            mime_type=mime)
+        set_playback(slide, movie.shape_id, getattr(o, "autoplay", False),
+                     getattr(o, "loop", False), dur)
         self.report.editable += 1
 
     def _title(self, slide, i) -> bool:
@@ -848,6 +867,68 @@ class _Exporter:
         prs.save(str(out_path))
         self.progress("Done", 1.0)
         return self.report
+
+
+_P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+
+
+def set_playback(slide, spid: int, autoplay: bool, loop: bool,
+                 duration_ms: int = 0) -> None:
+    """PowerPoint's Playback for the video shape *spid*: Loop until
+    Stopped (the media node repeats) and Start Automatically (a "play"
+    media command after the slide begins, in the main sequence) — else
+    it plays on click, as python-pptx writes it."""
+    from lxml import etree
+    timing = slide._element.find(_P + "timing")
+    if timing is None:
+        return
+    node = None
+    for cm in timing.iter(_P + "cMediaNode"):
+        t = cm.find(f"{_P}tgtEl/{_P}spTgt")
+        if t is not None and t.get("spid") == str(spid):
+            node = cm
+    if node is None:
+        return
+    if loop:
+        node.find(_P + "cTn").set("repeatCount", "indefinite")
+    if autoplay:
+        root = timing.find(f"{_P}tnLst/{_P}par/{_P}cTn/{_P}childTnLst")
+        seq = None
+        for c in root.findall(_P + "seq"):
+            seq = c
+        if seq is None:
+            seq = etree.fromstring(
+                f'<p:seq xmlns:p="{_P[1:-1]}" concurrent="1" '
+                'nextAc="seek"><p:cTn dur="indefinite" nodeType="mainSeq">'
+                '<p:childTnLst/></p:cTn><p:prevCondLst><p:cond evt="onPrev" '
+                'delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
+                '</p:prevCondLst><p:nextCondLst><p:cond evt="onNext" '
+                'delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
+                '</p:nextCondLst></p:seq>')
+            root.insert(0, seq)
+        kids = seq.find(f"{_P}cTn/{_P}childTnLst")
+        dur = str(int(duration_ms)) if duration_ms else "1"
+        kids.append(etree.fromstring(
+            f'<p:par xmlns:p="{_P[1:-1]}"><p:cTn fill="hold">'
+            '<p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" '
+            'delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>'
+            '<p:par><p:cTn fill="hold"><p:stCondLst><p:cond delay="0"/>'
+            '</p:stCondLst><p:childTnLst><p:par><p:cTn presetID="1" '
+            'presetClass="mediacall" presetSubtype="0" fill="hold" '
+            'nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/>'
+            '</p:stCondLst><p:childTnLst><p:cmd type="call" '
+            f'cmd="playFrom(0.0)"><p:cBhvr><p:cTn dur="{dur}" fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd>'
+            '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>'
+            '</p:childTnLst></p:cTn></p:par>'))
+    # Every time node numbered afresh (ids unique, the main sequence 2).
+    ctns = list(timing.iter(_P + "cTn"))
+    for k, c in enumerate(ctns, 1):
+        c.set("id", str(k))
+    for tn in timing.iter(_P + "tn"):
+        ms = [c for c in ctns if c.get("nodeType") == "mainSeq"]
+        if ms:
+            tn.set("val", ms[0].get("id"))
 
 
 def _curve_points(curve: list, steps: int = 16) -> list[tuple]:

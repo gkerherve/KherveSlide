@@ -39,6 +39,39 @@ def page_videos(slide) -> list[dict]:
     return out
 
 
+def first_frame(path: str, timeout_ms: int = 4000):
+    """(PNG bytes of *path*'s first frame or None, duration in ms), read
+    with QtMultimedia (a poster for the PowerPoint export)."""
+    from PySide6.QtCore import QBuffer, QEventLoop, QIODevice
+    from PySide6.QtMultimedia import QMediaPlayer, QVideoSink
+    player = QMediaPlayer()
+    sink = QVideoSink()
+    player.setVideoSink(sink)
+    got = {}
+    loop = QEventLoop()
+
+    def frame(f):
+        if f.isValid() and "img" not in got:
+            img = f.toImage()
+            if not img.isNull():
+                got["img"] = img
+                loop.quit()
+    sink.videoFrameChanged.connect(frame)
+    player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))
+    player.play()
+    QTimer.singleShot(timeout_ms, loop.quit)
+    loop.exec()
+    dur = int(player.duration() or 0)
+    player.stop()
+    img = got.get("img")
+    if img is None:
+        return None, dur
+    buf = QBuffer()
+    buf.open(QIODevice.WriteOnly)
+    img.save(buf, "PNG")
+    return bytes(buf.data()), dur
+
+
 def _make_player(parent, path: str, loop: bool):
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
     player = QMediaPlayer(parent)

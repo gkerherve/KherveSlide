@@ -72,3 +72,21 @@ def test_video_box_placed_on_the_drawn_page():
     from kherveslide.video_player import place
     assert place((0.25, 0.5, 0.5, 0.25), QRect(100, 0, 800, 450)) == \
         QRect(300, 225, 400, 112)
+
+
+def test_pptx_video_playback_timing(tmp_path):
+    from pptx import Presentation
+    from kherveslide.pptx_export import set_playback
+    f = tmp_path / "clip.mp4"
+    f.write_bytes(b"\x00" * 64)
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    m = s.shapes.add_movie(str(f), 0, 0, 10, 10, mime_type="video/mp4")
+    set_playback(s, m.shape_id, autoplay=True, loop=True, duration_ms=5000)
+    from lxml import etree
+    x = etree.tostring(s._element).decode()
+    assert 'repeatCount="indefinite"' in x
+    assert 'cmd="playFrom(0.0)"' in x and 'nodeType="mainSeq"' in x
+    ids = __import__("re").findall(r'<p:cTn id="(\d+)"', x)
+    assert len(ids) == len(set(ids))
+    prs.save(tmp_path / "out.pptx")            # still a valid file
