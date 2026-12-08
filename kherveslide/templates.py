@@ -332,20 +332,41 @@ class TemplateStore:
         """Built-ins first, then user templates."""
         return builtin_names() + self.names()
 
-    def save_deck_as(self, name: str, deck: Deck) -> None:
-        """Save *deck*'s theme + slides as a reusable template called
-        *name*. Refuses to shadow a built-in name."""
+    def save_deck_as(self, name: str, deck: Deck,
+                     src_dir: Path | None = None) -> None:
+        """Save *deck* as a reusable template called *name*: the whole
+        presentation — master, theme, Header & Footer, slide size, fonts,
+        slides — with copies of the files its pictures and elements use
+        (in the template's own folder, so it works wherever it is used).
+        Refuses to shadow a built-in name."""
+        import copy
+        import uuid
+        from . import master_copy
+        from .model import deck_to_json
         name = name.strip()
         if not name:
             raise ValueError("Template name cannot be empty")
         if name in _BUILTINS:
             raise ValueError(f"{name!r} is a built-in template name")
+        old = self._data.get(name, {}).get("files")
+        kept = copy.deepcopy(deck)
+        files = self.path.parent / "template_files" / uuid.uuid4().hex[:12]
+        for s in [kept.master, *kept.slides]:
+            master_copy.copy_files(s.objects, files, src_dir)
         self._data[name] = {
             "theme": deck.theme,
             "aspect": deck.aspect,
-            "slides": [asdict(s) for s in deck.slides],
+            "deck": json.loads(deck_to_json(kept)),
+            "files": str(files),
         }
         self._save()
+        self._drop_files(old)
+
+    @staticmethod
+    def _drop_files(folder) -> None:
+        if folder:
+            import shutil
+            shutil.rmtree(folder, ignore_errors=True)
 
     def rename(self, old: str, new: str) -> None:
         new = new.strip()
@@ -362,8 +383,9 @@ class TemplateStore:
 
     def delete(self, name: str) -> None:
         if name in self._data:
-            del self._data[name]
+            gone = self._data.pop(name)
             self._save()
+            self._drop_files(gone.get("files"))
 
     def instantiate(self, name: str) -> Deck:
         """Build a fresh deck from any template — built-in or user."""
@@ -372,6 +394,11 @@ class TemplateStore:
         d = self._data.get(name)
         if d is None:
             return instantiate_builtin("Blank")
+        if "deck" in d:                     # the whole presentation
+            from .model import deck_from_json
+            deck = deck_from_json(json.dumps(d["deck"]))
+            deck.template = name
+            return deck
         return Deck(
             theme=slide_theme(d.get("theme")),
             aspect=d.get("aspect", "169"),

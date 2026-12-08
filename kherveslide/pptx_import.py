@@ -494,9 +494,10 @@ def _is_placeholder(shape) -> bool:
         return shape._element.find(f".//{_P}nvPr/{_P}ph") is not None
 
 
-def import_pptx(path, media_dir) -> Deck:
+def import_pptx(path, media_dir, master_only: bool = False) -> Deck:
     """Parse *path* (a .pptx) into a :class:`Deck`. Extracted images are
-    written under *media_dir*."""
+    written under *media_dir*. *master_only*: just the master (Import
+    Master from PowerPoint) — the slides are not read."""
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
 
@@ -646,7 +647,7 @@ def import_pptx(path, media_dir) -> Deck:
     master_objs = graphics(master.shapes)
     master_bg = background(master)
     layouts: dict = {}
-    for slide in prs.slides:
+    for slide in ([] if master_only else prs.slides):
         lay = slide.slide_layout
         key = lay.part.partname
         if key not in layouts:

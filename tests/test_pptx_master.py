@@ -50,3 +50,12 @@ def test_master_layout_and_background(tmp_path):
     assert not band(s1) and band(s2) and band(s3)
     assert s2.bg.upper() == "#228844"
     assert not s1.hide_master and not s2.hide_master and s3.hide_master
+
+
+def test_master_only_reads_no_slides(tmp_path):
+    from kherveslide.pptx_import import import_pptx
+    f = tmp_path / "m.pptx"
+    _make(f)
+    d = import_pptx(f, tmp_path / "media", master_only=True)
+    assert len(d.master.objects) == 1
+    assert len(d.slides) == 1 and not d.slides[0].objects   # an empty one

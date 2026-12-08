@@ -1916,7 +1916,11 @@ class SlideWindow(QMainWindow):
               lambda: self.set_view_mode(VIEW_OVERVIEW))])
         view.add_group("Master Views", large=[
             A(icons.view_master, "Slide Master",
-              lambda: self.set_view_mode(VIEW_MASTER))])
+              lambda: self.set_view_mode(VIEW_MASTER))],
+            rows=[[A(icons.copy, "Copy Master", self._copy_master)],
+                  [A(icons.paste, "Paste Master", self._paste_master)],
+                  [A(icons.slide_add, "Import Master from PowerPoint…",
+                     self._import_master_pptx)]], text=True)
         view.add_group("PDF", large=[self.act_pdf_side, self.act_pdf_detach])
         view.add_group("Show", large=[self.act_notes],
                        rows=[[self.act_show_nav], [self.act_grid],
@@ -5805,17 +5809,21 @@ class SlideWindow(QMainWindow):
     _OBJ_MIME = "application/x-kherveslide-objects"
 
     def _copy_selected(self):
-        item = self._selected_item()
-        if item is None:
+        # Everything selected, in stacking order (the user: copying a
+        # master's logo, bar and footer one by one was three trips).
+        objs = {id(it.obj) for it in self._selected_items()}
+        chosen = [o for o in self.slide.objects if id(o) in objs]
+        if not chosen:
             return
-        data = json.dumps([object_to_dict(item.obj)]).encode("utf-8")
+        data = json.dumps([object_to_dict(o) for o in chosen]).encode("utf-8")
         md = QMimeData()
         md.setData(self._OBJ_MIME, QByteArray(data))
         QApplication.clipboard().setMimeData(md)
-        self.statusBar().showMessage("Copied")
+        self.statusBar().showMessage(
+            f"Copied {len(chosen)} objects" if len(chosen) > 1 else "Copied")
 
     def _cut_selected(self):
-        if self._selected_item() is not None:
+        if self._selected_items():
             self._copy_selected()
             self._delete_selected()
 
@@ -5845,13 +5853,16 @@ class SlideWindow(QMainWindow):
                 objs = json.loads(bytes(md.data(self._OBJ_MIME)).decode("utf-8"))
             except (ValueError, UnicodeDecodeError):
                 return
-            last = None
+            pasted = []
             for d in objs:
-                last = build_object(d)
-                self._offset(last)
-                self.slide.objects.append(last)
+                o = build_object(d)
+                self._offset(o)
+                self.slide.objects.append(o)
+                pasted.append(o)
             self._reload_scene()
-            self._select_last()
+            for it in self._items:
+                if any(it.obj is o for o in pasted):
+                    it.setSelected(True)
             self._touch_current()
             return
         # A Windows metafile (a graph copied from Origin / Excel /
@@ -7239,7 +7250,8 @@ class SlideWindow(QMainWindow):
         if not ok or not name.strip():
             return
         try:
-            self.store.save_deck_as(name.strip(), self.deck)
+            self.store.save_deck_as(name.strip(), self.deck,
+                                    self.path.parent if self.path else None)
             self.statusBar().showMessage(f"Saved template '{name.strip()}'")
         except ValueError as e:
             QMessageBox.warning(self, "Template", str(e))
@@ -8229,6 +8241,80 @@ class SlideWindow(QMainWindow):
             "kSlide presentation (*.kslide *.kslide.json *.json)")
         if path:
             self.open_path(path)
+
+    # ---------------- the master between presentations ----------------
+    _MASTER_MIME = "application/x-kslide-master"
+
+    def _copy_master(self) -> None:
+        """The whole master — every object and the files its pictures and
+        elements use — on the clipboard, for another kSlide window."""
+        from . import master_copy
+        if not self.deck.master.objects:
+            self.statusBar().showMessage("The master is empty.", 4000)
+            return
+        text = master_copy.pack(self.deck.master,
+                                self.path.parent if self.path else None)
+        md = QMimeData()
+        md.setData(self._MASTER_MIME, QByteArray(text.encode("utf-8")))
+        QApplication.clipboard().setMimeData(md)
+        n = len(self.deck.master.objects)
+        self.statusBar().showMessage(
+            f"Master copied ({n} object{'s' if n > 1 else ''}) — Paste "
+            "Master in another presentation", 5000)
+
+    def _paste_master(self) -> None:
+        """Replace this presentation's master with the copied one (its
+        files go into this presentation's figures/ folder); undoable."""
+        from . import master_copy
+        md = QApplication.clipboard().mimeData()
+        if md is None or not md.hasFormat(self._MASTER_MIME):
+            self.statusBar().showMessage(
+                "No master on the clipboard: use Copy Master first.", 4000)
+            return
+        slide = master_copy.unpack(
+            bytes(md.data(self._MASTER_MIME)).decode("utf-8"),
+            self._figures_dir())
+        if slide is None:
+            return
+        self.deck.master = slide
+        self._bd_cache.clear()
+        self._schedule_backdrop()
+        self._reload_all()
+        self.statusBar().showMessage("Master pasted (Ctrl+Z undoes it)", 4000)
+
+    def _import_master_pptx(self, path=None) -> None:
+        """PowerPoint's master (its logos, bars, background pictures) as
+        this presentation's master — the slides stay as they are."""
+        from . import pptx_import
+        if not pptx_import.available():
+            QMessageBox.warning(
+                self, "Import Master from PowerPoint",
+                "The python-pptx package is needed to import .pptx files.")
+            return
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Import Master from PowerPoint", "",
+                "PowerPoint (*.pptx *.potx)")
+        if not path:
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            deck = pptx_import.import_pptx(Path(path), self._figures_dir(),
+                                           master_only=True)
+        except Exception as e:
+            QApplication.restoreOverrideCursor()
+            QMessageBox.warning(self, "Import Master from PowerPoint",
+                                f"Could not read this file:\n{e}")
+            return
+        QApplication.restoreOverrideCursor()
+        self.deck.master = deck.master
+        self._bd_cache.clear()
+        self._schedule_backdrop()
+        self._reload_all()
+        n = len(deck.master.objects)
+        self.statusBar().showMessage(
+            f"PowerPoint's master imported ({n} object"
+            f"{'s' if n != 1 else ''}) — Ctrl+Z undoes it", 5000)
 
     def _import_pptx(self, path=None):
         from . import pptx_import
