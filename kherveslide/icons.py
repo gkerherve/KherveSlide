@@ -4395,3 +4395,45 @@ def slide_aspect(w: float, h: float) -> QIcon:
         c.line(x + rw * 0.15, y + rh * k, x + rw * 0.8, y + rh * k,
                QColor("#999999"), 0.9)
     return c.done()
+
+
+# ── Shape Format ▸ Line: PowerPoint's Weight / Dashes / Arrows ────────
+def line_weight() -> QIcon:
+    """Three strokes, thin to thick (Shape Outline ▸ Weight)."""
+    c = _W()
+    for y, w in ((5, 1.0), (11, 2.2), (18, 4.0)):
+        c.line(3, y, 21, y, w=w)
+    return c.done()
+
+
+def line_dashes() -> QIcon:
+    """A solid, a dashed and a dotted stroke (Shape Outline ▸ Dashes)."""
+    c = _W()
+    c.line(3, 5, 21, 5, w=1.6)
+    for x in (3, 9, 15):
+        c.line(x, 12, x + 4, 12, w=1.6)
+    for x in range(3, 22, 3):
+        c.line(x, 19, x + 0.8, 19, w=1.8)
+    return c.done()
+
+
+def line_arrows() -> QIcon:
+    """An arrow and a double arrow (Shape Outline ▸ Arrows)."""
+    c = _W()
+    c.line(3, 7, 17, 7, w=1.6)
+    c.poly([(21, 7), (16, 4), (16, 10)], fill=_blue(), color=_blue(), lw=1)
+    c.line(7, 17, 17, 17, w=1.6)
+    c.poly([(21, 17), (16, 14), (16, 20)], fill=_blue(), color=_blue(), lw=1)
+    c.poly([(3, 17), (8, 14), (8, 20)], fill=_blue(), color=_blue(), lw=1)
+    return c.done()
+
+
+def arrow_size() -> QIcon:
+    """A small and a big arrowhead (the arrowheads' size)."""
+    c = _W()
+    c.line(3, 7, 15, 7, w=1.4)
+    c.poly([(19, 7), (15, 5), (15, 9)], fill=_blue(), color=_blue(), lw=1)
+    c.line(3, 17, 12, 17, w=1.4)
+    c.poly([(21, 17), (12, 12.5), (12, 21.5)], fill=_blue(), color=_blue(),
+           lw=1)
+    return c.done()

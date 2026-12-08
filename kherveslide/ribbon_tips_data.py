@@ -3532,3 +3532,26 @@ TIPS['Size…|Picture Format ▸ Size ▸ Size'] = {'title': 'Size…', 'what': 
 TIPS['Copy Master|View ▸ Master Views'] = {'title': 'Copy Master', 'what': "Copies the whole master — every object on it, with the pictures and kTeX elements it uses — so it can be pasted into another presentation, in this kSlide window or another one.", 'latex': "None: copying changes nothing until it is pasted."}
 TIPS['Paste Master|View ▸ Master Views'] = {'title': 'Paste Master', 'what': "Replaces this presentation's master with the one copied by Copy Master. Its pictures are saved into this presentation's figures folder. Ctrl+Z undoes it.", 'latex': "The pasted master's objects are drawn behind every slide by beamer's background template."}
 TIPS['Import Master from PowerPoint|View ▸ Master Views'] = {'title': 'Import Master from PowerPoint', 'what': "Reads only the master of a PowerPoint file (.pptx or .potx) — its logos, bars and background pictures, not its placeholders or slides — and makes it this presentation's master. Ctrl+Z undoes it.", 'latex': "The master's objects are drawn behind every slide by beamer's background template."}
+
+# Shape Format ▸ Line (PowerPoint's Shape Outline ▸ Weight / Dashes / Arrows).
+TIPS["Weight|Shape Format ▸ Line"] = {
+    "title": "Weight",
+    "what": "How thick the selected line, arrow or shape outline is, from "
+            "¼ pt to 6 pt; each choice is drawn so you can see it. A shape "
+            "with no outline gets a dark grey one.",
+    "latex": "line width=… on the TikZ \\draw."}
+TIPS["Dashes|Shape Format ▸ Line"] = {
+    "title": "Dashes",
+    "what": "Draws the selected line, arrow or shape outline solid, dashed "
+            "or dotted.",
+    "latex": "TikZ's dashed / dotted on the \\draw."}
+TIPS["Arrows|Shape Format ▸ Line"] = {
+    "title": "Arrows",
+    "what": "Puts arrowheads on the selected line: none, at the end, at "
+            "the start or at both ends — turns a line into an arrow and back.",
+    "latex": "-Stealth, Stealth- or Stealth-Stealth on the TikZ \\draw."}
+TIPS["Arrow Size|Shape Format ▸ Line"] = {
+    "title": "Arrow Size",
+    "what": "How big the selected arrow's heads are: small, medium, large "
+            "or extra large.",
+    "latex": "The Stealth tip's length / width scale."}

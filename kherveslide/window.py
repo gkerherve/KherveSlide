@@ -1709,8 +1709,9 @@ class SlideWindow(QMainWindow):
             self, self._set_shape_fill, no_color="No Fill"))
         outline = A(icons.shape_outline, "Shape Outline",
                     lambda: self._color_menu_at("border_color"))
-        outline.setProperty("ribbon_menu", color_menu(
-            self, self._set_outline, no_color="No Outline"))
+        out_menu = color_menu(self, self._set_outline, no_color="No Outline")
+        self._add_line_menus(out_menu)
+        outline.setProperty("ribbon_menu", out_menu)
         indent_less = A(icons.indent_less, "Decrease List Level",
                         lambda: self._indent(-1))
         indent_more = A(icons.indent_more, "Increase List Level",
@@ -1958,6 +1959,23 @@ class SlideWindow(QMainWindow):
         rotate = menu_action(icons.pic_rotate(), "Rotate",
                              self._rotate_menu(), self)
         rotate.setToolTip("Turn the shape by 90° or flip it")
+        # PowerPoint's outline settings, as big buttons: a line or an
+        # arrow is mostly these.
+        line_btns = [
+            menu_action(icons.line_weight(), "Weight",
+                        self._line_weight_menu(), self),
+            menu_action(icons.line_dashes(), "Dashes",
+                        self._line_dash_menu(), self),
+            menu_action(icons.line_arrows(), "Arrows",
+                        self._line_arrow_menu(), self),
+            menu_action(icons.arrow_size(), "Arrow Size",
+                        self._line_head_menu(), self)]
+        line_btns[0].setToolTip("How thick the line or outline is")
+        line_btns[1].setToolTip("Solid, dashed or dotted")
+        line_btns[2].setToolTip("Arrowheads at the start, the end or both "
+                                "ends of a line")
+        line_btns[3].setToolTip("How big the arrowheads are")
+        sf.add_group("Line", large=line_btns)
         sf.add_group("Band", large=[band])
         sf.add_group("Arrange", large=[
             A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
@@ -6762,8 +6780,103 @@ class SlideWindow(QMainWindow):
             "Click into a bullet or numbered line to change its list level",
             4000)
 
+    # ── Shape Outline: colour, Weight, Dashes, Arrows (lines and shapes) ──
+    _WEIGHTS = (0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0)
+    _DASHES = (("Solid", "solid", "solid"), ("Dashed", "dashed", "dash"),
+               ("Dotted", "dotted", "dot"))
+    _ARROWS = (("No arrows", False, False, ""),
+               ("Arrow at the end", False, True, "end"),
+               ("Arrow at the start", True, False, "start"),
+               ("Arrows at both ends", True, True, "double"))
+
+    def _sel_outlined(self):
+        """Selected lines and shapes (whatever has an outline)."""
+        return [it for it in self._selected_items()
+                if isinstance(it.obj, (SlideLine, SlideShape))]
+
+    def _outline_set(self, **kw) -> None:
+        """Set line fields on the selected lines, and the matching outline
+        fields on the selected shapes; one undo step."""
+        shape_kw = {"width_pt": "border_width", "style": "style",
+                    "color": "border_color"}
+        changed = False
+        for it in self._sel_outlined():
+            o = it.obj
+            for k, v in kw.items():
+                f = k if isinstance(o, SlideLine) else shape_kw.get(k)
+                if f and hasattr(o, f) and getattr(o, f) != v:
+                    setattr(o, f, v)
+                    changed = True
+            if isinstance(o, SlideShape) and ("width_pt" in kw
+                                              or "style" in kw) \
+                    and not o.border_color:
+                o.border_color = "#404040"     # an outline to see
+                changed = True
+            it.update()
+        if changed:
+            self._touch_current()
+
+    def _pen_menu(self, title: str, rows) -> QMenu:
+        """A menu of drawn samples: rows of (label, icon, callback)."""
+        m = QMenu(title, self)
+        m.setStyleSheet("QMenu::icon { padding-left: 4px; }")
+        for label, icon, cb in rows:
+            m.addAction(icon, label, cb)
+        return m
+
+    def _line_weight_menu(self) -> QMenu:
+        return self._pen_menu("Weight", [
+            (f"{w:g} pt", icons.pen_preview(max(0.6, w)),
+             lambda w=w: self._outline_set(width_pt=w))
+            for w in self._WEIGHTS])
+
+    def _line_dash_menu(self) -> QMenu:
+        return self._pen_menu("Dashes", [
+            (lbl, icons.pen_preview(2.0, look),
+             lambda v=val: self._outline_set(style=v))
+            for lbl, val, look in self._DASHES])
+
+    def _line_arrow_menu(self) -> QMenu:
+        rows = []
+        for lbl, a0, a1, look in self._ARROWS:
+            ic = icons.pen_preview(2.0, "solid", "" if not look else
+                                   "double" if look == "double" else "arrow")
+            if look == "start":       # the head on the left: mirror it
+                pm = ic.pixmap(88, 32).toImage().mirrored(True, False)
+                from PySide6.QtGui import QPixmap as _QP
+                ic = QIcon(_QP.fromImage(pm))
+            rows.append((lbl, ic, lambda s0=a0, s1=a1: self._outline_set(
+                arrow_start=s0, arrow_end=s1)))
+        return self._pen_menu("Arrows", rows)
+
+    def _line_head_menu(self) -> QMenu:
+        return self._pen_menu("Arrow Size", [
+            (lbl, icons.pen_preview(1.5, "solid", "arrow"),
+             lambda v=v: self._outline_set(head_size=v))
+            for lbl, v in (("Small", 0.7), ("Medium", 1.0), ("Large", 1.5),
+                           ("Extra large", 2.2))])
+
+    def _add_line_menus(self, menu: QMenu) -> None:
+        """PowerPoint's Shape Outline: the colours, then Weight, Dashes and
+        Arrows."""
+        menu.addSeparator()
+        for sub, ic in ((self._line_weight_menu(), icons.line_weight()),
+                        (self._line_dash_menu(), icons.line_dashes()),
+                        (self._line_arrow_menu(), icons.line_arrows())):
+            sub.setIcon(ic)
+            menu.addMenu(sub)
+
     def _set_outline(self, col: str):
-        """Shape Outline: the selected box's frame colour ("" = none)."""
+        """Shape Outline: the selected box's frame colour ("" = none); a
+        line's own colour."""
+        lines = [it for it in self._selected_items()
+                 if isinstance(it.obj, SlideLine)]
+        if lines:
+            for it in lines:
+                it.obj.color = col or "#000000"
+                it.update()
+            self._touch_current()
+            return
         item = self._selected_item()
         if item is None or not hasattr(item.obj, "border_color"):
             return

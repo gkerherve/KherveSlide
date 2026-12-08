@@ -791,3 +791,32 @@ def test_ribbon_new_slide_menu_follows_the_imported_master(monkeypatch):
     w._add_slide()
     assert w.deck.slides[w.current].layout == "IC Content"
     w.close()
+
+
+def test_shape_format_sets_an_arrows_weight_dashes_heads_and_colour(
+        monkeypatch):
+    from kherveslide.model import SlideLine, SlideShape
+    w = _window(monkeypatch)
+    ln, sh = SlideLine(), SlideShape()
+    w.slide.objects += [ln, sh]
+    w._reload_scene()
+    items = {id(it.obj): it for it in w.scene.items() if hasattr(it, "obj")}
+    items[id(ln)].setSelected(True)
+    w._outline_set(width_pt=4.5)
+    w._outline_set(style="dashed")
+    w._outline_set(arrow_start=True, arrow_end=True)
+    w._outline_set(head_size=1.5)
+    w._set_outline("#C00000")
+    assert (ln.width_pt, ln.style, ln.arrow_start, ln.arrow_end,
+            ln.head_size, ln.color) == (4.5, "dashed", True, True, 1.5,
+                                        "#C00000")
+    # The same buttons give a shape its outline.
+    w.scene.clearSelection()
+    items[id(sh)].setSelected(True)
+    w._outline_set(width_pt=3.0, style="dotted")
+    assert (sh.border_width, sh.style) == (3.0, "dotted")
+    assert sh.border_color
+    # The Shape Format tab has the Line group's buttons.
+    names = [a.text() for a in w.findChildren(type(w.act_fill))]
+    assert {"Weight", "Dashes", "Arrows", "Arrow Size"} <= set(names)
+    w.close()
