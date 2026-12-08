@@ -776,3 +776,18 @@ def test_deleting_every_slide_keeps_the_masters(monkeypatch):
     w._delete_slide_at(0)                       # the last one: still one
     assert len(w.deck.slides) == 1
     w.close()
+
+
+def test_ribbon_new_slide_menu_follows_the_imported_master(monkeypatch):
+    from kherveslide.model import LayoutMaster
+    w = _window(monkeypatch)
+    m = w._fill_new_slide_menu(__import__("PySide6.QtWidgets", fromlist=[
+        "QMenu"]).QMenu(w))
+    before = len(m.actions())
+    w.deck.layout_masters = [LayoutMaster(name="IC Title"),
+                             LayoutMaster(name="IC Content")]
+    m.aboutToShow.emit()
+    assert len(m.actions()) == 2 < before
+    w._add_slide()
+    assert w.deck.slides[w.current].layout == "IC Content"
+    w.close()

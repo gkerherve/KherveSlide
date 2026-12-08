@@ -75,3 +75,24 @@ def test_master_only_reads_no_slides(tmp_path):
     d = import_pptx(f, tmp_path / "media", master_only=True)
     assert len(d.master.objects) == 1
     assert len(d.slides) == 1 and not d.slides[0].objects   # an empty one
+
+
+def test_new_slide_offers_only_the_presentations_own_layouts():
+    from kherveslide import templates
+    from kherveslide.model import Deck, LayoutMaster, Slide
+    d = Deck(slides=[Slide()])
+    assert "Title + content" in templates.deck_layout_names(d)
+    assert templates.default_new_layout(d) == "Blank"
+    d.layout_masters = [LayoutMaster(name="Title Slide"),
+                        LayoutMaster(name="Content"),
+                        LayoutMaster(name="Two columns IC")]
+    assert templates.deck_layout_names(d) == ["Title Slide", "Content",
+                                              "Two columns IC"]
+    # As PowerPoint: after a title slide the next layout, else the same.
+    assert templates.default_new_layout(d, "Title Slide") == "Content"
+    assert templates.default_new_layout(d, "Two columns IC") == \
+        "Two columns IC"
+    assert templates.default_new_layout(d, "") == "Content"
+    # A built-in layout's edited master alone keeps the standard list.
+    d.layout_masters = [LayoutMaster(name="Title + content")]
+    assert "Comparison" in templates.deck_layout_names(d)

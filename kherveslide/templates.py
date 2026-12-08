@@ -288,12 +288,30 @@ def slide_layout_names() -> list[str]:
 
 
 def deck_layout_names(deck) -> list[str]:
-    """Every layout this presentation offers: its own (from PowerPoint, or
-    a built-in one whose master was edited) first, then kSlide's
-    built-in ones."""
+    """Every layout this presentation offers. With its own master (layouts
+    from PowerPoint), only those; otherwise kSlide's built-in ones (those
+    whose master was edited first)."""
     own = [lm.name for lm in getattr(deck, "layout_masters", []) or []
            if lm.name]
-    return own + [n for n in slide_layout_names() if n not in own]
+    builtin = slide_layout_names()
+    if any(n not in builtin for n in own):
+        # The presentation has its own master (from PowerPoint): only its
+        # layouts, as PowerPoint offers — not kSlide's standard ones.
+        return own
+    return own + [n for n in builtin if n not in own]
+
+
+def default_new_layout(deck, current: str = "") -> str:
+    """The layout New Slide uses when none is picked. With the
+    presentation's own master, as PowerPoint: the current slide's layout,
+    but after a title slide (the first layout) the next one; otherwise
+    kSlide's Blank."""
+    names = deck_layout_names(deck)
+    if not names or names[0] in slide_layout_names():
+        return "Blank"
+    if current in names and current != names[0]:
+        return current
+    return names[1] if len(names) > 1 else names[0]
 
 
 def new_slide_of_layout(deck, name: str) -> Slide:

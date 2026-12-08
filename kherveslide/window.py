@@ -4917,7 +4917,10 @@ class SlideWindow(QMainWindow):
         self._reload_all()
 
     def _add_slide(self):
-        self._add_slide_with_layout("Blank")
+        cur = self.deck.slides[self.current].layout \
+            if 0 <= self.current < len(self.deck.slides) else ""
+        self._add_slide_with_layout(
+            templates.default_new_layout(self.deck, cur))
 
     def _add_slide_with_layout(self, name="Blank", row=None):
         at = (self.current if row is None else row) + 1
@@ -4958,12 +4961,18 @@ class SlideWindow(QMainWindow):
                 m.hide()
                 m = m.parentWidget()
             on_pick(name)
-        for name in templates.deck_layout_names(self.deck):
-            act = QWidgetAction(menu)
-            row_w = _LayoutMenuRow(self._layout_pixmap(name), name)
-            row_w.activated.connect(lambda n=name: pick(n))
-            act.setDefaultWidget(row_w)
-            menu.addAction(act)
+        def fill():
+            # Filled as it opens: the presentation's layouts change (a
+            # PowerPoint master imported or pasted after the window opened).
+            menu.clear()
+            for name in templates.deck_layout_names(self.deck):
+                act = QWidgetAction(menu)
+                row_w = _LayoutMenuRow(self._layout_pixmap(name), name)
+                row_w.activated.connect(lambda n=name: pick(n))
+                act.setDefaultWidget(row_w)
+                menu.addAction(act)
+        fill()
+        menu.aboutToShow.connect(fill)
         return menu
 
     def _fill_new_slide_menu(self, menu, row=None):
