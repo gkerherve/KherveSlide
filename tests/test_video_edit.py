@@ -104,7 +104,8 @@ def test_trim_on_the_video_itself(qtbot=None):
     item.start_trim()
     assert item.trimming and item._bar_full()
     row, strip, done = item._trim_parts()
-    assert row.top() >= item._rect.bottom()        # under the video
+    assert item._bar_rect().top() >= item._rect.bottom()   # bar under it
+    assert row.top() >= item._bar_rect().bottom()        # trim under that
     assert row.height() <= item._bar_rect().height()
     item._trim_drag = "end"
 

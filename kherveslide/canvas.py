@@ -2360,7 +2360,7 @@ class VideoBoxItem(BoxItem):
         """(row, strip, done button) rects of the trim row: under the
         video, no taller than its bar, so it hides none of the picture."""
         k = self._k
-        r = self._rect
+        r = self._bar_rect()                 # under the play bar
         row = QRectF(r.left(), r.bottom() + 4 * k, r.width(),
                      self.BAR * k)
         done = QRectF(row.right() - 62 * k, row.top() + 5 * k, 56 * k,
@@ -2393,8 +2393,8 @@ class VideoBoxItem(BoxItem):
         r = self._rect
         k = self._k
         h = self.BAR * k
-        # over the bottom of the video, as the slideshow's
-        return QRectF(r.left(), r.bottom() - h, r.width(), h)
+        # under the video, so the bar hides none of the picture
+        return QRectF(r.left(), r.bottom() + 3 * k, r.width(), h)
 
     def _bar_parts(self):
         """(play button, scrubber, time) rects of the media bar."""
@@ -2409,6 +2409,8 @@ class VideoBoxItem(BoxItem):
 
     def boundingRect(self) -> QRectF:
         r = super().boundingRect()
+        if self.obj.path:
+            r = r.united(self._bar_rect().adjusted(-2, -2, 2, 2))
         if self.trimming:
             r = r.united(self._trim_parts()[0].adjusted(-2, -2, 2, 2))
         if self._crop is not None:
