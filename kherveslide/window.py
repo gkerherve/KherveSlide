@@ -4944,30 +4944,31 @@ class SlideWindow(QMainWindow):
         kind, opt, sec = transition_of(sl)
         if not kind:
             return
+        # Only the slide itself, where it sits on the canvas.
         vp = self.view.viewport()
-        new = vp.grab()
+        pr = self.view.mapFromScene(QRectF(
+            0, 0, self.scene.page_w, self.scene.page_h)).boundingRect()
+        pr = pr.intersected(vp.rect())
+        if pr.width() < 4 or pr.height() < 4:
+            return
+        self.scene.clearSelection()           # no handles in the picture
+        new = vp.grab(pr)
         old = QPixmap(new.size())
-        old.fill(QColor("#D1D4D8"))
+        old.fill(QColor("white"))
         if self.current > 0:
             try:
                 from .canvas import render_thumbnail
                 pm = render_thumbnail(self.deck.slides[self.current - 1],
-                                      self.deck, int(self.view.mapFromScene(
-                                          self.scene.sceneRect()).boundingRect()
-                                          .width()), with_master=True)
+                                      self.deck, pr.width(), with_master=True)
                 if pm is not None and not pm.isNull():
-                    old = QPixmap(new.size())
-                    old.fill(QColor("#D1D4D8"))
-                    pt = QPainter(old)
-                    pt.drawPixmap((old.width() - pm.width()) // 2,
-                                  (old.height() - pm.height()) // 2, pm)
-                    pt.end()
+                    old = pm.scaled(new.size(), Qt.IgnoreAspectRatio,
+                                    Qt.SmoothTransformation)
             except Exception:
                 pass
         from .slideshow import paint_transition
-        from PySide6.QtCore import QVariantAnimation
+        from PySide6.QtCore import QRect, QVariantAnimation
         cover = QLabel(vp)
-        cover.setGeometry(vp.rect())
+        cover.setGeometry(pr)
         cover.show()
         anim = QVariantAnimation(cover)
         anim.setStartValue(0.0)
@@ -4976,11 +4977,11 @@ class SlideWindow(QMainWindow):
 
         def step(v):
             pm = QPixmap(new.size())
-            pm.fill(QColor("#D1D4D8"))
+            pm.setDevicePixelRatio(new.devicePixelRatio())
+            pm.fill(QColor("black"))
             pt = QPainter(pm)
-            from PySide6.QtCore import QRect
             paint_transition(pt, kind, opt, float(v), old, new,
-                             QRect(0, 0, vp.width(), vp.height()))
+                             QRect(0, 0, pr.width(), pr.height()))
             pt.end()
             cover.setPixmap(pm)
         anim.valueChanged.connect(step)
