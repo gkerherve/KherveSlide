@@ -74,7 +74,11 @@ def save(deck: Deck, path: Path | str, tex="",
     packed = copy.deepcopy(deck)
     names: dict[str, str] = {}          # file on disk → media/ name
     used: set[str] = set()
-    tmp = Path(tempfile.mkstemp(suffix=".kslide", dir=str(path.parent))[1])
+    fd, tmp_name = tempfile.mkstemp(suffix=".kslide", dir=str(path.parent))
+    # Close mkstemp's handle at once: Windows will not replace or delete a
+    # file that is still open, so every save there failed.
+    os.close(fd)
+    tmp = Path(tmp_name)
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
             for o in _all_objects(packed):

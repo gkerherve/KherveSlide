@@ -9942,7 +9942,7 @@ class SlideWindow(QMainWindow):
             return path.name[:-len(".kslide.json")]
         return path.stem
 
-    def _write_deck_to(self, path: Path) -> None:
+    def _write_deck_to(self, path: Path, *, raise_errors: bool = False) -> None:
         """Write the presentation, then auto-commit (and push if a remote
         is configured). The ``.kslide`` JSON is the source of truth; a
         ``.tex`` beamer export is written alongside so ``git diff`` shows
@@ -9956,6 +9956,8 @@ class SlideWindow(QMainWindow):
             kslide_file.save(self.deck, path, serialize_deck,
                              getattr(self, "_save_src", None) or path.parent)
         except OSError as e:
+            if raise_errors:        # Claude over MCP: no dialog to block on
+                raise
             QMessageBox.warning(self, "Save", f"Could not save:\n{e}")
             return
         self._saved_snapshot = snapshot

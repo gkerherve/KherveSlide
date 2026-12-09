@@ -717,7 +717,10 @@ class ToolExecutor:
         if self._w.path is None:
             raise ToolError("The presentation has never been saved; pass "
                             "a path.")
-        self._w._write_deck_to(self._w.path)
+        try:
+            self._w._write_deck_to(self._w.path, raise_errors=True)
+        except OSError as e:
+            raise ToolError(f"Could not save: {e}")
         return {"ok": True, "file": str(self._w.path)}
 
     def _guard_unsaved(self, discard: bool):
