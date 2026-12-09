@@ -162,6 +162,19 @@ def _when(ts: float) -> str:
     return d.strftime("%d/%m/%Y")
 
 
+PPTX_HINT = ("Tip: drag a PowerPoint file (.pptx) onto this window to "
+             "reuse its template and theme — its colours, fonts, "
+             "backgrounds and slide layouts come with it.")
+
+
+def _hint(text: str) -> QLabel:
+    lab = QLabel(text)
+    lab.setWordWrap(True)
+    lab.setObjectName("PptxHint")
+    lab.setStyleSheet("color:#5C5C5C; background: transparent;")
+    return lab
+
+
 def _section(text: str) -> QLabel:
     lab = QLabel(text)
     f = lab.font()
@@ -500,6 +513,7 @@ class StartPage(QWidget):
         sa, lay = self._scroll()
         self._title_row(lay, "New")
         lay.addWidget(_section("Templates"))
+        lay.addWidget(_hint(PPTX_HINT))
         lay.addWidget(self.templates)
         lay.addWidget(_section("Example presentations"))
         lay.addWidget(self.examples)

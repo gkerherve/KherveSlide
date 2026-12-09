@@ -315,6 +315,12 @@ class Backstage(QWidget):
 
     def _page_new(self, lay) -> None:
         lay.addWidget(_heading("New"))
+        from .start_page import PPTX_HINT
+        tip = QLabel(PPTX_HINT)
+        tip.setWordWrap(True)
+        tip.setObjectName("PptxHint")
+        tip.setStyleSheet("color:#5C5C5C;")
+        lay.addWidget(tip)
         lay.addWidget(_Grid(self._new_buttons()))
         ex = self._examples()
         if ex:

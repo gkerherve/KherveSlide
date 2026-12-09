@@ -3234,3 +3234,8 @@ def test_simplify_keeps_corners_and_drops_the_rest():
     assert simplify(line) == [[0.0, 0.0], [1.0, 0.0]]
     vee = [[i / 50, abs(i - 25) / 25] for i in range(51)]
     assert len(simplify(vee)) == 3
+
+
+def test_new_pages_tell_about_dropping_a_pptx():
+    from kherveslide.start_page import PPTX_HINT
+    assert ".pptx" in PPTX_HINT and "template" in PPTX_HINT
