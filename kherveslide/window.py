@@ -790,6 +790,10 @@ class SlideWindow(QMainWindow):
         self.view_bar = ViewBar(self._show_menu)
         self.view_bar.viewChosen.connect(self.set_view_mode)
         self.view_bar.themeChosen.connect(self._set_presentation_theme)
+        # the switch darkens the whole window too, not only the slides
+        self.view_bar.themeChosen.connect(
+            lambda n: self._apply_named_theme(
+                "PowerPoint Dark" if n == "Dark" else "PowerPoint"))
         self.view_bar.slideshowRequested.connect(
             lambda: self.start_slideshow("full", True))
         self.view_bar.zoomOutRequested.connect(
@@ -9198,6 +9202,9 @@ class SlideWindow(QMainWindow):
         icons.set_dark(self._dark)
         self._refresh_icons()
         self.latex_view.set_dark(self._dark, t)
+        if self._ribbon is not None:
+            # palette() in the ribbon's style sheet is read when it is set
+            self._ribbon.apply_accent("#ED6C47" if self._dark else "#C43E1C")
         QSettings("kherveDOC", "KherveSlide").setValue("theme_name", name)
         act = self._theme_actions.get(name)
         if act is not None and not act.isChecked():
