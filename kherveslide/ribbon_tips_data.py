@@ -3701,3 +3701,85 @@ for _lbl, _what in (
     TIPS[f"{_lbl}|Shape Format ▸ Shape Options"] = {
         "title": _lbl, "what": _what,
         "latex": "The shape's TikZ fill, outline and opacity options."}
+
+# Video Format and Playback (as PowerPoint's video tabs).
+_VID = ("Nothing is re-encoded: the video file stays as it is and kSlide's "
+        "players (on the slide and in the Slideshow) apply the setting as "
+        "they play.")
+for _k, _title, _what, _latex in (
+    ("Play|Video Format ▸ Preview", "Play",
+     "Plays the video here on the slide, with its trim, crop and "
+     "corrections; click again to pause.", _VID),
+    ("Corrections|Video Format ▸ Adjust", "Corrections",
+     "Makes the video brighter or darker and raises or lowers its "
+     "contrast, in steps of 20 %.", _VID),
+    ("Reset Corrections|Video Format ▸ Adjust ▸ Corrections",
+     "Reset Corrections", "Puts the video's brightness and contrast back "
+     "as filmed.", _VID),
+    ("Poster Frame|Video Format ▸ Adjust", "Poster Frame",
+     "The picture the video shows before it plays, on the slide and in "
+     "the PDF: a frame of the video or an image from a file.",
+     "The poster is placed with \\includegraphics under the video's "
+     "click-to-play link."),
+    ("Current Frame|Video Format ▸ Adjust ▸ Poster Frame", "Current Frame",
+     "Play the video on the slide to the moment you want, then choose this "
+     "to make that frame its poster. It is saved as a picture beside the "
+     "video.", "The saved frame is placed with \\includegraphics."),
+    ("Image from File…|Video Format ▸ Adjust ▸ Poster Frame",
+     "Image from File", "Uses a picture of your choice as the video's "
+     "poster.", "The picture is placed with \\includegraphics."),
+    ("Reset|Video Format ▸ Adjust ▸ Poster Frame", "Reset",
+     "Removes the poster: the video shows a dark box with a play button "
+     "until it plays.", "A dark box with a play triangle."),
+    ("Reset Design|Video Format ▸ Adjust", "Reset Design",
+     "Takes back the video's crop and corrections.", _VID),
+    ("Bring Forward|Video Format ▸ Arrange", "Bring Forward",
+     "Moves the video one layer up, over the next object.",
+     "The objects are written in their stacking order."),
+    ("Send Backward|Video Format ▸ Arrange", "Send Backward",
+     "Moves the video one layer down, under the previous object.",
+     "The objects are written in their stacking order."),
+    ("Arrange|Video Format ▸ Arrange", "Arrange",
+     "Bring to front, send to back, group and ungroup.",
+     "The objects are written in their stacking order."),
+    ("Bring to Front|Video Format ▸ Arrange ▸ Arrange", "Bring to Front",
+     "Puts the video over every other object.",
+     "Written last on the slide."),
+    ("Send to Back|Video Format ▸ Arrange ▸ Arrange", "Send to Back",
+     "Puts the video under every other object.",
+     "Written first on the slide."),
+    ("Group|Video Format ▸ Arrange ▸ Arrange", "Group",
+     "Joins the selected objects so they move together.",
+     "Each object keeps its own place."),
+    ("Ungroup|Video Format ▸ Arrange ▸ Arrange", "Ungroup",
+     "Separates a group back into its objects.",
+     "Each object keeps its own place."),
+    ("Crop|Video Format ▸ Size", "Crop",
+     "Keeps only part of the video's picture, on the slide itself: the "
+     "whole frame shows faded round the video with black handles on its "
+     "edges — drag them, then press Enter or click elsewhere (Esc "
+     "cancels).",
+     "The poster is cropped the same way with \\adjincludegraphics trim "
+     "and clip. " + _VID),
+    ("Play|Playback ▸ Preview", "Play",
+     "Plays the video here on the slide, from its start time to its end "
+     "time; click again to pause.", _VID),
+    ("Trim Video|Playback ▸ Editing", "Trim Video",
+     "Chooses where the video starts and ends: drag the green and red "
+     "handles or type the times, and play the trimmed part to check it. "
+     "The same green and red markers are on the video's own bar on the "
+     "slide whenever it is selected — drag them there too.",
+     _VID),
+    ("Start|Playback ▸ Video Options", "Start",
+     "In the Slideshow, play the video when it is clicked or as soon as "
+     "its slide shows.", "The PDF keeps a click-to-open link."),
+    ("When Clicked On|Playback ▸ Video Options ▸ Start", "When Clicked On",
+     "The video waits on its first frame until it is clicked.", _VID),
+    ("Automatically|Playback ▸ Video Options ▸ Start", "Automatically",
+     "The video starts by itself when its slide shows in the Slideshow.",
+     _VID),
+    ("Loop until Stopped|Playback ▸ Video Options", "Loop until Stopped",
+     "Plays the video (its trimmed part) again and again until you stop "
+     "it or leave the slide.", _VID),
+):
+    TIPS[_k] = {"title": _title, "what": _what, "latex": _latex}

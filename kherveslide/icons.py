@@ -1106,6 +1106,43 @@ def delete_box() -> QIcon:
     return QIcon(px)
 
 
+def video_trim() -> QIcon:
+    """Trim Video: a film strip with its two trim markers."""
+    c = _W(); c.rect(2.5, 7, 19, 10, fill=_paper(), r=1)
+    c.fillrect(7, 7, 10, 10, _blue())
+    c.line(7, 4, 7, 20, color=_blue(), w=2)
+    c.line(17, 4, 17, 20, color=_blue(), w=2)
+    return c.done()
+
+
+def video_poster() -> QIcon:
+    """Poster Frame: a picture frame with a small play triangle."""
+    c = _W(); c.rect(2.5, 4.5, 19, 15, fill=_paper(), r=1.5)
+    c.poly([(5, 17), (10, 11), (14, 15), (16, 13), (19, 17)],
+           color=_blue(), fill=_blue(), lw=1)
+    c.dot(16.5, 8.5, r=1.6, color=_blue())
+    return c.done()
+
+
+def video_start() -> QIcon:
+    """Start: a play triangle with a clock hand."""
+    c = _W(); c.rect(3, 3, 18, 18, fill=_paper(), r=9)
+    c.poly([(10, 8), (16, 12), (10, 16)], color=_blue(), fill=_blue(),
+           lw=1)
+    return c.done()
+
+
+def video_loop() -> QIcon:
+    """Loop until Stopped: two arrows in a circle."""
+    c = _W()
+    c.rect(4, 6, 16, 12, r=6)
+    c.poly([(15, 3.5), (18.5, 6), (15, 8.5)], color=_blue(), fill=_blue(),
+           lw=1)
+    c.poly([(9, 15.5), (5.5, 18), (9, 20.5)], color=_blue(), fill=_blue(),
+           lw=1)
+    return c.done()
+
+
 def templates_icon() -> QIcon:
     """Grid of small slides — template gallery."""
     px, p = _new_canvas()

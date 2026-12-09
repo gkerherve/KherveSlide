@@ -367,6 +367,14 @@ def _video_face(obj: SlideVideo) -> str:
     h = f"{_fmt(obj.h)}\\TPVertModule"
     if obj.poster:
         poster = obj.poster.replace("\\", "/")
+        if _has_crop(obj):
+            # the same crop as the playing video (Video Format > Crop)
+            trim = (f"trim={{{_fmt(obj.crop_l)}\\width}} "
+                    f"{{{_fmt(obj.crop_b)}\\height}} "
+                    f"{{{_fmt(obj.crop_r)}\\width}} "
+                    f"{{{_fmt(obj.crop_t)}\\height}}")
+            return (f"\\adjincludegraphics[{trim},clip,width=\\linewidth,"
+                    f"height={h}]{{{poster}}}")
         return (f"\\includegraphics[width=\\linewidth,height={h}]"
                 f"{{{poster}}}")
     return ("{\\setlength{\\fboxsep}{0pt}\\colorbox[HTML]{262626}"
@@ -1348,7 +1356,9 @@ def serialize_deck(deck: Deck) -> str:
         lines.append("\\usetikzlibrary{arrows.meta}")
         if needs_shadow:
             lines.append("\\usetikzlibrary{shadows}")
-    if any(isinstance(o, SlidePicture) and _has_crop(o) for o in _all_objs):
+    if any((isinstance(o, SlidePicture) or (isinstance(o, SlideVideo)
+                                             and o.poster))
+           and _has_crop(o) for o in _all_objs):
         # adjustbox supplies \adjincludegraphics with \width-relative trim.
         lines.append("\\usepackage{adjustbox}")
     if any(isinstance(o, SlideTable) for o in _all_objs):

@@ -356,7 +356,46 @@ class SlideVideo:
     # until Stopped — kSlide's Slideshow plays the video over the PDF page.
     autoplay: bool = False
     loop: bool = False
+    # PowerPoint's Trim Video: play from trim_start to trim_end seconds
+    # (0 = to the end of the file).
+    trim_start: float = 0.0
+    trim_end: float = 0.0
+    # Crop: the fraction of the picture cut from each side.
+    crop_l: float = 0.0
+    crop_t: float = 0.0
+    crop_r: float = 0.0
+    crop_b: float = 0.0
+    # Corrections, -1..1 (0 = as filmed).
+    brightness: float = 0.0
+    contrast: float = 0.0
     type: str = "SlideVideo"
+
+
+def video_trim_ms(v, duration_ms: int = 0) -> tuple[int, int]:
+    """(start, end) in ms of a video's trimmed part; end is the file's
+    *duration_ms* (or 0 when unknown) when it is not trimmed."""
+    start = int(round(max(0.0, getattr(v, "trim_start", 0.0)) * 1000))
+    end = int(round(max(0.0, getattr(v, "trim_end", 0.0)) * 1000))
+    if duration_ms > 0:
+        start = min(start, max(0, duration_ms - 100))
+        end = duration_ms if end <= 0 else min(end, duration_ms)
+    if end and end <= start:
+        end = 0 if duration_ms <= 0 else duration_ms
+    return start, end
+
+
+def video_crop(v) -> tuple[float, float, float, float]:
+    """A video's crop (left, top, right, bottom fractions), with at least
+    a tenth of the picture left each way."""
+    l, t, r, b = (min(0.9, max(0.0, float(getattr(v, k, 0.0))))
+                  for k in ("crop_l", "crop_t", "crop_r", "crop_b"))
+    if l + r > 0.9:
+        k = 0.9 / (l + r)
+        l, r = l * k, r * k
+    if t + b > 0.9:
+        k = 0.9 / (t + b)
+        t, b = t * k, b * k
+    return l, t, r, b
 
 
 SlideObject = Union[SlideText, SlidePicture, SlideTable, SlideLine,
@@ -860,6 +899,12 @@ def _build_object(d: dict) -> SlideObject:
             group=int(d.get("group", 0)),
             autoplay=bool(d.get("autoplay", False)),
             loop=bool(d.get("loop", False)),
+            trim_start=max(0.0, float(d.get("trim_start", 0.0))),
+            trim_end=max(0.0, float(d.get("trim_end", 0.0))),
+            **{k: min(0.9, max(0.0, float(d.get(k, 0.0))))
+               for k in ("crop_l", "crop_t", "crop_r", "crop_b")},
+            brightness=min(1.0, max(-1.0, float(d.get("brightness", 0.0)))),
+            contrast=min(1.0, max(-1.0, float(d.get("contrast", 0.0)))),
         )
     raise ValueError(f"Unknown slide object type: {t!r}")
 

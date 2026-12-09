@@ -64,7 +64,9 @@ def test_video_playback_settings_survive_json(tmp_path):
         v, SlideVideo(path=str(tmp_path / "missing.mp4"))])])))
     got = page_videos(d.slides[0])
     assert got == [{"rect": (0.25, 0.25, 0.5, 0.45), "path": str(f),
-                    "autoplay": True, "loop": True}]
+                    "autoplay": True, "loop": True, "trim": (0.0, 0.0),
+                    "crop": (0.0, 0.0, 0.0, 0.0), "brightness": 0.0,
+                    "contrast": 0.0}]
 
 
 def test_video_box_placed_on_the_drawn_page():

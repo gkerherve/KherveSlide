@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QRect, Qt, QTimer, QUrl
+from PySide6.QtCore import QRect, QRectF, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QHBoxLayout, QSlider, QToolButton,
                                QVBoxLayout, QWidget)
+
+from .model import video_crop, video_trim_ms
 
 
 def available() -> bool:
@@ -35,8 +37,141 @@ def page_videos(slide) -> list[dict]:
         if isinstance(o, SlideVideo) and o.path and os.path.isfile(o.path):
             out.append({"rect": (o.x, o.y, o.w, o.h), "path": o.path,
                         "autoplay": bool(getattr(o, "autoplay", False)),
-                        "loop": bool(getattr(o, "loop", False))})
+                        "loop": bool(getattr(o, "loop", False)),
+                        "trim": (o.trim_start, o.trim_end),
+                        "crop": video_crop(o),
+                        "brightness": o.brightness,
+                        "contrast": o.contrast})
     return out
+
+
+class _Look:
+    """The look fields of a video, from a SlideVideo or a slideshow info
+    dict alike."""
+
+    def __init__(self, src) -> None:
+        g = (src.get if isinstance(src, dict)
+             else lambda k, d=None: getattr(src, k, d))
+        if isinstance(src, dict):
+            self.trim_start, self.trim_end = src.get("trim", (0.0, 0.0))
+            self.crop = tuple(src.get("crop", (0.0, 0.0, 0.0, 0.0)))
+        else:
+            self.trim_start = float(g("trim_start", 0.0) or 0.0)
+            self.trim_end = float(g("trim_end", 0.0) or 0.0)
+            self.crop = video_crop(src)
+        self.brightness = float(g("brightness", 0.0) or 0.0)
+        self.contrast = float(g("contrast", 0.0) or 0.0)
+        self.loop = bool(g("loop", False))
+
+
+def adjust_image(img, brightness: float, contrast: float):
+    """*img* (QImage or QPixmap) with PowerPoint-style corrections: more
+    contrast blends the picture over itself in Overlay mode, less fades it
+    to grey; brightness lays white or black over it."""
+    from PySide6.QtGui import QImage, QPixmap
+    if not brightness and not contrast:
+        return img
+    was_pm = isinstance(img, QPixmap)
+    out = (img.toImage() if was_pm else QImage(img)).convertToFormat(
+        QImage.Format_ARGB32_Premultiplied)
+    src = QImage(out)
+    p = QPainter(out)
+    if contrast > 0:
+        p.setOpacity(min(1.0, contrast))
+        p.setCompositionMode(QPainter.CompositionMode_Overlay)
+        p.drawImage(0, 0, src)
+        p.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+    elif contrast < 0:
+        p.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+        p.setOpacity(min(1.0, -contrast) * 0.85)
+        p.fillRect(out.rect(), QColor(128, 128, 128))
+    p.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+    if brightness:
+        p.setOpacity(min(1.0, abs(brightness)) * 0.8)
+        p.fillRect(out.rect(), QColor(255, 255, 255) if brightness > 0
+                   else QColor(0, 0, 0))
+    p.end()
+    return QPixmap.fromImage(out) if was_pm else out
+
+
+def _look_effect(look):
+    """A graphics effect giving a video item its corrections, or None."""
+    if not look.brightness and not look.contrast:
+        return None
+    from PySide6.QtWidgets import QGraphicsEffect
+
+    class LookEffect(QGraphicsEffect):
+        def draw(self, painter):
+            r = self.sourceBoundingRect(Qt.LogicalCoordinates)
+            pm = self.sourcePixmap(Qt.LogicalCoordinates)
+            if isinstance(pm, tuple):
+                pm = pm[0]
+            if pm.isNull():
+                self.drawSource(painter)
+                return
+            painter.drawPixmap(r, adjust_image(pm, look.brightness,
+                                               look.contrast),
+                               QRectF(pm.rect()))
+    return LookEffect()
+
+
+def frame_items(look, rect, parent=None):
+    """(clip item, video item) showing a video cropped by *look* in
+    *rect* (QRectF): the video is drawn larger inside a clipping frame
+    so only the kept part shows, stretched to the frame."""
+    from PySide6.QtCore import QRectF, QSizeF
+    from PySide6.QtWidgets import QGraphicsItem, QGraphicsRectItem
+    from PySide6.QtMultimediaWidgets import QGraphicsVideoItem
+    clip = QGraphicsRectItem(QRectF(0, 0, rect.width(), rect.height()),
+                             parent)
+    clip.setPen(Qt.NoPen)
+    clip.setFlag(QGraphicsItem.ItemClipsChildrenToShape, True)
+    clip.setAcceptedMouseButtons(Qt.NoButton)
+    clip.setPos(rect.topLeft())
+    vi = QGraphicsVideoItem(clip)
+    vi.setAcceptedMouseButtons(Qt.NoButton)
+    l, t, r, b = look.crop
+    if any(look.crop):
+        vi.setAspectRatioMode(Qt.IgnoreAspectRatio)
+    else:
+        vi.setAspectRatioMode(Qt.KeepAspectRatio)
+    W = rect.width() / max(0.1, 1 - l - r)
+    H = rect.height() / max(0.1, 1 - t - b)
+    vi.setSize(QSizeF(W, H))
+    vi.setPos(-l * W, -t * H)
+    eff = _look_effect(look)
+    if eff is not None:
+        vi.setGraphicsEffect(eff)
+    clip._video = vi             # keep the wrapper (and its sink) alive
+    return clip, vi
+
+
+def apply_trim(player, look, on_end=None) -> None:
+    """Make *player* play only the trimmed part: start at trim_start, and
+    at trim_end go back to the start (loop) or stop there (on_end)."""
+    def start_ms():
+        return video_trim_ms(look, int(player.duration() or 0))[0]
+
+    def seek_start(*_):
+        if start_ms() and player.position() < start_ms():
+            player.setPosition(start_ms())
+    player.durationChanged.connect(seek_start)
+
+    def check(pos):
+        s, e = video_trim_ms(look, int(player.duration() or 0))
+        if s and pos < s - 150:
+            player.setPosition(s)      # never before the trimmed start
+            return
+        if e and pos >= e:
+            if look.loop:
+                player.setPosition(s)
+            else:
+                player.pause()
+                player.setPosition(e)
+                if on_end:
+                    on_end()
+    player.positionChanged.connect(check)
+    player._look = look
 
 
 def first_frame(path: str, timeout_ms: int = 4000):
@@ -122,7 +257,7 @@ class VideoOverlay(QWidget):
         super().__init__(parent)
         from PySide6.QtWidgets import (QGraphicsScene, QGraphicsView,
                                        QLabel)
-        from PySide6.QtMultimediaWidgets import QGraphicsVideoItem
+        from PySide6.QtCore import QRectF
         self.setFocusPolicy(Qt.NoFocus)
         self.setMouseTracking(True)
         self.setCursor(Qt.PointingHandCursor)
@@ -137,11 +272,15 @@ class VideoOverlay(QWidget):
         self.view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.view.setFocusPolicy(Qt.NoFocus)
         self.view.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.item = QGraphicsVideoItem()
-        self.item.setAspectRatioMode(Qt.KeepAspectRatio)
-        self.scene.addItem(self.item)
-        self.player = _make_player(self, info["path"], info.get("loop"))
+        self.look = _Look(info)
+        self.clip, self.item = frame_items(self.look, QRectF(0, 0, 10, 10))
+        self.scene.addItem(self.clip)
+        # trimmed videos loop by hand (apply_trim), not with setLoops
+        trimmed = bool(self.look.trim_start or self.look.trim_end)
+        self.player = _make_player(self, info["path"],
+                                   info.get("loop") and not trimmed)
         self.player.setVideoOutput(self.item)
+        apply_trim(self.player, self.look)
         self.big = QLabel(self)               # the big play button
         self.big.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.big.setAlignment(Qt.AlignCenter)
@@ -206,15 +345,21 @@ class VideoOverlay(QWidget):
         a.setMuted(not a.isMuted())
         self.mute.setText("🔇" if a.isMuted() else "🔊")
 
+    def _span(self) -> tuple[int, int]:
+        d = int(self.player.duration() or 0)
+        s, e = video_trim_ms(self.look, d)
+        return s, (e or d)
+
     def _dur(self, d: int) -> None:
-        self.seek.setRange(0, int(d))
+        s, e = self._span()
+        self.seek.setRange(s, e)
         self._pos(self.player.position())
 
     def _pos(self, ms: int) -> None:
         if not self.seek.isSliderDown():
             self.seek.setValue(int(ms))
-        d = self.player.duration()
-        self.time.setText(f"{_clock(ms)} / −{_clock(max(0, d - ms))}")
+        s, e = self._span()
+        self.time.setText(f"{_clock(ms - s)} / −{_clock(max(0, e - ms))}")
 
     def _sync(self) -> None:
         playing = self.playing()
@@ -245,13 +390,23 @@ class VideoOverlay(QWidget):
         self.scene.setSceneRect(QRectF(0, 0, w, vh))
         self.view.setSceneRect(QRectF(0, 0, w, vh))
         ns = self.item.nativeSize()
+        l, t, r, b = self.look.crop
         if ns.width() > 0 and ns.height() > 0:
-            k = min(w / ns.width(), vh / ns.height())
-            fw, fh = ns.width() * k, ns.height() * k
+            nw = ns.width() * (1 - l - r)
+            nh = ns.height() * (1 - t - b)
+            k = min(w / nw, vh / nh)
+            fw, fh = nw * k, nh * k
         else:
             fw, fh = w, vh
-        self.item.setSize(QSizeF(fw, fh))
-        self.item.setPos((w - fw) / 2, (vh - fh) / 2)
+        self.clip.setRect(QRectF(0, 0, fw, fh))
+        self.clip.setPos((w - fw) / 2, (vh - fh) / 2)
+        if any(self.look.crop) or ns.width() <= 0:
+            W, H = fw / max(0.1, 1 - l - r), fh / max(0.1, 1 - t - b)
+            self.item.setSize(QSizeF(W, H))
+            self.item.setPos(-l * W, -t * H)
+        else:
+            self.item.setSize(QSizeF(fw, fh))
+            self.item.setPos(0, 0)
         self.bar.setGeometry(0, h - self.BAR, w, self.BAR)
         self.view.setGeometry(0, 0, w, vh)
         self.big.move((w - self.big.width()) // 2,
@@ -282,7 +437,6 @@ def place(rect_frac, page: QRect) -> QRect:
 def canvas_player(item):
     """Start (or stop) playing *item*'s video in place on the canvas: a
     QGraphicsVideoItem over the box. Returns True if it is now playing."""
-    from PySide6.QtMultimediaWidgets import QGraphicsVideoItem
     p = getattr(item, "_player", None)
     if p is not None:
         stop_canvas_player(item)
@@ -290,15 +444,15 @@ def canvas_player(item):
     path = item.obj.path
     if not path or not os.path.isfile(path):
         return False
-    vi = QGraphicsVideoItem(item)
-    vi.setAcceptedMouseButtons(Qt.NoButton)
-    vi.setAspectRatioMode(Qt.KeepAspectRatio)
-    vi.setPos(item._rect.topLeft())
-    vi.setSize(item._rect.size())
-    player = _make_player(None, path, bool(getattr(item.obj, "loop", False)))
+    look = _Look(item.obj)
+    clip, vi = frame_items(look, item._rect, item)
+    trimmed = bool(look.trim_start or look.trim_end)
+    player = _make_player(None, path, look.loop and not trimmed)
     player.setVideoOutput(vi)
+    apply_trim(player, look, on_end=lambda it=item: QTimer.singleShot(
+        0, lambda: stop_canvas_player(it)))
     player.play()
-    item._player, item._video_item = player, vi
+    item._player, item._video_item = player, clip
     player.mediaStatusChanged.connect(
         lambda st, it=item: _ended(it, st))
     item.prepareGeometryChange()

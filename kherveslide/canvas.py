@@ -2217,9 +2217,116 @@ class VideoBoxItem(BoxItem):
         return True                # a video keeps its proportions
 
     def _handle_rects(self):
-        # Corners only: a video grows or shrinks as a whole.
+        # Corners only: a video grows or shrinks as a whole (all eight
+        # while it is being cropped).
+        if getattr(self, "_crop", None) is not None:
+            return super()._handle_rects()
         return {k: v for k, v in super()._handle_rects().items()
                 if k in (TL, TR, BL, BR)}
+
+    # -- Crop, on the video itself (as a picture's) ----------------------
+    cropFinished = Signal()
+    _crop = None
+    _crop_handle = None
+    _crop_frame = None
+    in_crop = PictureBoxItem.in_crop
+    finish_crop = PictureBoxItem.finish_crop
+    _crop_drag = PictureBoxItem._crop_drag
+
+    def start_crop(self, frame: QPixmap | None = None) -> bool:
+        """Crop mode: the whole frame faded round the box, black handles
+        on its edges; Enter, a double-click or a click elsewhere keeps
+        it, Escape takes it back."""
+        self.stop_play()
+        self._crop_frame = frame
+        return PictureBoxItem.start_crop(self)
+
+    def _paint_crop(self, painter) -> None:
+        full = self._crop["full"].translated(-self.pos())
+        pm = self._crop_frame
+        if pm is not None and not pm.isNull():
+            from .video_player import adjust_image
+            pm = adjust_image(pm, self.obj.brightness, self.obj.contrast)
+        else:
+            pm = QPixmap(max(1, int(full.width())), max(1, int(full.height())))
+            pm.fill(QColor(38, 38, 38))
+        painter.save()
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        painter.setOpacity(0.35)
+        painter.drawPixmap(full, pm, QRectF(pm.rect()))
+        painter.setOpacity(1.0)
+        sx = pm.width() / full.width()
+        sy = pm.height() / full.height()
+        painter.drawPixmap(self._rect, pm, QRectF(
+            (self._rect.left() - full.left()) * sx,
+            (self._rect.top() - full.top()) * sy,
+            self._rect.width() * sx, self._rect.height() * sy))
+        painter.restore()
+        # the same black handles and outlines as a picture's crop
+        saved = self.obj.path
+        try:
+            self.obj.path = ""        # PictureBoxItem's draws no picture
+            PictureBoxItem._paint_crop(self, painter)
+        finally:
+            self.obj.path = saved
+
+    def keyPressEvent(self, event):
+        if self._crop is not None and event.key() in (
+                Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape):
+            self.finish_crop(event.key() != Qt.Key_Escape)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if self._crop is not None:
+            self.finish_crop(True)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    # -- Trim, on the media bar: green start and red end markers ---------
+    _trim_drag = None
+    _dur_ms = 0
+
+    def _duration(self) -> int:
+        """The file's length in ms (read once, without playing it)."""
+        p = self._player
+        if p is not None and p.duration() > 0:
+            self._dur_ms = int(p.duration())
+        if not self._dur_ms and not getattr(self, "_probe", None) \
+                and self.obj.path:
+            try:
+                import os
+                from PySide6.QtCore import QUrl
+                from PySide6.QtMultimedia import QMediaPlayer
+                pr = QMediaPlayer()
+                self._probe = pr
+
+                def got(d, pr=pr):
+                    if d > 0:
+                        self._dur_ms = int(d)
+                        self.update()
+                pr.durationChanged.connect(got)
+                pr.setSource(QUrl.fromLocalFile(os.path.abspath(
+                    self.obj.path)))
+            except Exception:
+                self._probe = False
+        return self._dur_ms
+
+    def _trim_x(self, ms: int) -> float:
+        _p, scrub, _t = self._bar_parts()
+        d = self._duration()
+        return scrub.left() + (ms / d if d else 0) * scrub.width()
+
+    def _trim_marks(self):
+        """(start x, end x) of the trim markers, or None (no length)."""
+        from .model import video_trim_ms
+        d = self._duration()
+        if not d:
+            return None
+        a, b = video_trim_ms(self.obj, d)
+        return self._trim_x(a), self._trim_x(b or d)
 
     def _bar_shown(self) -> bool:
         return bool(self.obj.path) and (
@@ -2243,7 +2350,11 @@ class VideoBoxItem(BoxItem):
     def boundingRect(self) -> QRectF:
         r = super().boundingRect()
         if self.obj.path:
-            r = r.united(self._bar_rect().adjusted(-2, -2, 2, 2))
+            r = r.united(self._bar_rect().adjusted(-2, -12, 2, 2))
+        if self._crop is not None:
+            m = HANDLE + 2
+            r = r.united(self._crop["full"].translated(-self.pos())
+                         .adjusted(-m, -m, m, m))
         return r
 
     def playing(self) -> bool:
@@ -2281,11 +2392,34 @@ class VideoBoxItem(BoxItem):
             return
         _play, scrub, _t = self._bar_parts()
         f = min(1.0, max(0.0, (x - scrub.left()) / scrub.width()))
-        p.setPosition(int(f * p.duration()))
+        a, b = self._span()
+        if self._bar_full():
+            a, b = 0, self._duration()
+            sa, sb = self._span()
+            p.setPosition(int(min(sb, max(sa, f * b))))
+        else:
+            p.setPosition(int(a + f * (b - a)))
         self.update()
+
+    def _bar_full(self) -> bool:
+        """The bar spans the whole file (with the trim markers) while the
+        video is selected; else only the trimmed part."""
+        return self.isSelected() and self._duration() > 0
+
+    def _span(self) -> tuple[int, int]:
+        """(start, end) ms of the part that plays (Trim Video)."""
+        from .model import video_trim_ms
+        p = self._player
+        d = int(p.duration() or 0) if p is not None else 0
+        a, b = video_trim_ms(self.obj, d)
+        return a, (b or d)
 
     def mousePressEvent(self, event):
         pos = event.pos()
+        if self._crop is not None:
+            self._crop_handle = self._handle_at(pos)
+            event.accept()
+            return
         if event.button() == Qt.LeftButton and self.obj.path:
             play, scrub, _t = self._bar_parts()
             c, r = self._badge()
@@ -2297,6 +2431,15 @@ class VideoBoxItem(BoxItem):
                 self.setSelected(True)
                 event.accept()
                 return
+            marks = self._trim_marks() if self._bar_full() else None
+            if marks and scrub.adjusted(-8, -6, 8, 6).contains(pos):
+                which = min((abs(pos.x() - marks[0]), "start"),
+                            (abs(pos.x() - marks[1]), "end"))
+                if which[0] <= 9:
+                    self._trim_drag = which[1]
+                    self.setSelected(True)
+                    event.accept()
+                    return
             if scrub.adjusted(0, -4, 0, 4).contains(pos):
                 self._scrubbing = True
                 self._seek_to(pos.x())
@@ -2309,6 +2452,32 @@ class VideoBoxItem(BoxItem):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        if self._trim_drag:
+            _p, scrub, _t = self._bar_parts()
+            d = self._duration()
+            f = min(1.0, max(0.0, (event.pos().x() - scrub.left())
+                             / scrub.width()))
+            sec = round(f * d / 1000, 2)
+            o = self.obj
+            end = o.trim_end or d / 1000
+            if self._trim_drag == "start":
+                o.trim_start = max(0.0, min(sec, end - 0.2))
+            else:
+                e = max(sec, o.trim_start + 0.2)
+                o.trim_end = 0.0 if e >= d / 1000 - 0.02 else e
+            if self._player is not None:      # show the frame there
+                self._player.pause()
+                self._player.setPosition(int(
+                    (o.trim_start if self._trim_drag == "start"
+                     else (o.trim_end or d / 1000)) * 1000))
+            self.update()
+            event.accept()
+            return
+        if self._crop is not None:
+            if self._crop_handle is not None:
+                self._crop_drag(event.scenePos())
+            event.accept()
+            return
         if self._scrubbing:
             self._seek_to(event.pos().x())
             event.accept()
@@ -2316,6 +2485,15 @@ class VideoBoxItem(BoxItem):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        if self._trim_drag:
+            self._trim_drag = None
+            self.geometryChanged.emit()        # one undo step
+            event.accept()
+            return
+        if self._crop is not None:
+            self._crop_handle = None
+            event.accept()
+            return
         if self._scrubbing:
             self._scrubbing = False
             event.accept()
@@ -2329,8 +2507,10 @@ class VideoBoxItem(BoxItem):
             return
         from .video_player import _clock
         p = self._player
-        pos = p.position() if p is not None else 0
-        dur = p.duration() if p is not None else 0
+        a, b = self._span()
+        full = self._bar_full()
+        pos = max(0, (p.position() if p is not None else a) - a)
+        dur = max(0, b - a)
         play, scrub, time = self._bar_parts()
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing, True)
@@ -2350,12 +2530,28 @@ class VideoBoxItem(BoxItem):
         painter.setBrush(QColor("#6B6B6B"))
         painter.drawRoundedRect(QRectF(scrub.left(), y - 3, scrub.width(),
                                        6), 3, 3)
-        f = pos / dur if dur > 0 else 0.0
-        kx = scrub.left() + f * scrub.width()
-        painter.setBrush(QColor("white"))
-        painter.drawRoundedRect(QRectF(scrub.left(), y - 3,
-                                       kx - scrub.left(), 6), 3, 3)
-        painter.drawEllipse(QPointF(kx, y), 8, 8)
+        if full:
+            # the whole file: the kept part light, the trimmed-off parts
+            # dark, a green start and a red end marker to drag
+            d = self._duration()
+            x0, x1 = self._trim_marks()
+            painter.setBrush(QColor("#B8B8B8"))
+            painter.drawRect(QRectF(x0, y - 3, x1 - x0, 6))
+            kx = scrub.left() + ((a + pos) / d) * scrub.width()
+            painter.setBrush(QColor("white"))
+            painter.drawRoundedRect(QRectF(x0, y - 3, max(0, kx - x0), 6),
+                                    3, 3)
+            painter.drawEllipse(QPointF(kx, y), 6, 6)
+            for x, col in ((x0, "#2ECC40"), (x1, "#FF4136")):
+                painter.setBrush(QColor(col))
+                painter.drawRoundedRect(QRectF(x - 3.5, y - 11, 7, 22), 2, 2)
+        else:
+            f = pos / dur if dur > 0 else 0.0
+            kx = scrub.left() + f * scrub.width()
+            painter.setBrush(QColor("white"))
+            painter.drawRoundedRect(QRectF(scrub.left(), y - 3,
+                                           kx - scrub.left(), 6), 3, 3)
+            painter.drawEllipse(QPointF(kx, y), 8, 8)
         painter.setPen(QColor("white"))
         ft = painter.font()
         ft.setPixelSize(15)
@@ -2365,6 +2561,9 @@ class VideoBoxItem(BoxItem):
         painter.restore()
 
     def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemSelectedHasChanged and not value \
+                and self._crop is not None:
+            self.finish_crop(True)          # a click elsewhere keeps it
         if change == QGraphicsItem.ItemSceneHasChanged and value is None \
                 and self._player is not None:
             from . import video_player
@@ -2376,17 +2575,34 @@ class VideoBoxItem(BoxItem):
             self._pix_path = self.obj.poster
             pm = QPixmap(self.obj.poster) if self.obj.poster else QPixmap()
             self._pix = pm if not pm.isNull() else None
-        return self._pix
+            self._look_key = None
+        key = (self.obj.brightness, self.obj.contrast)
+        if self._pix is not None and key != getattr(self, "_look_key", None):
+            from .video_player import adjust_image
+            self._look_key = key
+            self._pix_look = adjust_image(self._pix, *key)
+        return getattr(self, "_pix_look", None) if self._pix else None
 
     def paint(self, painter, option, widget=None):
+        if self._crop is not None:
+            self._paint_crop(painter)
+            return
         pm = self._poster()
         if pm is not None:
             painter.save()
             painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
-            painter.drawPixmap(self._rect, pm, QRectF(pm.rect()))
+            from .model import video_crop
+            l, t, r, b = video_crop(self.obj)
+            W, H = pm.width(), pm.height()
+            painter.drawPixmap(self._rect, pm, QRectF(
+                l * W, t * H, W * (1 - l - r), H * (1 - t - b)))
             painter.restore()
         else:
             painter.fillRect(self._rect, QColor(38, 38, 38))
+        if self._player is not None:
+            self._paint_bar(painter)
+            self._paint_selection(painter)
+            return
         # Play badge: translucent disc + white triangle, centred.
         r = min(self._rect.width(), self._rect.height()) * 0.18
         cx, cy = self._rect.center().x(), self._rect.center().y()

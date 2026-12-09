@@ -2045,6 +2045,7 @@ class SlideWindow(QMainWindow):
             arrange_btn, align_btn, rotate])
         pf = rb.add_contextual_tab("Picture Format", "picture")
         self._build_picture_tab(pf, A, arrange_btn)
+        self._build_video_tabs(rb, A, arrange_btn)
         self._build_box_tab(rb, A)
         # The selected kTeX element's own tab (Timeline, Chart Design…).
         self._element_tab = None
@@ -2376,6 +2377,8 @@ class SlideWindow(QMainWindow):
                 kind = "element"
             elif isinstance(obj, SlidePicture):
                 kind = "picture"
+            elif isinstance(obj, SlideVideo):
+                kind = "video"
             elif isinstance(obj, SlideTable):
                 kind = "table"
             elif isinstance(obj, SlideText) and callout_kind(obj):
@@ -4606,6 +4609,201 @@ class SlideWindow(QMainWindow):
             M(icons.pic_size, "Size", size,
               "The picture's size on the slide, as a share of its width"),
             edit], rows=self._size_rows("pf"), text=True)
+
+    # ── Video Format and Playback, as PowerPoint's ────────────────────
+    def _build_video_tabs(self, rb, A, arrange_btn):
+        from .ribbon import menu_action
+
+        def menu(items):
+            m = QMenu(self)
+            m.setToolTipsVisible(True)
+            for it in items:
+                if it is None:
+                    m.addSeparator()
+                elif isinstance(it[1], list):
+                    m.addMenu(menu(it[1])).setText(it[0])
+                else:
+                    m.addAction(it[0], it[1])
+            return m
+
+        def M(factory, text, m, tip):
+            a = menu_action(factory(), text, m, self)
+            a.setToolTip(tip)
+            self._themed_icons.append((a, factory))
+            return a
+
+        def setter(**kw):
+            return lambda: self._vid_set(**kw)
+
+        pct = lambda v: f"{'+' if v > 0 else ''}{v}%"  # noqa: E731
+        corrections = menu([
+            ("Brightness", [(pct(v), setter(brightness=v / 100))
+                            for v in (-40, -20, 0, 20, 40)]),
+            ("Contrast", [(pct(v), setter(contrast=v / 100))
+                          for v in (-40, -20, 0, 20, 40)]),
+            None,
+            ("Reset Corrections", setter(brightness=0.0, contrast=0.0))])
+        poster = menu([
+            ("Current Frame", self._video_poster_now),
+            ("Image from File…", self._video_poster_file),
+            None,
+            ("Reset", self._video_poster_reset)])
+        crop = A(icons.pic_crop, "Crop", self._video_crop)
+        crop.setToolTip("Keep only part of the video's picture: drag the "
+                        "black handles on its edges")
+        reset = A(icons.pic_reset, "Reset Design", setter(
+            brightness=0.0, contrast=0.0, crop_l=0.0, crop_t=0.0,
+            crop_r=0.0, crop_b=0.0))
+        reset.setToolTip("Take back the crop and every correction")
+        play = A(icons.play, "Play", self._video_play)
+        play.setToolTip("Play or pause the video here on the slide")
+        vf = rb.add_contextual_tab("Video Format", "video")
+        vf.add_group("Preview", large=[play])
+        vf.add_group("Adjust", large=[
+            M(icons.pic_corrections, "Corrections", corrections,
+              "Brightness and contrast of the video"),
+            M(icons.video_poster, "Poster Frame", poster,
+              "The picture shown before the video plays (and in the PDF)"),
+            reset])
+        vf.add_group("Arrange", large=[
+            A(icons.to_front, "Bring Forward", lambda: self._zorder("raise")),
+            A(icons.to_back, "Send Backward", lambda: self._zorder("lower")),
+            arrange_btn])
+        vf.add_group("Size", large=[crop])
+        play2 = A(icons.play, "Play", self._video_play)
+        play2.setToolTip("Play or pause the video here on the slide")
+        trim = A(icons.video_trim, "Trim Video", self._video_trim)
+        trim.setToolTip("Choose where the video starts and ends")
+        start = M(icons.video_start, "Start", menu([
+            ("When Clicked On", setter(autoplay=False)),
+            ("Automatically", setter(autoplay=True))]),
+            "Play the video when it is clicked, or as soon as the slide "
+            "shows in the Slideshow")
+        loop = A(icons.video_loop, "Loop until Stopped", self._video_loop)
+        loop.setToolTip("Play the video again and again until you stop it")
+        pb = rb.add_contextual_tab("Playback", "video")
+        pb.add_group("Preview", large=[play2])
+        pb.add_group("Editing", large=[trim])
+        pb.add_group("Video Options", large=[start, loop])
+
+    def _sel_video(self):
+        item = self._selected_item()
+        if item is None or not isinstance(item.obj, SlideVideo):
+            return None
+        return item
+
+    def _video_changed(self, item) -> None:
+        if getattr(item, "_player", None) is not None:
+            item.stop_play()       # the next play uses the new settings
+        item._pix_path = None
+        item.update()
+        self._touch_current()
+
+    def _vid_set(self, **fields) -> None:
+        """Set fields of the selected video (one undo step)."""
+        item = self._sel_video()
+        if item is None:
+            return
+        for k, v in fields.items():
+            setattr(item.obj, k, v)
+        self._video_changed(item)
+        self._sync_ribbon_context()
+
+    def _video_play(self) -> None:
+        item = self._sel_video()
+        if item is not None:
+            item.toggle_play()
+
+    def _video_loop(self) -> None:
+        item = self._sel_video()
+        if item is not None:
+            self._vid_set(loop=not item.obj.loop)
+            self.statusBar().showMessage(
+                "Loop until Stopped: " + ("on" if item.obj.loop else "off"),
+                3000)
+
+    def _video_trim(self) -> None:
+        item = self._sel_video()
+        if item is None or not item.obj.path:
+            return
+        from .video_edit import TrimDialog
+        item.stop_play()
+        dlg = TrimDialog(item.obj, self)
+        if dlg.exec():
+            s, e = dlg.times()
+            self._vid_set(trim_start=s, trim_end=e)
+
+    def _video_frame(self, item):
+        """A picture of the video: the frame playing now, else its poster,
+        else its first frame."""
+        vi = getattr(item, "_video_item", None)
+        if vi is not None:
+            for ch in [getattr(vi, "_video", None)] + vi.childItems():
+                try:
+                    img = ch.videoSink().videoFrame().toImage()
+                    if not img.isNull():
+                        return QPixmap.fromImage(img)
+                except Exception:
+                    pass
+        if item.obj.poster and os.path.isfile(item.obj.poster):
+            return QPixmap(item.obj.poster)
+        try:
+            from .video_player import first_frame
+            data, _ = first_frame(item.obj.path)
+            if data:
+                pm = QPixmap()
+                pm.loadFromData(data)
+                return pm
+        except Exception:
+            pass
+        return None
+
+    def _video_crop(self) -> None:
+        item = self._sel_video()
+        if item is None:
+            return
+        # PowerPoint's Crop, on the video itself: black handles on its
+        # edges over the whole frame (faded where it is cut off)
+        frame = self._video_frame(item)
+        if item.start_crop(frame):
+            self.statusBar().showMessage(
+                "Crop: drag the black handles — Enter or a click elsewhere "
+                "keeps it, Esc cancels", 6000)
+
+    def _video_poster_now(self) -> None:
+        item = self._sel_video()
+        if item is None or not item.obj.path:
+            return
+        pm = self._video_frame(item) if getattr(
+            item, "_player", None) is not None else None
+        if pm is None:
+            self.statusBar().showMessage(
+                "Play the video to the frame you want, then choose "
+                "Poster Frame ▸ Current Frame", 6000)
+            return
+        base = Path(item.obj.path)
+        n = 1
+        while (base.parent / f"{base.stem}_poster{n}.png").exists():
+            n += 1
+        out = base.parent / f"{base.stem}_poster{n}.png"
+        if not pm.save(str(out), "PNG"):
+            self.statusBar().showMessage("Could not save the poster frame",
+                                         5000)
+            return
+        self._vid_set(poster=str(out))
+
+    def _video_poster_file(self) -> None:
+        item = self._sel_video()
+        if item is None:
+            return
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose the poster image", "",
+            "Images (*.png *.jpg *.jpeg *.bmp *.gif)")
+        if path:
+            self._vid_set(poster=path)
+
+    def _video_poster_reset(self) -> None:
+        self._vid_set(poster="")
 
     def _sel_picture(self):
         item = self._selected_item()
