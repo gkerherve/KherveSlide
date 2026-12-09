@@ -2595,6 +2595,41 @@ class VideoBoxItem(BoxItem):
             QPointF(c.x() + r * 0.5, c.y())]))
         painter.restore()
 
+    def _paint_caption(self, painter) -> None:
+        """The captions (Playback ▸ Insert Captions) while it plays."""
+        look = getattr(self, "_look", None)
+        p = self._player
+        if p is None or look is None or not look.cues:
+            return
+        from .model import caption_at
+        text = caption_at(look.cues, int(p.position()))
+        if not text:
+            return
+        k = self._k
+        painter.save()
+        ft = painter.font()
+        ft.setPixelSize(max(1, int(18 * k)))
+        painter.setFont(ft)
+        r = self._rect
+        box = painter.boundingRect(QRectF(r.left() + 8 * k, r.top(),
+                                          r.width() - 16 * k, r.height()),
+                                   Qt.AlignHCenter | Qt.TextWordWrap, text)
+        box = box.adjusted(-8 * k, -3 * k, 8 * k, 3 * k)
+        box.moveBottom(r.bottom() - 8 * k)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(0, 0, 0, 170))
+        painter.drawRoundedRect(box, 4 * k, 4 * k)
+        painter.setPen(QColor("white"))
+        painter.drawText(box, Qt.AlignCenter | Qt.TextWordWrap, text)
+        painter.restore()
+
+    def current_ms(self) -> int:
+        """Where the video is (ms into the file): its player's position,
+        else the trimmed start."""
+        if self._player is not None:
+            return int(self._player.position())
+        return int(self.obj.trim_start * 1000)
+
     def _paint_bar(self, painter) -> None:
         """The slideshow's media bar over the bottom of the video: play /
         pause, the position (drag or click it), the time played / left;
@@ -2635,6 +2670,16 @@ class VideoBoxItem(BoxItem):
         painter.drawRoundedRect(QRectF(scrub.left(), y - 4 * k,
                                        kx - scrub.left(), 8 * k), 4 * k,
                                 4 * k)
+        # bookmarks: PowerPoint's little circles on the bar
+        painter.setPen(QPen(QColor("white"), 1.5 * k))
+        painter.setBrush(QColor("#F7C325"))
+        for bm in self.obj.bookmarks:
+            ms = bm * 1000
+            if dur > 0 and a <= ms <= b:
+                bx = scrub.left() + (ms - a) / dur * scrub.width()
+                painter.drawEllipse(QPointF(bx, y), 5 * k, 5 * k)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("white"))
         painter.drawEllipse(QPointF(kx, y), 10 * k, 10 * k)
         painter.setPen(QColor("white"))
         ft = painter.font()
@@ -2746,6 +2791,7 @@ class VideoBoxItem(BoxItem):
             painter.fillRect(self._rect, QColor(38, 38, 38))
         self._paint_big(painter)
         if self._player is not None:
+            self._paint_caption(painter)
             self._paint_bar(painter)
             self._paint_selection(painter)
             return

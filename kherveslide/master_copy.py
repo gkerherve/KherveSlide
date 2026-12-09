@@ -23,7 +23,7 @@ from pathlib import Path
 from .model import Slide, SlidePicture, SlideVideo, _build_slide
 
 # Object fields holding a file path.
-_PATH_FIELDS = {SlidePicture: ("path",), SlideVideo: ("path", "poster")}
+_PATH_FIELDS = {SlidePicture: ("path",), SlideVideo: ("path", "poster", "captions")}
 
 
 def _paths_of(obj) -> list[tuple[str, str]]:

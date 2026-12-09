@@ -41,7 +41,13 @@ def page_videos(slide) -> list[dict]:
                         "trim": (o.trim_start, o.trim_end),
                         "crop": video_crop(o),
                         "brightness": o.brightness,
-                        "contrast": o.contrast})
+                        "contrast": o.contrast,
+                        "fade_in": o.fade_in, "fade_out": o.fade_out,
+                        "volume": o.volume,
+                        "full_screen": o.full_screen, "hide": o.hide,
+                        "rewind": o.rewind,
+                        "bookmarks": list(o.bookmarks),
+                        "captions": o.captions})
     return out
 
 
@@ -62,6 +68,22 @@ class _Look:
         self.brightness = float(g("brightness", 0.0) or 0.0)
         self.contrast = float(g("contrast", 0.0) or 0.0)
         self.loop = bool(g("loop", False))
+        self.fade_in = float(g("fade_in", 0.0) or 0.0)
+        self.fade_out = float(g("fade_out", 0.0) or 0.0)
+        self.volume = g("volume", "high") or "high"
+        self.full_screen = bool(g("full_screen", False))
+        self.hide = bool(g("hide", False))
+        self.rewind = bool(g("rewind", False))
+        self.bookmarks = list(g("bookmarks", []) or [])
+        self.captions = str(g("captions", "") or "")
+        self.cues = []
+        if self.captions and os.path.isfile(self.captions):
+            try:
+                from .model import parse_captions
+                with open(self.captions, encoding="utf-8-sig") as f:
+                    self.cues = parse_captions(f.read())
+            except Exception:
+                self.cues = []
 
 
 def adjust_image(img, brightness: float, contrast: float):
@@ -162,16 +184,47 @@ def apply_trim(player, look, on_end=None) -> None:
         if s and pos < s - 150:
             player.setPosition(s)      # never before the trimmed start
             return
-        if e and pos >= e:
+        if e and pos >= e and (look.trim_end or look.loop):
             if look.loop:
                 player.setPosition(s)
             else:
                 player.pause()
-                player.setPosition(e)
+                player.setPosition(s if look.rewind else e)
                 if on_end:
                     on_end()
     player.positionChanged.connect(check)
+
+    def ended(status):
+        from PySide6.QtMultimedia import QMediaPlayer
+        if status == QMediaPlayer.MediaStatus.EndOfMedia \
+                and not look.loop and look.rewind:
+            player.setPosition(start_ms())     # Rewind after Playing
+            player.pause()
+    player.mediaStatusChanged.connect(ended)
     player._look = look
+
+
+def apply_sound_and_fades(player, look, clip=None) -> None:
+    """Volume (Playback ▸ Volume) and Fade In / Fade Out: the picture
+    (*clip*) and the sound rise from and sink to nothing."""
+    from .model import VIDEO_VOLUMES, video_fade
+    vol = VIDEO_VOLUMES.get(look.volume, 1.0)
+    audio = getattr(player, "_audio", None)
+
+    def at(pos):
+        d = int(player.duration() or 0)
+        s, e = video_trim_ms(look, d)
+        f = video_fade(look, pos, s, e or d)
+        if clip is not None:
+            clip.setOpacity(f)
+        if audio is not None:
+            audio.setVolume(vol * f)
+    if audio is not None:
+        audio.setVolume(vol)
+        audio.setMuted(look.volume == "mute")
+    if look.fade_in or look.fade_out:
+        player.positionChanged.connect(at)
+        at(0)
 
 
 def first_frame(path: str, timeout_ms: int = 4000):
@@ -281,6 +334,15 @@ class VideoOverlay(QWidget):
                                    info.get("loop") and not trimmed)
         self.player.setVideoOutput(self.item)
         apply_trim(self.player, self.look)
+        apply_sound_and_fades(self.player, self.look, self.clip)
+        self.cap = QLabel(self)               # captions, over the picture
+        self.cap.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.cap.setAlignment(Qt.AlignCenter)
+        self.cap.setWordWrap(True)
+        self.cap.setStyleSheet("background: rgba(0,0,0,170); color: white;"
+                               "font-size: 22px; padding: 4px 10px;"
+                               "border-radius: 4px;")
+        self.cap.hide()
         self.big = QLabel(self)               # the big play button
         self.big.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.big.setAlignment(Qt.AlignCenter)
@@ -356,6 +418,13 @@ class VideoOverlay(QWidget):
         self._pos(self.player.position())
 
     def _pos(self, ms: int) -> None:
+        if self.look.cues:
+            from .model import caption_at
+            t = caption_at(self.look.cues, int(ms))
+            if t != self.cap.text():
+                self.cap.setText(t)
+                self._place_cap()
+            self.cap.setVisible(bool(t))
         if not self.seek.isSliderDown():
             self.seek.setValue(int(ms))
         s, e = self._span()
@@ -413,6 +482,18 @@ class VideoOverlay(QWidget):
                       (vh - self.big.height()) // 2)
         self.bar.raise_()
         self.big.raise_()
+        self._place_cap()
+
+    def _place_cap(self) -> None:
+        if not hasattr(self, "cap"):
+            return
+        w = self.width()
+        vh = max(1, self.height() - self.BAR - 4)
+        self.cap.setMaximumWidth(int(w * 0.9))
+        self.cap.adjustSize()
+        self.cap.move((w - self.cap.width()) // 2,
+                      vh - self.cap.height() - 10)
+        self.cap.raise_()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -453,6 +534,8 @@ def canvas_player(item):
     player.setVideoOutput(vi)
     apply_trim(player, look, on_end=lambda it=item: QTimer.singleShot(
         0, lambda: stop_canvas_player(it)))
+    apply_sound_and_fades(player, look, clip)
+    item._look = look
     player.play()
     item._player, item._video_item = player, clip
     player.mediaStatusChanged.connect(

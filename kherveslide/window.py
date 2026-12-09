@@ -2379,6 +2379,7 @@ class SlideWindow(QMainWindow):
                 kind = "picture"
             elif isinstance(obj, SlideVideo):
                 kind = "video"
+                self._sync_playback()
             elif isinstance(obj, SlideTable):
                 kind = "table"
             elif isinstance(obj, SlideText) and callout_kind(obj):
@@ -4672,19 +4673,178 @@ class SlideWindow(QMainWindow):
         vf.add_group("Size", large=[crop])
         play2 = A(icons.play, "Play", self._video_play)
         play2.setToolTip("Play or pause the video here on the slide")
+        self._bm_add = A(icons.video_bookmark_add, "Add Bookmark",
+                         self._video_bookmark_add)
+        self._bm_add.setToolTip("Mark the moment the video is at now")
+        self._bm_del = A(icons.video_bookmark_remove, "Remove Bookmark",
+                         self._video_bookmark_remove)
+        self._bm_del.setToolTip("Take away the bookmark nearest to where "
+                                "the video is")
         trim = A(icons.video_trim, "Trim Video", self._video_trim)
         trim.setToolTip("Choose where the video starts and ends")
-        start = M(icons.video_start, "Start", menu([
-            ("When Clicked On", setter(autoplay=False)),
-            ("Automatically", setter(autoplay=True))]),
-            "Play the video when it is clicked, or as soon as the slide "
-            "shows in the Slideshow")
-        loop = A(icons.video_loop, "Loop until Stopped", self._video_loop)
-        loop.setToolTip("Play the video again and again until you stop it")
         pb = rb.add_contextual_tab("Playback", "video")
         pb.add_group("Preview", large=[play2])
-        pb.add_group("Editing", large=[trim])
-        pb.add_group("Video Options", large=[start, loop])
+        pb.add_group("Bookmarks", large=[self._bm_add, self._bm_del])
+
+        def icon_label(factory, text):
+            w = QWidget()
+            h = QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 4, 0)
+            h.setSpacing(4)
+            ic = QLabel()
+            ic.setPixmap(factory().pixmap(18, 18))
+            h.addWidget(ic)
+            lab = QLabel(text)
+            lab.setMinimumWidth(56)
+            h.addWidget(lab)
+            return w
+
+        def fade_box(field):
+            sp = QDoubleSpinBox()
+            sp.setRange(0.0, 5.0)
+            sp.setSingleStep(0.25)
+            sp.setDecimals(2)
+            sp.setFixedWidth(70)
+            sp.setToolTip("Seconds the video takes to " + (
+                "appear from nothing" if field == "fade_in"
+                else "sink to nothing at its end"))
+            sp.editingFinished.connect(
+                lambda f=field, sp=sp: self._vid_set(**{f: sp.value()})
+                if self._sel_video() is not None
+                and abs(getattr(self._sel_video().obj, f) - sp.value())
+                > 1e-6 else None)
+            return sp
+        self._fade_in = fade_box("fade_in")
+        self._fade_out = fade_box("fade_out")
+        cap = QLabel("Fade Duration")
+        pb.add_group("Editing", large=[trim], rows=[
+            [cap],
+            [icon_label(icons.video_fade_in, "Fade In:"), self._fade_in],
+            [icon_label(icons.video_fade_out, "Fade Out:"),
+             self._fade_out]])
+        vol = M(icons.video_volume, "Volume", menu([
+            ("Low", setter(volume="low")),
+            ("Medium", setter(volume="medium")),
+            ("High", setter(volume="high")),
+            ("Mute", setter(volume="mute"))]),
+            "How loud the video plays in the Slideshow")
+        self._vstart = QComboBox()
+        self._vstart.addItems(["When Clicked On", "Automatically"])
+        self._vstart.setToolTip("Play the video when it is clicked, or as "
+                                "soon as the slide shows in the Slideshow")
+        self._vstart.activated.connect(
+            lambda i: self._vid_set(autoplay=bool(i)))
+
+        def check(text, field, tip):
+            cb = QCheckBox(text)
+            cb.setToolTip(tip)
+            cb.clicked.connect(lambda on, f=field: self._vid_set(**{f: on}))
+            return cb
+        self._vchecks = {
+            "full_screen": check("Play Full Screen", "full_screen",
+                                 "In the Slideshow the video fills the "
+                                 "screen while it plays"),
+            "hide": check("Hide During Show", "hide",
+                          "Nothing shows on the slide until the video "
+                          "plays (start it Automatically)"),
+            "loop": check("Loop until Stopped", "loop",
+                          "Play the video again and again until you stop "
+                          "it"),
+            "rewind": check("Rewind after Playing", "rewind",
+                            "Go back to the first frame when it ends"),
+        }
+        start_row = QWidget()
+        sh = QHBoxLayout(start_row)
+        sh.setContentsMargins(0, 0, 0, 0)
+        sh.setSpacing(6)
+        si = QLabel()
+        si.setPixmap(icons.video_start().pixmap(18, 18))
+        sh.addWidget(si)
+        sh.addWidget(QLabel("Start:"))
+        sh.addWidget(self._vstart)
+        c = self._vchecks
+        self._vstart.setMinimumWidth(150)
+        opts = QWidget()
+        from PySide6.QtWidgets import QGridLayout
+        g = QGridLayout(opts)
+        g.setContentsMargins(4, 0, 4, 0)
+        g.setHorizontalSpacing(18)
+        g.setVerticalSpacing(2)
+        g.addWidget(start_row, 0, 0)
+        g.addWidget(c["full_screen"], 1, 0)
+        g.addWidget(c["hide"], 2, 0)
+        g.addWidget(c["loop"], 0, 1)
+        g.addWidget(c["rewind"], 1, 1)
+        pb.add_group("Video Options", large=[vol, opts])
+        pb.add_group("Captions", large=[M(
+            icons.video_captions, "Insert Captions", menu([
+                ("Insert Captions…", self._video_captions),
+                ("Remove All Captions", setter(captions=""))]),
+            "Show captions from a WebVTT (.vtt) or SubRip (.srt) file "
+            "under the speech while the video plays")])
+        save = A(icons.video_save_media, "Save Media as",
+                 self._video_save_media)
+        save.setToolTip("Save a copy of the video file")
+        pb.add_group("Save", large=[save])
+
+    def _sync_playback(self) -> None:
+        """The Playback tab's boxes show the selected video's settings."""
+        item = self._sel_video()
+        if item is None or not hasattr(self, "_vchecks"):
+            return
+        o = item.obj
+        for w, v in ((self._fade_in, o.fade_in), (self._fade_out, o.fade_out)):
+            w.blockSignals(True)
+            w.setValue(v)
+            w.blockSignals(False)
+        self._vstart.setCurrentIndex(1 if o.autoplay else 0)
+        for f, cb in self._vchecks.items():
+            cb.setChecked(bool(getattr(o, f)))
+        self._bm_del.setEnabled(bool(o.bookmarks))
+
+    def _video_bookmark_add(self) -> None:
+        item = self._sel_video()
+        if item is None:
+            return
+        t = round(item.current_ms() / 1000, 2)
+        if t in item.obj.bookmarks:
+            return
+        self._vid_set(bookmarks=sorted(item.obj.bookmarks + [t]))
+        self.statusBar().showMessage(f"Bookmark added at {t:.2f} s", 3000)
+
+    def _video_bookmark_remove(self) -> None:
+        item = self._sel_video()
+        if item is None or not item.obj.bookmarks:
+            return
+        t = item.current_ms() / 1000
+        near = min(item.obj.bookmarks, key=lambda b: abs(b - t))
+        self._vid_set(bookmarks=[b for b in item.obj.bookmarks
+                                 if b != near])
+
+    def _video_captions(self) -> None:
+        item = self._sel_video()
+        if item is None:
+            return
+        p, _ = QFileDialog.getOpenFileName(
+            self, "Insert Captions", os.path.dirname(item.obj.path or ""),
+            "Captions (*.vtt *.srt)")
+        if p:
+            self._vid_set(captions=p)
+
+    def _video_save_media(self) -> None:
+        item = self._sel_video()
+        if item is None or not item.obj.path \
+                or not os.path.isfile(item.obj.path):
+            return
+        src = item.obj.path
+        p, _ = QFileDialog.getSaveFileName(
+            self, "Save Media as", os.path.basename(src),
+            f"Video (*{os.path.splitext(src)[1]})")
+        if p:
+            import shutil
+            shutil.copyfile(src, p)
+            self.statusBar().showMessage(f"Saved {os.path.basename(p)}",
+                                         4000)
 
     def _sel_video(self):
         item = self._selected_item()

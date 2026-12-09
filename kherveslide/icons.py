@@ -4580,3 +4580,68 @@ def merge_shapes() -> QIcon:
     c.p.setBrush(Qt.NoBrush)
     c.p.drawPath(path.intersected(p2))
     return c.done()
+
+
+# ── Playback (video), as PowerPoint's ──────────────────────────────────
+def video_bookmark_add() -> QIcon:
+    """Add Bookmark: a frame with a bookmark circle and a green +."""
+    c = _W(); c.rect(4.5, 5.5, 17, 13, fill=_paper(), r=1)
+    c.rect(7, 8, 5, 5, color=_blue(), r=2.5)
+    c.line(7, 16, 19, 16, color=_blue(), w=1)
+    _plus_badge(c, 18.5, 18.5)
+    return c.done()
+
+
+def video_bookmark_remove() -> QIcon:
+    """Remove Bookmark: the frame with a red cross."""
+    c = _W(); c.rect(4.5, 5.5, 17, 13, fill=_paper(), r=1)
+    c.rect(7, 8, 5, 5, color=_blue(), r=2.5)
+    c.line(7, 16, 19, 16, color=_blue(), w=1)
+    c.line(15.5, 15.5, 21.5, 21.5, color=_red(), w=1.8)
+    c.line(21.5, 15.5, 15.5, 21.5, color=_red(), w=1.8)
+    return c.done()
+
+
+def video_fade_in() -> QIcon:
+    c = _W()
+    c.poly([(4, 12), (20, 4), (20, 20)], color=_blue(), fill=_paper(),
+           lw=1.2)
+    c.poly([(13, 7.5), (20, 4), (20, 20), (13, 16.5)], color=_blue(),
+           fill=_blue(), lw=1)
+    return c.done()
+
+
+def video_fade_out() -> QIcon:
+    c = _W()
+    c.poly([(20, 12), (4, 4), (4, 20)], color=_red(), fill=_paper(),
+           lw=1.2)
+    c.poly([(11, 7.5), (4, 4), (4, 20), (11, 16.5)], color=_red(),
+           fill=_red(), lw=1)
+    return c.done()
+
+
+def video_volume() -> QIcon:
+    """Volume: a speaker and rising bars."""
+    c = _W()
+    c.poly([(3, 9), (6, 9), (10, 5), (10, 19), (6, 15), (3, 15)],
+           fill=_paper(), lw=1.2)
+    for i, h in enumerate((4, 7, 10)):
+        c.fillrect(13 + i * 3.2, 20 - h, 2.4, h, _blue())
+    return c.done()
+
+
+def video_captions() -> QIcon:
+    """Insert Captions: a CC box with a pen."""
+    c = _W(); c.rect(2.5, 5, 16, 12, fill=_paper(), r=2)
+    c.text((2.5, 5, 16, 12), "CC", size=8, bold=True)
+    c.line(14, 21, 21, 14, color=_blue(), w=2.2)
+    return c.done()
+
+
+def video_save_media() -> QIcon:
+    """Save Media as: a film frame with a diskette."""
+    c = _W(); c.rect(3, 3, 12, 10, fill=_paper(), r=1)
+    c.poly([(7, 6), (11.5, 8), (7, 10)], color=_blue(), fill=_blue(), lw=1)
+    c.rect(11, 11, 10, 10, color=_blue(), fill=_paper(), r=1)
+    c.fillrect(13.5, 11, 5, 3.5, _blue())
+    return c.done()

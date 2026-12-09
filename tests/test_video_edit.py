@@ -119,3 +119,24 @@ def test_trim_on_the_video_itself(qtbot=None):
     assert abs(v.trim_end - 5.0) < 0.05
     item.finish_trim()
     assert not item.trimming
+
+
+def test_playback_fields_round_trip_and_helpers():
+    from kherveslide.model import (video_fade, parse_captions, caption_at,
+                                   Deck, Slide)
+    from kherveslide.serializer import serialize_deck
+    v = SlideVideo(path="a.mp4", fade_in=1.0, fade_out=2.0, volume="low",
+                   full_screen=True, hide=True, rewind=True,
+                   bookmarks=[3.0, 1.5], captions="c.vtt")
+    d = Deck(slides=[Slide(objects=[v])])
+    b = deck_from_json(deck_to_json(d)).slides[0].objects[0]
+    assert (b.fade_in, b.fade_out, b.volume) == (1.0, 2.0, "low")
+    assert b.full_screen and b.hide and b.rewind
+    assert b.bookmarks == [1.5, 3.0] and b.captions == "c.vtt"
+    assert video_fade(v, 500, 0, 10000) == 0.5
+    assert video_fade(v, 9000, 0, 10000) == 0.5
+    assert video_fade(v, 5000, 0, 10000) == 1.0
+    cues = parse_captions("1\n00:00:01,000 --> 00:00:02,000\nHi\n")
+    assert caption_at(cues, 1500) == "Hi" and caption_at(cues, 2500) == ""
+    # Hide During Show: nothing of it on the PDF page
+    assert "a.mp4" not in serialize_deck(d)

@@ -390,6 +390,10 @@ def _serialize_video(obj: SlideVideo) -> str:
     ``\movie`` (the ``multimedia`` package): under tectonic's XeTeX +
     xdvipdfmx pipeline \movie is silently dropped, while a file: link
     survives as a real /Launch annotation (verified)."""
+    if getattr(obj, "hide", False):
+        # Hide During Show: nothing on the page; the Slideshow shows it
+        # only while it plays.
+        return "% hidden video (Hide During Show)"
     face = _video_face(obj)
     path = (obj.path or "").replace("\\", "/")
     if path:

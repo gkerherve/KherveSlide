@@ -368,6 +368,18 @@ class SlideVideo:
     # Corrections, -1..1 (0 = as filmed).
     brightness: float = 0.0
     contrast: float = 0.0
+    # The rest of PowerPoint's Playback tab: fade in / out (seconds),
+    # volume ("high", "medium", "low", "mute"), Play in Full Screen,
+    # Hide During Show (only seen while it plays), Rewind after Playing,
+    # bookmarks (seconds into the file) and a captions file (.vtt / .srt).
+    fade_in: float = 0.0
+    fade_out: float = 0.0
+    volume: str = "high"
+    full_screen: bool = False
+    hide: bool = False
+    rewind: bool = False
+    bookmarks: list = field(default_factory=list)
+    captions: str = ""
     type: str = "SlideVideo"
 
 
@@ -382,6 +394,49 @@ def video_trim_ms(v, duration_ms: int = 0) -> tuple[int, int]:
     if end and end <= start:
         end = 0 if duration_ms <= 0 else duration_ms
     return start, end
+
+
+VIDEO_VOLUMES = {"high": 1.0, "medium": 0.6, "low": 0.3, "mute": 0.0}
+
+
+def video_fade(v, pos_ms: int, start_ms: int, end_ms: int) -> float:
+    """0..1: how far a video has faded in / not yet faded out at
+    *pos_ms* of its played part (start_ms..end_ms)."""
+    f = 1.0
+    fi = max(0.0, getattr(v, "fade_in", 0.0)) * 1000
+    fo = max(0.0, getattr(v, "fade_out", 0.0)) * 1000
+    if fi > 0:
+        f = min(f, max(0.0, (pos_ms - start_ms) / fi))
+    if fo > 0 and end_ms > 0:
+        f = min(f, max(0.0, (end_ms - pos_ms) / fo))
+    return min(1.0, f)
+
+
+def parse_captions(text: str) -> list[tuple[int, int, str]]:
+    """(start ms, end ms, text) cues of a WebVTT or SRT captions file."""
+    import re
+    cues = []
+    tm = r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})"
+    for block in re.split(r"\n\s*\n", text.replace("\r", "")):
+        lines = [ln for ln in block.strip().split("\n") if ln.strip()]
+        for i, ln in enumerate(lines):
+            m = re.match(rf"\s*{tm}\s*-->\s*{tm}", ln)
+            if m:
+                g = m.groups()
+
+                def ms(h, mi, se, fr):
+                    return ((int(h or 0) * 60 + int(mi)) * 60 + int(se)) \
+                        * 1000 + int(fr.ljust(3, "0"))
+                body = "\n".join(re.sub(r"<[^>]+>", "", x)
+                                 for x in lines[i + 1:])
+                if body:
+                    cues.append((ms(*g[:4]), ms(*g[4:]), body))
+                break
+    return cues
+
+
+def caption_at(cues, pos_ms: int) -> str:
+    return "\n".join(t for a, b, t in cues if a <= pos_ms < b)
 
 
 def video_crop(v) -> tuple[float, float, float, float]:
@@ -905,6 +960,17 @@ def _build_object(d: dict) -> SlideObject:
                for k in ("crop_l", "crop_t", "crop_r", "crop_b")},
             brightness=min(1.0, max(-1.0, float(d.get("brightness", 0.0)))),
             contrast=min(1.0, max(-1.0, float(d.get("contrast", 0.0)))),
+            fade_in=min(5.0, max(0.0, float(d.get("fade_in", 0.0)))),
+            fade_out=min(5.0, max(0.0, float(d.get("fade_out", 0.0)))),
+            volume=(d.get("volume") if d.get("volume") in VIDEO_VOLUMES
+                    else "high"),
+            full_screen=bool(d.get("full_screen", False)),
+            hide=bool(d.get("hide", False)),
+            rewind=bool(d.get("rewind", False)),
+            bookmarks=sorted({round(max(0.0, float(b)), 2)
+                              for b in d.get("bookmarks", []) or []
+                              if isinstance(b, (int, float))}),
+            captions=str(d.get("captions", "")),
         )
     raise ValueError(f"Unknown slide object type: {t!r}")
 

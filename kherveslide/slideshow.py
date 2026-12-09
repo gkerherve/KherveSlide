@@ -539,12 +539,18 @@ class SlideScreen(QWidget):
                     except Exception:
                         continue
                     ov.show()
+                    ov.player.playbackStateChanged.connect(
+                        lambda *_: QTimer.singleShot(0, self._place_videos))
                     self._videos.append(ov)
         pr = self._page_rect()
         for ov in self._videos:
             # The media bar sits under the video's box, as PowerPoint's.
-            ov.setGeometry(video_player.place(ov.info["rect"], pr)
-                           .adjusted(0, 0, 0, ov.BAR + 4))
+            if ov.look.full_screen and ov.playing():
+                ov.setGeometry(self._page_rect())     # Play Full Screen
+            else:
+                ov.setGeometry(video_player.place(ov.info["rect"], pr)
+                               .adjusted(0, 0, 0, ov.BAR + 4))
+            ov.setVisible(not ov.look.hide or ov.playing())
             ov.raise_()
         if self.bar is not None:
             self.bar.raise_()

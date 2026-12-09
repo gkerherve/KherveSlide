@@ -3780,5 +3780,30 @@ for _k, _title, _what, _latex in (
     ("Loop until Stopped|Playback ▸ Video Options", "Loop until Stopped",
      "Plays the video (its trimmed part) again and again until you stop "
      "it or leave the slide.", _VID),
+    ("Add Bookmark|Playback ▸ Bookmarks", "Add Bookmark",
+     "Marks the moment the video is at now: a yellow dot on its bar.",
+     _VID),
+    ("Remove Bookmark|Playback ▸ Bookmarks", "Remove Bookmark",
+     "Takes away the bookmark nearest to where the video is.", _VID),
+    ("Volume|Playback ▸ Video Options", "Volume",
+     "How loud the video plays: Low, Medium, High or Mute.", _VID),
+    ("Low|Playback ▸ Video Options ▸ Volume", "Low",
+     "Plays the video quietly.", _VID),
+    ("Medium|Playback ▸ Video Options ▸ Volume", "Medium",
+     "Plays the video at medium volume.", _VID),
+    ("High|Playback ▸ Video Options ▸ Volume", "High",
+     "Plays the video at full volume.", _VID),
+    ("Mute|Playback ▸ Video Options ▸ Volume", "Mute",
+     "Plays the video without sound.", _VID),
+    ("Insert Captions|Playback ▸ Captions", "Insert Captions",
+     "Shows captions from a WebVTT (.vtt) or SubRip (.srt) file over the "
+     "bottom of the video while it plays; the file is kept in the "
+     "presentation.", _VID),
+    ("Insert Captions…|Playback ▸ Captions ▸ Insert Captions",
+     "Insert Captions…", "Chooses the captions file.", _VID),
+    ("Remove All Captions|Playback ▸ Captions ▸ Insert Captions",
+     "Remove All Captions", "The video plays without captions.", _VID),
+    ("Save Media as|Playback ▸ Save", "Save Media as",
+     "Saves a copy of the video file somewhere else.", _VID),
 ):
     TIPS[_k] = {"title": _title, "what": _what, "latex": _latex}
