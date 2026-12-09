@@ -63,7 +63,15 @@ QWidget#RibbonPage QToolButton::menu-indicator {{
     subcontrol-origin: padding; subcontrol-position: bottom center;
     bottom: 1px;
 }}
-QWidget#RibbonPage QToolButton::menu-button {{ width: 11px; }}
+QWidget#RibbonPage QToolButton[popupMode="1"] {{ padding-right: 12px; }}
+QWidget#RibbonPage QToolButton::menu-button {{
+    width: 11px; border: 1px solid transparent; background: transparent;
+    border-top-right-radius: 4px; border-bottom-right-radius: 4px;
+}}
+QWidget#RibbonPage QToolButton::menu-button:hover {{
+    background: {hover}; border-left: 1px solid rgba(128, 128, 128, 60);
+}}
+QWidget#RibbonPage QToolButton::menu-arrow {{ width: 7px; height: 7px; }}
 QWidget#RibbonPage QToolButton[ribbonLargeMenu="true"]::menu-indicator {{
     image: none; width: 0;
 }}
@@ -72,7 +80,7 @@ QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"] {{
 }}
 QWidget#RibbonPage QToolButton[ribbonSmallMenu="true"]::menu-indicator {{
     subcontrol-origin: padding; subcontrol-position: right center;
-    right: 2px; bottom: 0;
+    right: 2px; bottom: 0; width: 7px; height: 7px;
 }}
 QWidget#RibbonCorner QToolButton[cornerMenu="true"] {{
     font-size: 9px; color: palette(placeholder-text); padding-right: 2px;
