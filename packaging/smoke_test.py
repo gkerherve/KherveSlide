@@ -113,6 +113,8 @@ def main() -> None:
         # What the app itself writes: two example presentations (themes,
         # blocks, equations, charts) from the app's own serializer.
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        # build_example creates Qt objects in THIS process: no display on CI.
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from kherveslide.examples import build_example
         from kherveslide.serializer import serialize_deck
         tex = {name.split()[0].lower(): serialize_deck(
