@@ -8522,7 +8522,8 @@ class SlideWindow(QMainWindow):
         bd = QPixmap(w, h)
         bd.fill(QColor(canvas))
         slide = deck.slides[0] if deck.slides else Slide()
-        return render_thumbnail(slide, deck, CARD_W, backdrop=bd)
+        return render_thumbnail(slide, deck, CARD_W, backdrop=bd,
+                                with_master=True)
 
     def _start_thumb(self, kind: str, name: str):
         """The picture of a template's / example's first slide (File ▸

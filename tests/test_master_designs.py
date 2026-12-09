@@ -26,3 +26,17 @@ def test_master_examples_keep_their_own_master(tmp_path):
         assert name in cats["With slide masters"]
         deck = build_example(name, tmp_path)
         assert deck.master.objects == f(tmp_path).master.objects
+
+
+def test_master_template_cards_show_the_master():
+    """File ▸ New's card of a master template draws its layout
+    background and furniture, not white text on white."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from kherveslide import templates
+    from kherveslide.canvas import render_thumbnail
+    name = next(n for n in templates.builtin_names() if "(master)" in n)
+    d = templates.instantiate_builtin(name)
+    img = render_thumbnail(d.slides[0], d, 160, dpr=1,
+                           with_master=True).toImage()
+    assert img.pixelColor(5, 5).name().lower() != "#ffffff"

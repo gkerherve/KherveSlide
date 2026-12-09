@@ -4052,7 +4052,8 @@ def thumbnail_dpr() -> float:
 
 def render_thumbnail(slide: Slide, deck, width_px: int = 160,
                      backdrop: QPixmap | None = None,
-                     dpr: float | None = None) -> QPixmap:
+                     dpr: float | None = None,
+                     with_master: bool = False) -> QPixmap:
     """Render *slide* to a small pixmap for the navigator — reuses the
     same item painting as the live canvas so the thumbnail matches.
     *backdrop* is the slide's themed page, drawn under the objects. The
@@ -4061,11 +4062,15 @@ def render_thumbnail(slide: Slide, deck, width_px: int = 160,
     pw, ph, fs = page_size_px(deck.aspect, deck.page_w_cm, deck.page_h_cm)
     scene = SlideScene(deck.aspect)
     scene.set_page(pw, ph, deck.gap)
-    from .model import theme_colours
-    scene.page_color = slide.bg or theme_colours(deck)["bg"]
+    from .model import theme_colours, backdrop_of
+    under, lay_bg = backdrop_of(deck, slide) if with_master else ([], "")
+    scene.page_color = slide.bg or lay_bg or theme_colours(deck)["bg"]
+    if backdrop is not None and (slide.bg or lay_bg):
+        backdrop = None     # the slide / layout colour wins over the theme
     scene.backdrop = backdrop
     scene.thumbnail = True
-    for obj in slide.objects:
+    # the master's and layout's furniture first, as the PDF draws it
+    for obj in list(under) + list(slide.objects):
         item = make_item(obj, pw, ph, deck.gap, fs)
         item.setSelected(False)
         scene.addItem(item)
