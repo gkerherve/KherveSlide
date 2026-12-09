@@ -670,8 +670,16 @@ def test_dragged_pdf_pages_follow_the_mouse(tmp_path):
     for k in range(1, 6):
         QTest.mouseMove(vp, start + (end - start) * k / 5)
     assert len(p._ghost) == 2 and p._drag_pos is not None
+    # A gap opens where they will land: the pages above go up, the
+    # pages below go down, eased over a few frames.
+    for _ in range(30):
+        p._tick_gaps()
+    g = p.gap_size()
+    assert abs(p._gaps[p._drop_at] - g) < 1
+    p._ring.grab()                      # paints the dragged layout
     QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, end)
-    assert moved == [([1, 2], 4)] and not p._ghost
+    assert moved == [([1, 2], 4)] and not p._ghost and not p._gaps
+    assert p.page_shift(0) == 0
 
 
 def test_pdf_frame_arrow_keys_change_slide(monkeypatch):

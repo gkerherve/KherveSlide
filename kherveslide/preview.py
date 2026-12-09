@@ -57,6 +57,11 @@ class PdfPreview(QWidget):
         self._drop_at = -1
         self._ghost: list = []          # the dragged pages' pictures
         self._drag_pos = None
+        # The gap that opens where dragged pages will land: boundary index
+        # (before page i) -> its height now, eased toward its target.
+        self._gaps: dict[int, float] = {}
+        self._page_cache: dict = {}
+        self._gap_timer = None
 
         self._status = QLabel(self)
         self._status.hide()
@@ -294,6 +299,67 @@ class PdfPreview(QWidget):
         elif y > h - edge:
             bar.setValue(bar.value() + int((y - h + edge) / 2) + 2)
 
+    # ---- the opening gap (drawn by _Ring while a drag is on) ----
+    def gap_size(self) -> float:
+        r = self.page_rect(0)
+        return max(40.0, (r.height() if r is not None else 120) * 0.45)
+
+    def _start_gaps(self) -> None:
+        from PySide6.QtCore import QTimer
+        self._gaps, self._page_cache = {}, {}
+        if self._gap_timer is None:
+            self._gap_timer = QTimer(self)
+            self._gap_timer.setInterval(16)
+            self._gap_timer.timeout.connect(self._tick_gaps)
+        self._gap_timer.start()
+
+    def _stop_gaps(self) -> None:
+        if self._gap_timer is not None:
+            self._gap_timer.stop()
+        self._gaps, self._page_cache = {}, {}
+
+    def _tick_gaps(self) -> None:
+        """Ease every gap toward its target: the drop place opens, the
+        others close (a quarter of the way each frame)."""
+        want = self.gap_size()
+        keys = set(self._gaps) | ({self._drop_at} if self._drop_at >= 0
+                                  else set())
+        moving = False
+        for k in keys:
+            target = want if k == self._drop_at else 0.0
+            cur = self._gaps.get(k, 0.0)
+            nxt = cur + (target - cur) * 0.25
+            if abs(nxt - target) < 0.5:
+                nxt = target
+            if nxt != cur:
+                moving = True
+            if nxt <= 0.0 and target == 0.0:
+                self._gaps.pop(k, None)
+            else:
+                self._gaps[k] = nxt
+        if moving:
+            self._ring.update()
+
+    def page_shift(self, page: int) -> float:
+        """How far *page* is pushed by the open gaps: pages above a gap go
+        up by half of it, pages below go down by the other half."""
+        d = 0.0
+        for k, g in self._gaps.items():
+            d += g / 2 if page >= k else -g / 2
+        return d
+
+    def page_image(self, page: int, w: int, h: int):
+        key = (page, w, h)
+        img = self._page_cache.get(key)
+        if img is None:
+            from PySide6.QtCore import QSize
+            dpr = self.devicePixelRatioF()
+            img = self._doc.render(page, QSize(round(w * dpr),
+                                               round(h * dpr)))
+            img.setDevicePixelRatio(dpr)
+            self._page_cache[key] = img
+        return img
+
     def drop_index(self, y: float) -> int:
         """Where dropped pages would go: before the page under *y*, or
         after it when *y* is in its lower half."""
@@ -430,6 +496,7 @@ class PdfPreview(QWidget):
                                             else [page])
                     if self._drag_pages is not None:
                         self._ghost = self._ghost_images(self._drag_pages)
+                        self._start_gaps()
                 if self._drag_pages is not None:
                     self._drag_pos = ev.position()
                     self._autoscroll(ev.position().y())
@@ -443,6 +510,7 @@ class PdfPreview(QWidget):
                     pages, at = self._drag_pages, self._drop_at
                     self._drag_pages, self._drop_at = None, -1
                     self._ghost, self._drag_pos = [], None
+                    self._stop_gaps()
                     self._ring.update()
                     if at >= 0 and not (pages[0] <= at <= pages[-1] + 1
                                         and pages == list(range(
@@ -732,12 +800,63 @@ class _Ring(QWidget):
             p.drawText(c, int(Qt.AlignCenter), str(count))
         p.restore()
 
+    def _paint_drag(self, p, pv) -> None:
+        """While pages are dragged: the pages drawn here, pushed apart so
+        a gap opens where they will land (the dragged ones faded)."""
+        from PySide6.QtGui import QColor, QPainter, QPen
+        from . import desk
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.fillRect(self.rect(), desk.pdf_desk_color())
+        n = pv.page_count()
+        vp = self.rect()
+        dragged = set(pv._drag_pages or [])
+        for i in range(n):
+            r = pv.page_rect(i)
+            if r is None:
+                continue
+            r = r.translated(0, pv.page_shift(i))
+            if r.bottom() + 20 < vp.top():
+                continue
+            if r.top() - 20 > vp.bottom():
+                break
+            desk.paint_pdf_shadow(p, r)
+            p.save()
+            if i in dragged:
+                p.setOpacity(0.35)
+            p.drawImage(r, pv.page_image(i, round(r.width()),
+                                         round(r.height())))
+            p.restore()
+        at = pv._drop_at
+        if at >= 0 and pv._gaps.get(at, 0) > 6:
+            ref = pv.page_rect(min(at, n - 1))
+            if ref is not None:
+                if at < n:
+                    y = ref.top() + pv.page_shift(at) - pv._gaps[at] / 2 \
+                        - pv._view.pageSpacing() / 2
+                else:
+                    y = ref.bottom() + pv.page_shift(n - 1) + \
+                        pv._gaps[at] / 2
+                g = pv._gaps[at]
+                slot = ref.adjusted(0, 0, 0, 0)
+                slot.setTop(y - g / 2 + 6)
+                slot.setBottom(y + g / 2 - 6)
+                p.setPen(QPen(QColor("#C43E1C"), 2, Qt.DashLine))
+                p.setBrush(QColor(196, 62, 28, 40))
+                p.drawRoundedRect(slot, 6, 6)
+        if pv._ghost and pv._drag_pos is not None:
+            self._paint_ghost(p, pv)
+
     def paintEvent(self, _ev) -> None:
         from PySide6.QtGui import QColor, QPainter, QPen
         from . import desk
         if self._preview._gutter is not None:
             self._preview._gutter.update()
         p = QPainter(self)
+        if self._preview._drag_pages is not None:
+            self._paint_drag(p, self._preview)
+            p.end()
+            return
         pages = self._preview.visible_pages()
         for _i, pr in pages:
             desk.paint_pdf_shadow(p, pr)
@@ -772,7 +891,7 @@ class _Ring(QWidget):
                 if i in pv.selected and i != pv._highlight:
                     p.drawRoundedRect(pr.adjusted(-2.5, -2.5, 2.5, 2.5),
                                       pv._radius + 2.5, pv._radius + 2.5)
-        if pv._drag_pages is not None and pv._drop_at >= 0:
+        if False and pv._drag_pages is not None:
             n = pv.page_count()
             ref = pv.page_rect(min(pv._drop_at, n - 1))
             if ref is not None:
