@@ -299,3 +299,27 @@ def test_new_presentation_can_open_an_example(window, tmp_path, monkeypatch):
     assert window.path is None and window.deck.title == "Diagrams with shapes"
     assert "error" in _run(window, "new_presentation", example="Nope",
                            discard_unsaved_changes=True)
+
+
+def test_transitions_and_videos_by_mcp(window, tmp_path):
+    kinds = [t["kind"] for t in _run(window, "list_transitions")
+             ["transitions"]]
+    assert "push" in kinds and "fade" in kinds
+    r = _run(window, "set_transition", slide=0, kind="Push",
+             option="from left", duration=2, advance_after=5)
+    s = window.deck.slides[0]
+    assert (s.transition, s.trans_option, s.trans_duration,
+            s.advance_after) == ("push", "From Left", 2.0, 5.0)
+    assert _run(window, "get_slide", slide=0)["transition"]["kind"] == "push"
+    _run(window, "set_transition", all=True, kind="fade")
+    assert all(x.transition == "fade" for x in window.deck.slides)
+    _run(window, "set_transition", slide=0, kind="none")
+    assert window.deck.slides[0].transition == ""
+    vid = tmp_path / "v.mp4"
+    vid.write_bytes(b"x")
+    r = _run(window, "add_video", slide=0, path=str(vid), autoplay=True)
+    i = r["index"]
+    _run(window, "update_object", slide=0, index=i,
+         changes={"trim_start": 1.5, "volume": "low", "fade_in": 1})
+    v = window.deck.slides[0].objects[i]
+    assert v.autoplay and v.trim_start == 1.5 and v.volume == "low"

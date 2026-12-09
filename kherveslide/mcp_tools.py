@@ -101,6 +101,34 @@ TOOLS: list[dict] = [
      "description": "Add an image (png / jpg / pdf) from a file path.",
      "input_schema": _obj({"slide": _INT, "path": _STR, **_GEOM},
                           ["slide", "path"])},
+    {"name": "add_video",
+     "description": "Add a video (mp4 / mov / …) from a file path. Its "
+                    "playback (autoplay, loop, trim_start / trim_end "
+                    "seconds, fade_in / fade_out, volume low|medium|high|"
+                    "mute, full_screen, hide, rewind, bookmarks, captions "
+                    ".vtt/.srt path, crop_l/t/r/b, brightness, contrast, "
+                    "poster image) is changed with update_object.",
+     "input_schema": _obj({"slide": _INT, "path": _STR, "poster": _STR,
+                           "autoplay": {"type": "boolean"},
+                           "loop": {"type": "boolean"}, **_GEOM},
+                          ["slide", "path"])},
+    {"name": "list_transitions",
+     "description": "The slide transitions (PowerPoint's) and each one's "
+                    "Effect Options, for set_transition.",
+     "input_schema": _obj({})},
+    {"name": "set_transition",
+     "description": "Give a slide (or every slide with all=true) a "
+                    "transition: kind from list_transitions (\"\" or "
+                    "\"none\" removes it), option (its Effect Options, "
+                    "e.g. \"From Left\"), duration in seconds, and "
+                    "Advance Slide: advance_click (a click moves on) and "
+                    "advance_after seconds (0 = not by itself). Omitted "
+                    "fields stay as they are.",
+     "input_schema": _obj({"slide": _INT, "all": {"type": "boolean"},
+                           "kind": _STR, "option": _STR,
+                           "duration": {"type": "number"},
+                           "advance_click": {"type": "boolean"},
+                           "advance_after": {"type": "number"}})},
     {"name": "add_shape",
      "description": "Add a vector shape: rect, rounded_rect, ellipse, "
                     "circle, triangle, diamond, hexagon, star5, "
@@ -199,6 +227,7 @@ TOOLS: list[dict] = [
 READ_ONLY_TOOLS = frozenset({
     "get_presentation_info", "list_slides", "get_slide", "get_latex",
     "render_slide", "list_layouts", "list_themes", "get_theme",
+    "list_transitions",
 })
 # Tools that don't change the presentation (no undo snapshot needed).
 NO_UNDO_BLOCK_TOOLS = READ_ONLY_TOOLS | {
@@ -206,7 +235,7 @@ NO_UNDO_BLOCK_TOOLS = READ_ONLY_TOOLS | {
 }
 # Tools that read or write a path the client chooses.
 PATH_TOOLS = frozenset({
-    "open_presentation", "export_pdf", "add_picture",
+    "open_presentation", "export_pdf", "add_picture", "add_video",
 })
 
 _KINDS = {"SlideText": "text", "SlidePicture": "picture",
@@ -336,12 +365,15 @@ class ToolExecutor:
                 preview = " ".join(text.split())[:50]
                 parts.append(f"{kind}: {preview}" if preview else kind)
             out.append({"index": i, "title": s.title,
-                        "background": s.bg, "objects": parts})
+                        "background": s.bg,
+                        "transition": s.transition or "none",
+                        "objects": parts})
         return {"slides": out}
 
     def _t_get_slide(self, slide: int):
         s = self._slide(slide)
         return {"slide": slide, "title": s.title, "background": s.bg,
+                "transition": self._transition(s),
                 "objects": [self._describe(o, i)
                             for i, o in enumerate(s.objects)]}
 
@@ -465,6 +497,74 @@ class ToolExecutor:
                            x=0.3, y=0.3, w=0.4, h=0.4)
         self._place(obj, {"x": x, "y": y, "w": w, "h": h})
         return self._add(slide, obj)
+
+    def _t_add_video(self, slide: int, path: str, poster: str = "",
+                     autoplay: bool = False, loop: bool = False, x=None,
+                     y=None, w=None, h=None):
+        from .model import SlideVideo
+        p = Path(path).expanduser()
+        if not p.exists():
+            raise ToolError(f"No such file: {p}")
+        if poster and not Path(poster).expanduser().exists():
+            raise ToolError(f"No such poster image: {poster}")
+        obj = SlideVideo(path=str(p), poster=str(Path(poster).expanduser())
+                         if poster else "", autoplay=bool(autoplay),
+                         loop=bool(loop))
+        self._place(obj, {"x": x, "y": y, "w": w, "h": h})
+        return self._add(slide, obj)
+
+    def _t_list_transitions(self):
+        from .model import TRANSITIONS
+        return {"transitions": [{"kind": k, "name": n, "options": o}
+                                for k, (n, o) in TRANSITIONS.items()]}
+
+    def _t_set_transition(self, slide: int | None = None, all: bool = False,
+                          kind: str | None = None, option: str | None = None,
+                          duration=None, advance_click=None,
+                          advance_after=None):
+        from .model import TRANSITIONS
+        if kind is not None:
+            kind = kind.strip().lower()
+            names = {n.lower(): k for k, (n, _o) in TRANSITIONS.items()}
+            kind = "" if kind in ("", "none") else names.get(kind, kind)
+            if kind and kind not in TRANSITIONS:
+                raise ToolError(f"Unknown transition {kind!r}; one of "
+                                f"{sorted(TRANSITIONS)}")
+        if all:
+            targets = list(range(len(self.deck.slides)))
+        else:
+            if slide is None:
+                slide = self._w.current
+            self._slide(slide)
+            targets = [slide]
+        for i in targets:
+            s = self.deck.slides[i]
+            if kind is not None:
+                s.transition = kind
+            opts = TRANSITIONS.get(s.transition, ("", []))[1]
+            if option is not None:
+                match = [o for o in opts if o.lower() == option.lower()]
+                if opts and not match:
+                    raise ToolError(f"{s.transition} has the options {opts}")
+                s.trans_option = match[0] if match else ""
+            elif s.trans_option not in opts:
+                s.trans_option = opts[0] if opts else ""
+            if duration is not None:
+                s.trans_duration = min(10.0, max(0.1, float(duration)))
+            if advance_click is not None:
+                s.advance_click = bool(advance_click)
+            if advance_after is not None:
+                s.advance_after = max(0.0, float(advance_after))
+        self._show(targets[0] if len(targets) == 1 else None)
+        return {"ok": True, "slides": targets,
+                "transition": self._transition(self.deck.slides[targets[0]])}
+
+    @staticmethod
+    def _transition(s) -> dict:
+        return {"kind": s.transition or "none", "option": s.trans_option,
+                "duration": s.trans_duration,
+                "advance_click": s.advance_click,
+                "advance_after": s.advance_after}
 
     def _t_add_shape(self, slide: int, shape: str, x=None, y=None, w=None,
                      h=None, fill: str = "", border_color: str = "#000000",

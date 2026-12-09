@@ -114,6 +114,12 @@ alone. A slide's title goes in set_slide(title=…), not a text box.
 - Themes: there are two, Light (PowerPoint's own look: white slides, \
 black text) and Dark (dark slides, white text); set_theme switches the \
 whole presentation. Leave text colours empty so they follow the theme.
+- Transitions: set_transition gives one slide (or all=true every \
+slide) a PowerPoint transition (list_transitions: fade, push, wipe, \
+split, reveal, cover, shape, zoom, dissolve, blinds, glitter) with its \
+option, duration and Advance Slide (on click / after N seconds).
+- Videos: add_video, then update_object for trim, fades, volume, \
+loop, full screen, captions, crop and corrections.
 - Every tool call is one step on the undo stack, so the user can \
 Ctrl+Z it — but their unsaved work is real. open_presentation and \
 new_presentation refuse to discard it unless you pass \
