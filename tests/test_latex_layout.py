@@ -66,7 +66,9 @@ def test_video_playback_settings_survive_json(tmp_path):
     assert got == [{"rect": (0.25, 0.25, 0.5, 0.45), "path": str(f),
                     "autoplay": True, "loop": True, "trim": (0.0, 0.0),
                     "crop": (0.0, 0.0, 0.0, 0.0), "brightness": 0.0,
-                    "contrast": 0.0}]
+                    "contrast": 0.0, "fade_in": 0.0, "fade_out": 0.0,
+                    "volume": "high", "full_screen": False, "hide": False,
+                    "rewind": False, "bookmarks": [], "captions": ""}]
 
 
 def test_video_box_placed_on_the_drawn_page():
