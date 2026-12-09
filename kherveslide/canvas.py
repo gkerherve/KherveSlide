@@ -2309,6 +2309,11 @@ class VideoBoxItem(BoxItem):
         if abs(k - self._k) > 1e-3 * self._k:
             from PySide6.QtCore import QTimer
             def apply(k=k):
+                # The item may be gone by the time the timer fires (the
+                # slide was rebuilt, e.g. on a ribbon style swap).
+                import shiboken6
+                if not shiboken6.isValid(self):
+                    return
                 self.prepareGeometryChange()
                 self._k = k
                 self.update()
