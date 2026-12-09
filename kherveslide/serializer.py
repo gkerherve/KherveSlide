@@ -1064,6 +1064,43 @@ def _obj_label(obj) -> str:
     return _OBJ_LABEL.get(type(obj), "object")
 
 
+# PowerPoint's "From Right" moves the new slide leftwards: PDF angle 180.
+_TRANS_DIR = {"From Right": 180, "From Left": 0, "From Bottom": 90,
+              "From Top": 270}
+
+
+def transition_lines(slide) -> list[str]:
+    r"""The slide's transition and auto-advance as beamer's \trans…
+    commands (PDF page transitions, which full-screen PDF viewers such as
+    Acrobat play; Preview and browsers ignore them)."""
+    from .model import transition_of
+    kind, opt, sec = transition_of(slide)
+    out = []
+    d = f"duration={_fmt(sec)}"
+    di = _TRANS_DIR.get(opt)
+    if kind == "fade":
+        out.append(f"\\transfade[{d}]")
+    elif kind == "dissolve":
+        out.append(f"\\transdissolve[{d}]")
+    elif kind in ("push", "wipe", "reveal", "cover", "glitter"):
+        cmd = {"push": "transpush", "wipe": "transwipe",
+               "reveal": "transuncover", "cover": "transcover",
+               "glitter": "transglitter"}[kind]
+        out.append(f"\\{cmd}[{d},direction={di}]")
+    elif kind == "split":
+        hv = "vertical" if opt.startswith("Vertical") else "horizontal"
+        io = "out" if opt.endswith("Out") else "in"
+        out.append(f"\\transsplit{hv}{io}[{d}]")
+    elif kind in ("shape", "zoom"):
+        out.append(f"\\transbox{'in' if opt == 'In' else 'out'}[{d}]")
+    elif kind == "blinds":
+        out.append(f"\\transblinds{opt.lower()}[{d}]")
+    after = float(getattr(slide, "advance_after", 0.0) or 0.0)
+    if after > 0:
+        out.append(f"\\transduration{{{_fmt(after)}}}")
+    return out
+
+
 def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
                      counter: list | None = None,
                      page_number: str = "none",
@@ -1155,6 +1192,7 @@ def _serialize_slide(slide: Slide, plain: bool = True, gap: float = 0.0,
             parts.extend(tmpl_parts)
             parts.append("}")
     parts.append(f"\\begin{{frame}}[{opts}]")
+    parts += [f"  {t}" for t in transition_lines(slide)]
     title = (_head_text(heads["title"].text) if "title" in heads
              else slide.title)
     if title:

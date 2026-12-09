@@ -145,12 +145,33 @@ class Slideshow(QObject):
         if (self.auto is not None and not self.auto_paused
                 and not self.blank and not self._ending):
             self._auto_timer.start(int(max(0.2, self.auto.seconds) * 1000))
-        else:
-            self._auto_timer.stop()
+            return
+        self._auto_timer.stop()
+        t = self.transition(self.index)
+        if (t and t.get("after", 0) > 0 and not self.blank
+                and not self._ending
+                and self.index < len(self.pages) - 1):
+            # Transitions ▸ Advance Slide ▸ After: this slide moves on by
+            # itself (after its transition has played).
+            self._auto_timer.start(int((t["after"] + t.get("seconds", 0))
+                                       * 1000))
+
+    def transition(self, page: int) -> dict | None:
+        """The transition page *page* comes in with (window.py's
+        per-page dicts), or None."""
+        ts = getattr(self, "transitions", [])
+        return ts[page] if 0 <= page < len(ts) else None
+
+    def click_advances(self) -> bool:
+        t = self.transition(self.index)
+        return t is None or t.get("click", True)
 
     def _auto_next(self) -> None:
         a = self.auto
-        if a is None or self._ending:
+        if self._ending:
+            return
+        if a is None:                     # a slide's own Advance After
+            self.go(self.index + 1)
             return
         if a.repeat == "for" and \
                 time.monotonic() - self._auto_started >= a.minutes * 60:
@@ -397,6 +418,145 @@ class _ControlBar(QWidget):
         self.where.setText(f"{show.index + 1} / {len(show.pages)}")
 
 
+def paint_transition(p, kind: str, option: str, t: float, old, new,
+                     rect) -> None:
+    """One frame of a slide transition at *t* (0..1): *old* and *new*
+    page pixmaps drawn into *rect* (QRect), as PowerPoint plays them."""
+    from PySide6.QtCore import QRectF
+    import random
+    t = max(0.0, min(1.0, t))
+    e = t * t * (3 - 2 * t)                  # ease in and out
+    r = QRectF(rect)
+    W, H = r.width(), r.height()
+    dirs = {"From Right": (-1, 0), "From Left": (1, 0),
+            "From Bottom": (0, -1), "From Top": (0, 1)}
+    dx, dy = dirs.get(option, (-1, 0))       # where the new slide moves
+    p.save()
+    p.setClipRect(r)                         # moving slides stay on the page
+    try:
+        _paint_transition(p, kind, option, e, old, new, r, W, H, dx, dy)
+    finally:
+        p.restore()
+
+
+def _paint_transition(p, kind, option, e, old, new, r, W, H, dx, dy):
+    from PySide6.QtCore import QRectF
+    import random
+
+    def draw(pm, at=None, opacity=1.0, src=None):
+        p.save()
+        p.setOpacity(opacity)
+        target = at or r
+        if src is None:
+            p.drawPixmap(target, pm, QRectF(pm.rect()))
+        else:
+            k = pm.width() / W
+            p.drawPixmap(target, pm, QRectF((src.x() - r.x()) * k,
+                                            (src.y() - r.y()) * k,
+                                            src.width() * k,
+                                            src.height() * k))
+        p.restore()
+
+    def part(pm, q):                         # a piece of a page, in place
+        if q.width() > 0 and q.height() > 0:
+            draw(pm, q, src=q)
+
+    if kind == "fade" and option == "Through Black":
+        if e < 0.5:
+            draw(old, opacity=1 - e * 2)
+        else:
+            draw(new, opacity=e * 2 - 1)
+    elif kind == "fade":
+        draw(old)
+        draw(new, opacity=e)
+    elif kind == "push":
+        draw(old, r.translated(dx * W * e, dy * H * e))
+        draw(new, r.translated(dx * W * (e - 1), dy * H * (e - 1)))
+    elif kind == "cover":
+        draw(old)
+        draw(new, r.translated(dx * W * (e - 1), dy * H * (e - 1)))
+    elif kind == "reveal":
+        draw(new)
+        draw(old, r.translated(dx * W * e, dy * H * e))
+    elif kind == "wipe":
+        draw(old)
+        if dx < 0:
+            q = QRectF(r.right() - W * e, r.top(), W * e, H)
+        elif dx > 0:
+            q = QRectF(r.left(), r.top(), W * e, H)
+        elif dy < 0:
+            q = QRectF(r.left(), r.bottom() - H * e, W, H * e)
+        else:
+            q = QRectF(r.left(), r.top(), W, H * e)
+        part(new, q)
+    elif kind == "split":
+        vertical = option.startswith("Vertical")
+        out = not option.endswith("In")
+        if out:
+            draw(old)
+            q = (QRectF(r.center().x() - W * e / 2, r.top(), W * e, H)
+                 if vertical else
+                 QRectF(r.left(), r.center().y() - H * e / 2, W, H * e))
+            part(new, q)
+        else:
+            draw(old)
+            h = e / 2
+            if vertical:
+                part(new, QRectF(r.left(), r.top(), W * h, H))
+                part(new, QRectF(r.right() - W * h, r.top(), W * h, H))
+            else:
+                part(new, QRectF(r.left(), r.top(), W, H * h))
+                part(new, QRectF(r.left(), r.bottom() - H * h, W, H * h))
+    elif kind == "shape":
+        if option == "In":
+            draw(new)
+            k = 1 - e
+            part(old, QRectF(r.center().x() - W * k / 2,
+                             r.center().y() - H * k / 2, W * k, H * k))
+        else:
+            draw(old)
+            part(new, QRectF(r.center().x() - W * e / 2,
+                             r.center().y() - H * e / 2, W * e, H * e))
+    elif kind == "zoom":
+        draw(old, opacity=1 - e)
+        k = 0.3 + 0.7 * e if option != "Out" else 1.6 - 0.6 * e
+        q = QRectF(0, 0, W * k, H * k)
+        q.moveCenter(r.center())
+        p.save()
+        p.setClipRect(r)
+        draw(new, q, opacity=e)
+        p.restore()
+    elif kind == "blinds":
+        draw(old)
+        n = 8
+        for i in range(n):
+            if option == "Vertical":
+                part(new, QRectF(r.left() + W * i / n, r.top(),
+                                 W / n * e, H))
+            else:
+                part(new, QRectF(r.left(), r.top() + H * i / n, W,
+                                 H / n * e))
+    elif kind in ("dissolve", "glitter"):
+        draw(old)
+        cols = 32 if kind == "dissolve" else 16
+        rows = max(1, round(cols * H / W))
+        cells = [(i, j) for i in range(cols) for j in range(rows)]
+        rng = random.Random(7)
+        keys = {c: rng.random() for c in cells}
+        if kind == "glitter":            # sweeps across in its direction
+            for (i, j) in cells:
+                f = (i / cols if dx > 0 else 1 - i / cols if dx < 0
+                     else j / rows if dy > 0 else 1 - j / rows)
+                keys[(i, j)] = 0.6 * f + 0.4 * keys[(i, j)]
+        cw, ch = W / cols, H / rows
+        for (i, j) in cells:
+            if keys[(i, j)] < e:
+                part(new, QRectF(r.left() + i * cw, r.top() + j * ch,
+                                 cw + 0.5, ch + 0.5))
+    else:
+        draw(new)
+
+
 class SlideScreen(QWidget):
     """One full-screen slide: the current page (or, with offset=1, the
     next one), letterboxed on black."""
@@ -422,7 +582,10 @@ class SlideScreen(QWidget):
         # The current slide's videos play over the page (video_player.py).
         self._videos: list = []
         self._video_page = None
+        self._shown = show.index      # the page on screen (transitions)
+        self._anim = None
         if offset == 0:
+            show.changed.connect(self._start_transition)
             show.changed.connect(self._place_videos)
             QTimer.singleShot(0, self._place_videos)
         if windowed:
@@ -486,9 +649,51 @@ class SlideScreen(QWidget):
             self.showFullScreen()
         self.setFocus()
 
+    def _start_transition(self) -> None:
+        """Play the new slide's transition from the page shown until now
+        (only going forward, as PowerPoint)."""
+        show = self.show_
+        old, new = self._shown, show.index
+        self._shown = new
+        t = show.transition(new)
+        if (show.blank or not t or not t.get("kind") or new != old + 1
+                or not 0 <= old < len(show.pages)):
+            self._anim = None
+            return
+        from PySide6.QtCore import QVariantAnimation
+        area = self._page_rect()
+        dpr = self.devicePixelRatioF()
+        a = QVariantAnimation(self)
+        a.setStartValue(0.0)
+        a.setEndValue(1.0)
+        a.setDuration(int(t["seconds"] * 1000))
+        self._anim = {"kind": t["kind"], "option": t["option"], "t": 0.0,
+                      "old": show.pages.pixmap(old, area.size(), dpr),
+                      "new": show.pages.pixmap(new, area.size(), dpr),
+                      "a": a}
+        a.valueChanged.connect(self._anim_step)
+        a.finished.connect(self._anim_done)
+        a.start()
+
+    def _anim_step(self, v) -> None:
+        if self._anim is not None:
+            self._anim["t"] = float(v)
+            self.update()
+
+    def _anim_done(self) -> None:
+        self._anim = None
+        self.update()
+
     def paintEvent(self, _event):
         p = QPainter(self)
         show = self.show_
+        if self._anim is not None and self.offset == 0 and not show.blank:
+            area = self._slide_rect() if self.bar is not None else self.rect()
+            p.fillRect(area, Qt.black)
+            an = self._anim
+            paint_transition(p, an["kind"], an["option"], an["t"],
+                             an["old"], an["new"], self._page_rect())
+            return
         area = self._slide_rect() if self.bar is not None else self.rect()
         if show.blank and self.offset == 0:
             p.fillRect(area, QColor(show.blank))
@@ -574,7 +779,7 @@ class SlideScreen(QWidget):
     def mousePressEvent(self, event):
         if event.button() == Qt.RightButton:
             self.show_.prev()
-        else:
+        elif self.show_.click_advances() or self.show_.blank:
             self.show_.next()
 
     def wheelEvent(self, event):
@@ -791,13 +996,16 @@ def screens_for(window) -> tuple:
 def start(pages: PdfPages, mode: str, start_index: int, window,
           audience_screen=None, auto: AutoPlay | None = None,
           notes: list | None = None,
-          videos: list | None = None) -> Slideshow:
+          videos: list | None = None,
+          transitions: list | None = None) -> Slideshow:
     """Open the slideshow windows for *mode*; returns the controller.
     *auto* makes it advance by itself; *notes* are the speaker notes of
     each page, shown in the presenter view."""
     show = Slideshow(pages, start_index, window, auto=auto)
     show.notes = list(notes or [])
     show.videos = list(videos or [])
+    show.transitions = list(transitions or [])
+    show._arm()
     here, other = screens_for(window)
     audience = audience_screen or other
     if mode == "presenter":

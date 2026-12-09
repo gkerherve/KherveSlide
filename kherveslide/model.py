@@ -493,6 +493,53 @@ class Slide:
     # PowerPoint's "Hide Background Graphics": the master's objects are
     # left off this slide (a title or section slide with its own design).
     hide_master: bool = False
+    # PowerPoint's Transitions tab: the effect this slide comes in with
+    # ("" none, else a TRANSITIONS key), its Effect Options, its duration
+    # (seconds), and Advance Slide: on a mouse click and / or after
+    # advance_after seconds (0 = not by itself).
+    transition: str = ""
+    trans_option: str = ""
+    trans_duration: float = 1.0
+    advance_click: bool = True
+    advance_after: float = 0.0
+
+
+# PowerPoint's transitions kSlide offers: key -> (name, Effect Options,
+# the first being the default). The PDF gets the matching PDF transition
+# (beamer's \trans… commands, played by Acrobat and the like); kSlide's
+# own Slideshow draws them itself.
+TRANSITIONS = {
+    "fade": ("Fade", ["Smoothly", "Through Black"]),
+    "push": ("Push", ["From Right", "From Left", "From Bottom", "From Top"]),
+    "wipe": ("Wipe", ["From Right", "From Left", "From Bottom", "From Top"]),
+    "split": ("Split", ["Vertical Out", "Vertical In", "Horizontal Out",
+                        "Horizontal In"]),
+    "reveal": ("Reveal", ["From Right", "From Left", "From Bottom",
+                          "From Top"]),
+    "cover": ("Cover", ["From Right", "From Left", "From Bottom",
+                        "From Top"]),
+    "shape": ("Shape", ["Out", "In"]),
+    "zoom": ("Zoom", ["In", "Out"]),
+    "dissolve": ("Dissolve", []),
+    "blinds": ("Blinds", ["Horizontal", "Vertical"]),
+    "glitter": ("Glitter", ["From Right", "From Left", "From Bottom",
+                            "From Top"]),
+}
+
+
+def transition_of(slide) -> tuple[str, str, float]:
+    """(kind, option, seconds) of *slide*'s transition, cleaned: an
+    unknown kind is none, an unknown option the kind's first."""
+    kind = getattr(slide, "transition", "") or ""
+    if kind not in TRANSITIONS:
+        return "", "", 0.0
+    opts = TRANSITIONS[kind][1]
+    opt = getattr(slide, "trans_option", "") or ""
+    if opts and opt not in opts:
+        opt = opts[0]
+    sec = min(10.0, max(0.1, float(getattr(slide, "trans_duration", 1.0)
+                                   or 1.0)))
+    return kind, opt, sec
 
 
 # The slide themes: PowerPoint's own look, light or dark — nothing else.
@@ -1052,6 +1099,13 @@ def _make_slide(d, objs, slide_free):
         section=str(d.get("section", "")),
         notes=str(d.get("notes", "")),
         hide_master=bool(d.get("hide_master", False)),
+        transition=(d.get("transition") if d.get("transition")
+                    in TRANSITIONS else ""),
+        trans_option=str(d.get("trans_option", "")),
+        trans_duration=min(10.0, max(0.1, float(d.get("trans_duration",
+                                                      1.0)))),
+        advance_click=bool(d.get("advance_click", True)),
+        advance_after=max(0.0, float(d.get("advance_after", 0.0))),
         comments=[SlideComment(text=str(c.get("text", "")),
                                author=str(c.get("author", "")),
                                date=str(c.get("date", "")))

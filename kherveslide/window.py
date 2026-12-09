@@ -1888,6 +1888,9 @@ class SlideWindow(QMainWindow):
         des.add_group("Show", rows=[[self.act_deco], [self.act_nav]],
                       text=True)
 
+        # ---- Transitions (PowerPoint's, between Design and Slide Show) ----
+        self._build_transitions_tab(rb, A)
+
         # ---- Slide Show ----
         show = rb.add_tab("Slide Show")
         show.add_group("Start Slide Show", large=[
@@ -1929,8 +1932,8 @@ class SlideWindow(QMainWindow):
             A(icons.code, "Export LaTeX", self._export_tex),
             A(icons.slide_add, "Export PowerPoint", self._export_pptx),
             prt])
-        hist = rb.add_tab("History")
-        hist.add_group("Versions", large=[self.act_commit_now,
+        # History (Git) sits in Compile, beside the compile buttons.
+        comp.add_group("History", large=[self.act_commit_now,
                                           self.act_history,
                                           self.act_branches])
 
@@ -1968,11 +1971,8 @@ class SlideWindow(QMainWindow):
                lambda: self.view.zoom_by(1 / 1.25))]], text=True)
 
         self._build_examples_tab(rb, A)
-        hlp = rb.add_tab("Help")
-        hlp.add_group("Help", large=[
-            help_, A(icons.welcome_icon, "Welcome", self.show_welcome)])
-        hlp.add_group("kSlide", large=[
-            A(icons.about_icon, "About", self._about)])
+        # No Help tab: the ? menu at the ribbon's right holds the User
+        # Guide, Welcome and About.
 
         # PowerPoint's contextual tabs: shown only while one is selected.
         sf = rb.add_contextual_tab("Shape Format", "shape")
@@ -4787,6 +4787,207 @@ class SlideWindow(QMainWindow):
         save.setToolTip("Save a copy of the video file")
         pb.add_group("Save", large=[save])
 
+    def _build_transitions_tab(self, rb, A) -> None:
+        """PowerPoint's Transitions tab: Preview, the gallery of effects,
+        Effect Options, Duration, Apply To All and Advance Slide."""
+        from PySide6.QtGui import QActionGroup
+        from .model import TRANSITIONS
+        from .ribbon import menu_action
+        tr = rb.add_tab("Transitions")
+        prev = A(icons.play, "Preview", self._transition_preview)
+        prev.setToolTip("Play this slide's transition here")
+        tr.add_group("Preview", large=[prev])
+        group = QActionGroup(self)
+        self._trans_actions = {}
+        gallery = []
+        for key, (name, _opts) in [("", ("None", []))] + list(
+                TRANSITIONS.items()):
+            a = A(lambda k=key: icons.transition_icon(k), name,
+                  lambda _=False, k=key: self._set_transition(k))
+            a.setCheckable(True)
+            group.addAction(a)
+            a.setToolTip("No transition: the slide just appears"
+                         if not key else
+                         f"{name}: this slide comes in with a {name.lower()}")
+            self._trans_actions[key] = a
+            gallery.append(a)
+        self._trans_opts_menu = QMenu(self)
+        self._trans_opts_menu.aboutToShow.connect(self._fill_trans_options)
+        opts = menu_action(icons.effect_options(), "Effect Options",
+                           self._trans_opts_menu, self)
+        opts.setToolTip("Which way the transition goes")
+        self._themed_icons.append((opts, icons.effect_options))
+        tr.add_group("Transition to This Slide", large=gallery + [opts])
+
+        self._trans_dur = QDoubleSpinBox()
+        self._trans_dur.setRange(0.1, 10.0)
+        self._trans_dur.setSingleStep(0.25)
+        self._trans_dur.setDecimals(2)
+        self._trans_dur.setSuffix(" s")
+        self._trans_dur.setFixedWidth(80)
+        self._trans_dur.setToolTip("How long the transition lasts")
+        self._trans_dur.editingFinished.connect(
+            lambda: self._set_slide(trans_duration=self._trans_dur.value()))
+        self._adv_click = QCheckBox("On Mouse Click")
+        self._adv_click.setToolTip("A click moves on to the next slide")
+        self._adv_click.clicked.connect(
+            lambda on: self._set_slide(advance_click=on))
+        self._adv_after = QCheckBox("After:")
+        self._adv_after.setToolTip("Move on by itself after this time")
+        self._adv_secs = QDoubleSpinBox()
+        self._adv_secs.setRange(0.0, 3600.0)
+        self._adv_secs.setDecimals(2)
+        self._adv_secs.setSuffix(" s")
+        self._adv_secs.setFixedWidth(90)
+
+        def after_changed(*_):
+            on = self._adv_after.isChecked()
+            v = self._adv_secs.value() if on else 0.0
+            if on and v <= 0:
+                v = 5.0
+            self._set_slide(advance_after=v)
+        self._adv_after.clicked.connect(after_changed)
+        self._adv_secs.editingFinished.connect(
+            lambda: self._adv_after.isChecked() and after_changed())
+        apply_all = A(icons.apply_to_all, "Apply To All",
+                      self._transition_apply_all)
+        apply_all.setToolTip("Give every slide this slide's transition, "
+                             "duration and Advance Slide")
+        tr.add_group("Timing", large=[apply_all], rows=[
+            [QLabel("Duration:"), self._trans_dur],
+            [QLabel("Advance Slide")],
+            [self._adv_click],
+            [self._adv_after, self._adv_secs]])
+
+    def _cur_slide(self):
+        if 0 <= self.current < len(self.deck.slides) \
+                and not self._master_mode:
+            return self.deck.slides[self.current]
+        return None
+
+    def _set_slide(self, **fields) -> None:
+        """Set fields of the current slide (one undo step)."""
+        sl = self._cur_slide()
+        if sl is None:
+            return
+        if all(getattr(sl, k) == v for k, v in fields.items()):
+            return
+        for k, v in fields.items():
+            setattr(sl, k, v)
+        self._touch_current()
+        self._sync_transitions()
+
+    def _set_transition(self, kind: str) -> None:
+        from .model import TRANSITIONS
+        sl = self._cur_slide()
+        if sl is None:
+            return
+        opts = TRANSITIONS.get(kind, ("", []))[1]
+        opt = sl.trans_option if sl.trans_option in opts else (
+            opts[0] if opts else "")
+        self._set_slide(transition=kind, trans_option=opt)
+        if kind:
+            self._transition_preview()
+
+    def _fill_trans_options(self) -> None:
+        from .model import TRANSITIONS
+        m = self._trans_opts_menu
+        m.clear()
+        sl = self._cur_slide()
+        opts = TRANSITIONS.get(sl.transition if sl else "", ("", []))[1]
+        if not opts:
+            a = m.addAction("No options for this transition")
+            a.setEnabled(False)
+            return
+        for o in opts:
+            a = m.addAction(o, lambda o=o: (
+                self._set_slide(trans_option=o), self._transition_preview()))
+            a.setCheckable(True)
+            a.setChecked(o == sl.trans_option)
+
+    def _transition_apply_all(self) -> None:
+        sl = self._cur_slide()
+        if sl is None:
+            return
+        for o in self.deck.slides:
+            o.transition, o.trans_option = sl.transition, sl.trans_option
+            o.trans_duration = sl.trans_duration
+            o.advance_click, o.advance_after = (sl.advance_click,
+                                                sl.advance_after)
+        self._touch_current()
+        self.statusBar().showMessage(
+            "Every slide now has this slide's transition", 3000)
+
+    def _sync_transitions(self) -> None:
+        """The Transitions tab shows the current slide's settings."""
+        sl = self._cur_slide()
+        if sl is None or not hasattr(self, "_trans_actions"):
+            return
+        a = self._trans_actions.get(sl.transition) or self._trans_actions[""]
+        a.setChecked(True)
+        for w, v in ((self._trans_dur, sl.trans_duration),
+                     (self._adv_secs, sl.advance_after)):
+            w.blockSignals(True)
+            w.setValue(v)
+            w.blockSignals(False)
+        self._adv_click.setChecked(sl.advance_click)
+        self._adv_after.setChecked(sl.advance_after > 0)
+
+    def _transition_preview(self) -> None:
+        """Play the current slide's transition over the slide area, from
+        the previous slide's picture to this one's (as PowerPoint's
+        Preview)."""
+        from .model import transition_of
+        sl = self._cur_slide()
+        if sl is None:
+            return
+        kind, opt, sec = transition_of(sl)
+        if not kind:
+            return
+        vp = self.view.viewport()
+        new = vp.grab()
+        old = QPixmap(new.size())
+        old.fill(QColor("#D1D4D8"))
+        if self.current > 0:
+            try:
+                from .canvas import render_thumbnail
+                pm = render_thumbnail(self.deck.slides[self.current - 1],
+                                      self.deck, int(self.view.mapFromScene(
+                                          self.scene.sceneRect()).boundingRect()
+                                          .width()), with_master=True)
+                if pm is not None and not pm.isNull():
+                    old = QPixmap(new.size())
+                    old.fill(QColor("#D1D4D8"))
+                    pt = QPainter(old)
+                    pt.drawPixmap((old.width() - pm.width()) // 2,
+                                  (old.height() - pm.height()) // 2, pm)
+                    pt.end()
+            except Exception:
+                pass
+        from .slideshow import paint_transition
+        from PySide6.QtCore import QVariantAnimation
+        cover = QLabel(vp)
+        cover.setGeometry(vp.rect())
+        cover.show()
+        anim = QVariantAnimation(cover)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.setDuration(int(sec * 1000))
+
+        def step(v):
+            pm = QPixmap(new.size())
+            pm.fill(QColor("#D1D4D8"))
+            pt = QPainter(pm)
+            from PySide6.QtCore import QRect
+            paint_transition(pt, kind, opt, float(v), old, new,
+                             QRect(0, 0, vp.width(), vp.height()))
+            pt.end()
+            cover.setPixmap(pm)
+        anim.valueChanged.connect(step)
+        anim.finished.connect(cover.deleteLater)
+        step(0.0)
+        anim.start()
+
     def _sync_playback(self) -> None:
         """The Playback tab's boxes show the selected video's settings."""
         item = self._sel_video()
@@ -5445,6 +5646,7 @@ class SlideWindow(QMainWindow):
         self.current = row
         self._reload_scene()
         self._sync_latex_layout()
+        self._sync_transitions()
         # Jump the PDF previews to the matching page (each slide is one
         # page), unless the click came from that page.
         self.pdf_view.go_to_page(self._pdf_page_of(row))
@@ -9164,13 +9366,21 @@ class SlideWindow(QMainWindow):
         from .video_player import page_videos
         notes = [""] * len(pages)
         videos: list = [[] for _ in range(len(pages))]
+        trans: list = [None] * len(pages)
+        from .model import transition_of
         for i, sl in enumerate(self.deck.slides):
             p = self._pdf_page_of(i)
             if not getattr(sl, "hidden", False) and 0 <= p < len(notes):
                 notes[p] = sl.notes
                 videos[p] = page_videos(sl)
+                kind, opt, sec = transition_of(sl)
+                if kind or sl.advance_after > 0 or not sl.advance_click:
+                    trans[p] = {"kind": kind, "option": opt,
+                                "seconds": sec if kind else 0.0,
+                                "after": sl.advance_after,
+                                "click": sl.advance_click}
         show = slideshow.start(pages, mode, start, self, screen, auto=auto,
-                               notes=notes, videos=videos)
+                               notes=notes, videos=videos, transitions=trans)
         show.finished.connect(self._slideshow_finished)
         self._slideshow = show
 

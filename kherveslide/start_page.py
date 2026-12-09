@@ -166,6 +166,10 @@ PPTX_HINT = ("Tip: drag a PowerPoint file (.pptx) onto this window to "
              "reuse its template and theme — its colours, fonts, "
              "backgrounds and slide layouts come with it.")
 
+KSLIDE_HINT = ("Tip: a .kslide file is a zip holding everything — the "
+               "slides, the LaTeX source, and every picture, video and "
+               "element — so one file is all you need to send or back up.")
+
 
 def _hint(text: str) -> QLabel:
     lab = QLabel(text)
@@ -505,6 +509,7 @@ class StartPage(QWidget):
         lay.addWidget(self.recommended)
         lay.addSpacing(6)
         lay.addWidget(_section("Recents"))
+        lay.addWidget(_hint(KSLIDE_HINT))
         lay.addWidget(self.recents)
         lay.addStretch(1)
         return sa

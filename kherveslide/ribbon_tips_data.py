@@ -278,7 +278,7 @@ TIPS: dict = {'Navigation Symbols|Design ▸ Show': {'latex': 'On: beamer\'s nav
                               'otherwise to the whole selected box. Click '
                               'again to remove it. Shortcut: Ctrl+B while '
                               'typing.'},
- 'Branches|History ▸ Versions': {'latex': 'Git branches of the '
+ 'Branches|Compile ▸ History': {'latex': 'Git branches of the '
                                           "presentation's repository.",
                                  'title': 'Branches…',
                                  'what': 'View, create, switch or delete '
@@ -2271,7 +2271,7 @@ TIPS: dict = {'Navigation Symbols|Design ▸ Show': {'latex': 'On: beamer\'s nav
                                                 '(Edit…, its options, '
                                                 'Colour, Arrange, Delete). '
                                                 'Every change is undoable.'},
- 'Save snapshot and upload|History ▸ Versions': {'latex': 'Commits the '
+ 'Save snapshot and upload|Compile ▸ History': {'latex': 'Commits the '
                                                           '.kslide, the .tex '
                                                           'and the pictures '
                                                           "to the folder's "
@@ -2972,7 +2972,7 @@ TIPS: dict = {'Navigation Symbols|Design ▸ Show': {'latex': 'On: beamer\'s nav
                                   'clicking the area opens the video in your '
                                   "computer's player — keep the video file "
                                   'with the PDF when you share it.'},
- 'View version history|History ▸ Versions': {'latex': '',
+ 'View version history|Compile ▸ History': {'latex': '',
                                              'title': 'View version history…',
                                              'what': 'Lists every saved '
                                                      'snapshot of the '
@@ -3805,5 +3805,42 @@ for _k, _title, _what, _latex in (
      "Remove All Captions", "The video plays without captions.", _VID),
     ("Save Media as|Playback ▸ Save", "Save Media as",
      "Saves a copy of the video file somewhere else.", _VID),
+):
+    TIPS[_k] = {"title": _title, "what": _what, "latex": _latex}
+
+_TR = ("The PDF gets a real PDF page transition (beamer's \\trans… "
+       "commands), played full screen by Acrobat and the like; kSlide's "
+       "Slideshow plays it whatever the viewer.")
+for _k, _title, _what, _latex in (
+    ("Preview|Transitions ▸ Preview", "Preview",
+     "Plays this slide's transition here on the slide.", _TR),
+    ("None|Transitions ▸ Transition to This Slide", "None",
+     "The slide just appears, with no transition.", _TR),
+    ("Effect Options|Transitions ▸ Transition to This Slide", "Effect Options",
+     "Which way the transition goes: from the right, left, top or bottom, in or out.", _TR),
+    ("Apply To All|Transitions ▸ Timing", "Apply To All",
+     "Gives every slide this slide's transition, its duration and Advance Slide.", _TR),
+    ("Fade|Transitions ▸ Transition to This Slide", "Fade",
+     "This slide comes in with a fade" + (" (Effect Options: " + "Smoothly, Through Black" + ")." if True else "."), _TR),
+    ("Push|Transitions ▸ Transition to This Slide", "Push",
+     "This slide comes in with a push" + (" (Effect Options: " + "From Right, From Left, From Bottom, From Top" + ")." if True else "."), _TR),
+    ("Wipe|Transitions ▸ Transition to This Slide", "Wipe",
+     "This slide comes in with a wipe" + (" (Effect Options: " + "From Right, From Left, From Bottom, From Top" + ")." if True else "."), _TR),
+    ("Split|Transitions ▸ Transition to This Slide", "Split",
+     "This slide comes in with a split" + (" (Effect Options: " + "Vertical Out, Vertical In, Horizontal Out, Horizontal In" + ")." if True else "."), _TR),
+    ("Reveal|Transitions ▸ Transition to This Slide", "Reveal",
+     "This slide comes in with a reveal" + (" (Effect Options: " + "From Right, From Left, From Bottom, From Top" + ")." if True else "."), _TR),
+    ("Cover|Transitions ▸ Transition to This Slide", "Cover",
+     "This slide comes in with a cover" + (" (Effect Options: " + "From Right, From Left, From Bottom, From Top" + ")." if True else "."), _TR),
+    ("Shape|Transitions ▸ Transition to This Slide", "Shape",
+     "This slide comes in with a shape" + (" (Effect Options: " + "Out, In" + ")." if True else "."), _TR),
+    ("Zoom|Transitions ▸ Transition to This Slide", "Zoom",
+     "This slide comes in with a zoom" + (" (Effect Options: " + "In, Out" + ")." if True else "."), _TR),
+    ("Dissolve|Transitions ▸ Transition to This Slide", "Dissolve",
+     "This slide comes in with a dissolve" + (" (Effect Options: " + "" + ")." if False else "."), _TR),
+    ("Blinds|Transitions ▸ Transition to This Slide", "Blinds",
+     "This slide comes in with a blinds" + (" (Effect Options: " + "Horizontal, Vertical" + ")." if True else "."), _TR),
+    ("Glitter|Transitions ▸ Transition to This Slide", "Glitter",
+     "This slide comes in with a glitter" + (" (Effect Options: " + "From Right, From Left, From Bottom, From Top" + ")." if True else "."), _TR),
 ):
     TIPS[_k] = {"title": _title, "what": _what, "latex": _latex}

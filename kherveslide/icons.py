@@ -4645,3 +4645,65 @@ def video_save_media() -> QIcon:
     c.rect(11, 11, 10, 10, color=_blue(), fill=_paper(), r=1)
     c.fillrect(13.5, 11, 5, 3.5, _blue())
     return c.done()
+
+
+# ── Transitions, as PowerPoint's gallery: old slide (grey) / new (blue) ──
+def transition_icon(kind: str) -> QIcon:
+    c = _W()
+    blue, grey = _blue(), QColor("#C8C8C8")
+    if kind == "":                       # None: an empty slide
+        c.rect(3, 5, 18, 14, fill=_paper(), r=1)
+    elif kind in ("fade", "dissolve", "glitter"):
+        c.rect(3, 5, 18, 14, fill=_paper(), r=1)
+        import random
+        rng = random.Random({"fade": 1, "dissolve": 2, "glitter": 3}[kind])
+        step = 3 if kind != "fade" else 18
+        for x in range(3, 21, step):
+            for y in range(5, 19, step if kind != "fade" else 14):
+                if kind == "fade":
+                    col = QColor(blue)
+                    col.setAlpha(110)
+                    c.fillrect(x, y, 18, 14, col)
+                elif rng.random() < (0.5 if kind == "dissolve"
+                                     else (x - 3) / 18):
+                    c.fillrect(x, y, step, step, blue)
+    elif kind in ("push", "cover", "reveal", "wipe"):
+        c.rect(3, 5, 18, 14, fill=grey, r=1)
+        c.fillrect(12, 5, 9, 14, blue)
+        if kind != "wipe":
+            c.poly([(10, 12), (14, 9), (14, 15)], color=QColor("white"),
+                   fill=QColor("white"), lw=1)
+        if kind == "reveal":
+            c.fillrect(3, 5, 9, 14, grey)
+    elif kind == "split":
+        c.rect(3, 5, 18, 14, fill=grey, r=1)
+        c.fillrect(9, 5, 6, 14, blue)
+    elif kind in ("shape", "zoom"):
+        c.rect(3, 5, 18, 14, fill=grey, r=1)
+        if kind == "shape":
+            c.rect(8, 8.5, 8, 7, color=blue, fill=blue, r=4)
+        else:
+            c.rect(7, 8, 10, 8, color=blue, fill=blue, r=0.5)
+            c.rect(9.5, 10, 5, 4, color=QColor("white"), r=0.5)
+    elif kind == "blinds":
+        c.rect(3, 5, 18, 14, fill=grey, r=1)
+        for y in (5, 9.5, 14):
+            c.fillrect(3, y, 18, 2.5, blue)
+    return c.done()
+
+
+def effect_options() -> QIcon:
+    """Effect Options: a slide with a direction arrow."""
+    c = _W(); c.rect(3, 5, 18, 14, fill=_paper(), r=1)
+    c.line(7, 12, 16, 12, color=_blue(), w=1.8)
+    c.poly([(13, 9), (17, 12), (13, 15)], color=_blue(), fill=_blue(), lw=1)
+    return c.done()
+
+
+def apply_to_all() -> QIcon:
+    """Apply To All: three stacked slides."""
+    c = _W()
+    for k in (0, 3, 6):
+        c.rect(3 + k, 3 + k, 13, 10, fill=_paper(), r=1)
+    c.fillrect(10, 10, 8, 2, _blue())
+    return c.done()
