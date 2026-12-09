@@ -789,8 +789,8 @@ class SlideWindow(QMainWindow):
         # Master, slideshow, zoom.
         self.view_bar = ViewBar(self._show_menu)
         self.view_bar.viewChosen.connect(self.set_view_mode)
-        self.view_bar.themeChosen.connect(self._set_presentation_theme)
-        # the switch darkens the whole window too, not only the slides
+        # the switch is the interface's Light / Dark; the slides keep
+        # their own theme (Design > Themes)
         self.view_bar.themeChosen.connect(
             lambda n: self._apply_named_theme(
                 "PowerPoint Dark" if n == "Dark" else "PowerPoint"))
@@ -8001,8 +8001,6 @@ class SlideWindow(QMainWindow):
         Design tab and the status bar's switch."""
         name = slide_theme(self.deck.theme)
         self._ptheme_actions[name].setChecked(True)
-        if hasattr(self, "view_bar"):
-            self.view_bar.set_theme(name)
 
     # PowerPoint's Slide Size ▾: the usual shapes, each with its picture.
     _SIZE_NAMES = {"169": "Widescreen (16:9)", "43": "Standard (4:3)",
@@ -9202,6 +9200,8 @@ class SlideWindow(QMainWindow):
         icons.set_dark(self._dark)
         self._refresh_icons()
         self.latex_view.set_dark(self._dark, t)
+        if hasattr(self, "view_bar"):
+            self.view_bar.set_theme("Dark" if self._dark else "Light")
         if self._ribbon is not None:
             # palette() in the ribbon's style sheet is read when it is set
             self._ribbon.apply_accent("#ED6C47" if self._dark else "#C43E1C")

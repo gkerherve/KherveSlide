@@ -465,9 +465,8 @@ TIPS = {
     # ------------------------------------------------- bottom view bar
     "theme_switch": (
         "Light / Dark theme",
-        "The slide theme of the whole presentation: Light — white slides, "
-        "black text, PowerPoint's own look — or Dark — dark slides, white "
-        "text.",
+        "kSlide's own look: Light or Dark. The slides keep their own "
+        "theme (Design > Themes).",
         ["Click the switch: it flips every slide between Light and Dark."],
         "Also in Design ▸ Themes and View ▸ Slide theme. Undo (Ctrl+Z) "
         "switches back."),

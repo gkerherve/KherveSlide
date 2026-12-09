@@ -3038,12 +3038,10 @@ def test_theme_switch_in_the_status_bar(monkeypatch):
     w = window.SlideWindow()
     sw = w.view_bar.theme_switch
     assert not sw.isChecked() and sw.label() == "Light"
+    sw.click()      # the interface goes dark; the slides keep theirs
+    assert w._dark and sw.label() == "Dark" and w.deck.theme == "Light"
     sw.click()
-    assert w.deck.theme == "Dark" and sw.label() == "Dark"
-    assert w._ptheme_actions["Dark"].isChecked()
-    w._capture_state()
-    w._undo()
-    assert w.deck.theme == "Light" and not sw.isChecked()
+    assert not w._dark and not sw.isChecked()
 
 
 def test_table_font_family_and_size():
