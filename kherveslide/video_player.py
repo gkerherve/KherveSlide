@@ -446,6 +446,8 @@ def canvas_player(item):
         return False
     look = _Look(item.obj)
     clip, vi = frame_items(look, item._rect, item)
+    # under the box's own painting: its bar and big button go on top
+    clip.setFlag(clip.GraphicsItemFlag.ItemStacksBehindParent, True)
     trimmed = bool(look.trim_start or look.trim_end)
     player = _make_player(None, path, look.loop and not trimmed)
     player.setVideoOutput(vi)

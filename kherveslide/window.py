@@ -4726,12 +4726,7 @@ class SlideWindow(QMainWindow):
         item = self._sel_video()
         if item is None or not item.obj.path:
             return
-        from .video_edit import TrimDialog
-        item.stop_play()
-        dlg = TrimDialog(item.obj, self)
-        if dlg.exec():
-            s, e = dlg.times()
-            self._vid_set(trim_start=s, trim_end=e)
+        item.start_trim()          # on the video itself, not a window
 
     def _video_frame(self, item):
         """A picture of the video: the frame playing now, else its poster,

@@ -87,3 +87,33 @@ def test_video_crop_and_trim_on_the_slide(monkeypatch):
     a, b = it._trim_marks()
     assert a < b
     w.close()
+
+
+def test_trim_on_the_video_itself(qtbot=None):
+    """Trim Video opens a trim row on the video box, not a window;
+    dragging its end marker sets the trim, deselecting closes it."""
+    import pytest
+    QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    from PySide6.QtCore import QPointF
+    from kherveslide.canvas import VideoBoxItem
+    v = SlideVideo(path="a.mp4", x=0.1, y=0.1, w=0.5, h=0.5)
+    item = VideoBoxItem(v, 960, 540)
+    item._dur_ms = 10000
+    item._probe = False
+    item.start_trim()
+    assert item.trimming and item._bar_full()
+    row, strip, done = item._trim_parts()
+    assert row.bottom() <= item._bar_rect().top()
+    item._trim_drag = "end"
+
+    class E:
+        def pos(self):
+            return QPointF(strip.left() + strip.width() * 0.5,
+                           strip.center().y())
+        def accept(self):
+            pass
+    item.mouseMoveEvent(E())
+    assert abs(v.trim_end - 5.0) < 0.05
+    item.finish_trim()
+    assert not item.trimming

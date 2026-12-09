@@ -3765,10 +3765,9 @@ for _k, _title, _what, _latex in (
      "Plays the video here on the slide, from its start time to its end "
      "time; click again to pause.", _VID),
     ("Trim Video|Playback ▸ Editing", "Trim Video",
-     "Chooses where the video starts and ends: drag the green and red "
-     "handles or type the times, and play the trimmed part to check it. "
-     "The same green and red markers are on the video's own bar on the "
-     "slide whenever it is selected — drag them there too.",
+     "Trims the video right on the slide: a row opens over its bar with "
+     "the whole clip — drag the green start and red end markers (the "
+     "video shows the frame there), then Done or Enter.",
      _VID),
     ("Start|Playback ▸ Video Options", "Start",
      "In the Slideshow, play the video when it is clicked or as soon as "
