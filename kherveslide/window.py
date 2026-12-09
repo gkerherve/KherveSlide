@@ -3073,6 +3073,13 @@ class SlideWindow(QMainWindow):
         graphic)."""
         v = getattr(self, "_lv", None)
         if v is None or v[0] is not lm:
+            if not lm.placeholders and lm.name in \
+                    templates.slide_layout_names():
+                # A built-in layout's master: show (and keep) its own
+                # placeholders — the heading, the text, the picture
+                # frames — as PowerPoint's layouts do, not an empty page.
+                lm.placeholders = list(templates.instantiate_slide_layout(
+                    lm.name).objects)
             view = Slide(objects=list(lm.slide.objects) + list(lm.placeholders),
                          bg=lm.slide.bg, bg_alpha=lm.slide.bg_alpha,
                          layout=lm.name, hide_master=lm.slide.hide_master)

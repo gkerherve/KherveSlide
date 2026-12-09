@@ -712,6 +712,10 @@ def test_slide_master_view_edits_a_layouts_master(monkeypatch):
     w._on_master_picked(i)
     lm = layout_master(w.deck, "Title + content")
     assert lm is not None and w.slide.layout == "Title + content"
+    # PowerPoint: the layout shows its placeholders (heading, text).
+    from kherveslide.model import SlideText
+    heads = [o for o in w.slide.objects if isinstance(o, SlideText)]
+    assert len(heads) >= 2 and lm.placeholders
     w.slide.objects.append(SlideShape(fill="#C55A11"))
     w._touch_current()
     w._master_hide_main.setChecked(True)
