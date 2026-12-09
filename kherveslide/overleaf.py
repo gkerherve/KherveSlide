@@ -359,6 +359,11 @@ def project_for(deck: Deck, src_dir: Path | None) -> Project:
     local: dict[str, Path] = {}
     taken: set[str] = set()
     for obj in _all_objects(sent):
+        if isinstance(obj, SlideVideo):
+            # Videos never go to Overleaf: only their poster picture. The
+            # link keeps just the file's name, not this computer's path.
+            obj.path = Path(obj.path).name if obj.path else ""
+            obj.captions = ""
         for attr in _media_fields(obj):
             p = getattr(obj, attr, "") or ""
             if not p:

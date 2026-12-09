@@ -232,3 +232,22 @@ def test_base_json_round_trip():
     assert back.tex == base.tex and back.commit == "abc"
     assert back.deck.slides[0].title == "Results"
     assert ol.Base.from_json("not json") is None
+
+
+def test_videos_never_go_to_overleaf(tmp_path):
+    """Only a video's poster is sent; the video file and this computer's
+    path to it stay here."""
+    from kherveslide import overleaf as ol
+    from kherveslide.model import Deck, Slide, SlideVideo
+    vid = tmp_path / "secret" / "clip.mp4"
+    vid.parent.mkdir()
+    vid.write_bytes(b"video")
+    poster = tmp_path / "poster.png"
+    poster.write_bytes(b"png")
+    deck = Deck(slides=[Slide(objects=[SlideVideo(
+        path=str(vid), poster=str(poster), captions=str(vid) + ".vtt")])])
+    pr = ol.project_for(deck, tmp_path)
+    assert list(pr.files.values()) == [poster]
+    assert str(vid.parent) not in pr.tex
+    assert "secret" not in ol.deck_to_json(pr.deck)
+    assert deck.slides[0].objects[0].path == str(vid)   # untouched here
