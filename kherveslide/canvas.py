@@ -2302,7 +2302,6 @@ class VideoBoxItem(BoxItem):
     _dur_ms = 0
     _k = 1.0
     trimming = False          # Trim Video: the trim row over the bar
-    TRIM_ROW = 64.0
 
     def _set_k(self, painter) -> None:
         m = painter.worldTransform().m11() or 1.0
@@ -2358,16 +2357,17 @@ class VideoBoxItem(BoxItem):
         return self._dur_ms
 
     def _trim_parts(self):
-        """(row, strip, done button) rects of the trim row."""
+        """(row, strip, done button) rects of the trim row: under the
+        video, no taller than its bar, so it hides none of the picture."""
         k = self._k
-        b = self._bar_rect()
-        row = QRectF(b.left(), b.top() - self.TRIM_ROW * k - 4 * k,
-                     b.width(), self.TRIM_ROW * k)
-        done = QRectF(row.right() - 78 * k, row.top() + 14 * k, 70 * k,
-                      36 * k)
-        strip = QRectF(row.left() + 16 * k, row.top() + 30 * k,
-                       max(10 * k, done.left() - row.left() - 32 * k),
-                       24 * k)
+        r = self._rect
+        row = QRectF(r.left(), r.bottom() + 4 * k, r.width(),
+                     self.BAR * k)
+        done = QRectF(row.right() - 62 * k, row.top() + 5 * k, 56 * k,
+                      row.height() - 10 * k)
+        strip = QRectF(row.left() + 14 * k, row.bottom() - 15 * k,
+                       max(10 * k, done.left() - row.left() - 28 * k),
+                       10 * k)
         return row, strip, done
 
     def _trim_x(self, ms: int) -> float:
@@ -2672,7 +2672,7 @@ class VideoBoxItem(BoxItem):
             painter.drawRect(QRectF(px - 1.5 * k, strip.top() - 3 * k,
                                     3 * k, strip.height() + 6 * k))
         ft = painter.font()
-        ft.setPixelSize(max(1, int(14 * k)))
+        ft.setPixelSize(max(1, int(12 * k)))
         ft.setBold(True)
         painter.setFont(ft)
         for x, col, label in ((x0, "#2ECC40", "Start " + t(o.trim_start)),
@@ -2680,20 +2680,20 @@ class VideoBoxItem(BoxItem):
                                   o.trim_end or d / 1000))):
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(col))
-            painter.drawRoundedRect(QRectF(x - 6 * k, strip.top() - 6 * k,
-                                           12 * k, strip.height() + 12 * k),
+            painter.drawRoundedRect(QRectF(x - 5 * k, strip.top() - 4 * k,
+                                           10 * k, strip.height() + 8 * k),
                                     3 * k, 3 * k)
             painter.setPen(QColor(col))
             w = 110 * k
             lx = min(max(x - w / 2, row.left() + 4 * k),
                      done.left() - w - 4 * k)
-            painter.drawText(QRectF(lx, row.top() + 2 * k, w, 20 * k),
+            painter.drawText(QRectF(lx, row.top(), w, 16 * k),
                              Qt.AlignCenter, label)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor("#0F6CBD"))
         painter.drawRoundedRect(done, 4 * k, 4 * k)
         painter.setPen(QColor("white"))
-        ft.setPixelSize(max(1, int(16 * k)))
+        ft.setPixelSize(max(1, int(14 * k)))
         painter.setFont(ft)
         painter.drawText(done, Qt.AlignCenter, "Done")
         painter.restore()
