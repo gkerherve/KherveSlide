@@ -322,3 +322,59 @@ def qicon(name_: str, arg: str | None = None, dark: bool = False):
         p.end()
         icon.addPixmap(pm)
     return icon
+
+
+def checklist_hits(pdf: Path, data: dict) -> list[dict]:
+    """Where each checklist item sits in its compiled *pdf*, so the canvas
+    can tick it or retype it in place (as kTeX does on its page). One dict
+    per item found: ``i`` (its index), ``box`` and ``text`` — (x0, y0, x1,
+    y1) fractions of the page: the tick column left of the words, and the
+    words themselves to the right edge."""
+    import pymupdf
+    items = list((data or {}).get("items") or [])
+    out: list[dict] = []
+    try:
+        doc = pymupdf.open(str(pdf))
+    except Exception:          # noqa: BLE001
+        return out
+    try:
+        if not doc.page_count:
+            return out
+        page = doc[0]
+        pr = page.rect
+        if pr.width <= 0 or pr.height <= 0:
+            return out
+        words = page.get_text("words")      # x0 y0 x1 y1 word …
+        used: set[int] = set()
+        last_y = -1.0
+        for i, it in enumerate(items):
+            first = (str(it.get("text", "")).split() or [""])[0]
+            hit = None
+            for n, w in enumerate(words):
+                if n in used or w[1] < last_y - 1:
+                    continue
+                if first and (w[4] == first or w[4].startswith(first[:6])):
+                    hit = n
+                    break
+            if hit is None:
+                continue
+            used.add(hit)
+            w = words[hit]
+            last_y = w[1]
+            y0, y1 = w[1] - pr.y0, w[3] - pr.y0
+            x = w[0] - pr.x0
+            # The row's words, up to the next line.
+            right = max([v[2] for v in words
+                         if abs(v[1] - w[1]) < 1.5 and v[0] >= w[0]] or [w[2]])
+            # The tick sits in the 1.9em margin just left of the words.
+            bx0 = max(0.0, x - (y1 - y0) * 2.2)
+            out.append({
+                "i": i,
+                "box": (bx0 / pr.width, y0 / pr.height,
+                        max(bx0 + 1, x - 1) / pr.width, y1 / pr.height),
+                "text": (x / pr.width, y0 / pr.height,
+                         (right - pr.x0) / pr.width, y1 / pr.height),
+            })
+    finally:
+        doc.close()
+    return out

@@ -110,6 +110,11 @@ option does comes from `ribbon.json`'s `options`, extracted by the vendor
 script from kTeX's action one-liners (set / toggle / list) and its loops.
 Every change compiles to a NEW `<kind>_NNN.pdf` so undo restores the old
 drawing too.
+On the canvas, as kTeX's page: a selected / hovered element shows its name
+tag and a "×" that removes it (`PictureBoxItem._paint_ktex_chrome`); a
+checklist's ticks toggle with a click and an item's words retype in place
+on double-click (`ktex_elements.checklist_hits` finds them in the PDF;
+`SlideWindow._toggle_check` / `_retype_check` recompile through `commit`).
 
 ## Layout
 

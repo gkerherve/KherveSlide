@@ -3228,6 +3228,13 @@ class SlideWindow(QMainWindow):
             item.setZValue(z)
             item.geometryChanged.connect(self._on_item_geometry)
             item.lockToggled.connect(self._on_lock_toggled)
+            if hasattr(item, "removeRequested"):
+                item.removeRequested.connect(
+                    lambda it=item: self._remove_item(it))
+                item.checkToggled.connect(
+                    lambda i, it=item: self._toggle_check(it, i))
+                item.checkRetype.connect(
+                    lambda i, r, it=item: self._retype_check(it, i, r))
             if hasattr(item, "turned3d"):
                 item.turned3d.connect(
                     lambda th, ph, it=item: self._turn_element(it, th, ph))
@@ -8773,6 +8780,84 @@ class SlideWindow(QMainWindow):
             sync_locks(self.deck.slides[self.current])
             self._reload_all()
             self._touch_current()
+
+    def _remove_item(self, item) -> None:
+        """kTeX's "×" on an element: removed (undoable)."""
+        if item.obj in self.slide.objects:
+            self.slide.objects.remove(item.obj)
+            self._reload_scene()
+            self._touch_current()
+
+    def _set_check(self, item, change) -> None:
+        """A checklist changed on the slide: *change(data)* edits its
+        settings, then it is redrawn (a new figure file — undoable)."""
+        from pathlib import Path
+        from . import ktex_elements as K
+        got = K.read_sidecar(Path(item.obj.path))
+        if got is None or self._ktex is None:
+            return
+        kind, data, width = got
+        data = json.loads(json.dumps(data))
+        if not change(data):
+            return
+        self._ktex.commit(kind, data, width, item)
+
+    def _toggle_check(self, item, i: int) -> None:
+        def flip(d):
+            items = d.get("items") or []
+            if not 0 <= i < len(items):
+                return False
+            items[i]["done"] = not items[i].get("done")
+            return True
+        self._set_check(item, flip)
+
+    def _retype_check(self, item, i: int, scene_rect) -> None:
+        """Retype a checklist item in place: a line editor over its words;
+        Enter keeps it, Escape takes it back (as kTeX's in-page edit)."""
+        from pathlib import Path
+        from PySide6.QtWidgets import QLineEdit
+        from . import ktex_elements as K
+        got = K.read_sidecar(Path(item.obj.path))
+        if got is None:
+            return
+        items = got[1].get("items") or []
+        if not 0 <= i < len(items):
+            return
+        vr = self.view.mapFromScene(scene_rect).boundingRect()
+        ed = QLineEdit(self.view.viewport())
+        ed.setText(str(items[i].get("text", "")))
+        ed.setGeometry(vr.x() - 2, vr.y() - 3,
+                       max(vr.width() + 40, 160), max(vr.height() + 6, 24))
+        ed.selectAll()
+        ed.show()
+        ed.setFocus()
+        state = {"done": False}
+
+        def finish(keep: bool):
+            if state["done"]:
+                return
+            state["done"] = True
+            text = ed.text()
+            ed.deleteLater()
+            if not keep or text == items[i].get("text", ""):
+                return
+
+            def put(d):
+                its = d.get("items") or []
+                if not 0 <= i < len(its):
+                    return False
+                its[i]["text"] = text
+                return True
+            self._set_check(item, put)
+        ed.returnPressed.connect(lambda: finish(True))
+        ed.editingFinished.connect(lambda: finish(True))
+
+        def key(ev, _orig=ed.keyPressEvent):
+            if ev.key() == Qt.Key_Escape:
+                finish(False)
+                return
+            _orig(ev)
+        ed.keyPressEvent = key
 
     def _turn_element(self, item, theta: float, phi: float) -> None:
         """A kTeX molecule / crystal turned on the slide: redrawn at the

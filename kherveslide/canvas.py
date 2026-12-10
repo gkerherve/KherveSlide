@@ -1930,6 +1930,123 @@ class PictureBoxItem(BoxItem):
         self._e3d_cache = (p, got)
         return got
 
+    # -- kTeX's elements: a close button and in-place edits, as kTeX -----
+    removeRequested = Signal()            # its "×" clicked
+    checkToggled = Signal(int)            # a checklist tick clicked
+    checkRetype = Signal(int, QRectF)     # an item's words double-clicked
+
+    def _ktex(self):
+        """(kind, data) of a kTeX element picture, else None."""
+        p = getattr(self.obj, "path", "") or ""
+        if not p.endswith(".pdf"):
+            return None
+        cached = getattr(self, "_ktex_cache", None)
+        if cached and cached[0] == p:
+            return cached[1]
+        got = hits = None
+        try:
+            from pathlib import Path
+            from .ktex_elements import read_sidecar, checklist_hits
+            sc = read_sidecar(Path(p))
+            if sc:
+                got = (sc[0], sc[1])
+                if sc[0] == "checklist":
+                    hits = checklist_hits(Path(p), sc[1])
+        except Exception:
+            got = None
+        self._ktex_cache = (p, got)
+        self._check_hits = hits or []
+        return got
+
+    def _view_scale(self) -> float:
+        sc = self.scene()
+        views = sc.views() if sc is not None else []
+        k = views[0].transform().m11() if views else 1.0
+        return k if k > 0 else 1.0
+
+    def _close_rect(self) -> QRectF | None:
+        """kTeX's "×" at the element's top-right corner, inside it."""
+        if self._ktex() is None or self._crop is not None:
+            return None
+        s = 20 / self._view_scale()
+        r = self._rect
+        return QRectF(r.right() - s - 4 / self._view_scale(),
+                      r.top() + 4 / self._view_scale(), s, s)
+
+    def _content_rect(self) -> QRectF:
+        """Where the element's drawing is painted (keep_aspect, centred)."""
+        r = self._rect
+        pm = self._pixmap()
+        if pm is None or not self.obj.keep_aspect or pm.height() <= 0:
+            return QRectF(r)
+        ratio = pm.width() / pm.height()
+        tw, th = r.width(), r.height()
+        if tw / th > ratio:
+            tw = th * ratio
+        else:
+            th = tw / ratio
+        return QRectF(r.center().x() - tw / 2, r.center().y() - th / 2,
+                      tw, th)
+
+    def _check_at(self, pos, part: str):
+        """The checklist item whose tick (*part* "box") or words ("text")
+        are under *pos*: (index, rect in item coordinates) or None."""
+        info = self._ktex()
+        if not info or info[0] != "checklist" or \
+                getattr(self.obj, "rotation", 0.0):
+            return None
+        c = self._content_rect()
+        for h in self._check_hits:
+            x0, y0, x1, y1 = h[part]
+            rr = QRectF(c.x() + x0 * c.width(), c.y() + y0 * c.height(),
+                        (x1 - x0) * c.width(), (y1 - y0) * c.height())
+            if rr.adjusted(-3, -3, 3, 3).contains(pos):
+                return h["i"], rr
+        return None
+
+    def _paint_ktex_chrome(self, painter) -> None:
+        """kTeX's element chrome: its name tag at the top-left and the "×"
+        that removes it, while it is selected or under the mouse."""
+        if not (self.isSelected() or getattr(self, "_hover", False)):
+            return
+        x = self._close_rect()
+        if x is None:
+            return
+        k = self._view_scale()
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        pen = QPen(QColor("#C8C8C8"), 1)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(QColor("white"))
+        painter.drawRoundedRect(x, 3 / k, 3 / k)
+        pen = QPen(QColor("#555555"), 1.6)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        m = x.width() * 0.3
+        painter.drawLine(x.topLeft() + QPointF(m, m),
+                         x.bottomRight() - QPointF(m, m))
+        painter.drawLine(QPointF(x.right() - m, x.top() + m),
+                         QPointF(x.left() + m, x.bottom() - m))
+        if self.isSelected():
+            from .ktex_elements import name as _kname
+            try:
+                label = _kname(self._ktex()[0])
+            except Exception:
+                label = self._ktex()[0]
+            f = painter.font()
+            f.setPixelSize(max(1, round(10 / k)))
+            painter.setFont(f)
+            w = painter.fontMetrics().horizontalAdvance(label) + 10 / k
+            tag = QRectF(self._rect.left() + 6 / k, self._rect.top() - 9 / k,
+                         w, 14 / k)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#6D93CF"))
+            painter.drawRoundedRect(tag, 2 / k, 2 / k)
+            painter.setPen(QColor("white"))
+            painter.drawText(tag, Qt.AlignCenter, label)
+        painter.restore()
+
     def _turn_handle(self):
         """The 3D turn handle: the centre of a selected molecule."""
         if not self.isSelected() or self._element3d() is None:
@@ -1937,6 +2054,18 @@ class PictureBoxItem(BoxItem):
         return self._rect.center()
 
     def mousePressEvent(self, event):
+        if self._crop is None and event.button() == Qt.LeftButton:
+            x = self._close_rect()
+            if x is not None and (self.isSelected() or self._hover) and \
+                    x.contains(event.pos()):
+                event.accept()
+                self.removeRequested.emit()
+                return
+            hit = self._check_at(event.pos(), "box")
+            if hit is not None:
+                event.accept()
+                self.checkToggled.emit(hit[0])
+                return
         c = self._turn_handle()
         if self._crop is None and c is not None and \
                 event.button() == Qt.LeftButton and \
@@ -1951,6 +2080,26 @@ class PictureBoxItem(BoxItem):
             return super().mousePressEvent(event)
         self._crop_handle = self._handle_at(event.pos())
         event.accept()
+
+    def hoverMoveEvent(self, event):
+        x = self._close_rect()
+        if x is not None and x.contains(event.pos()):
+            self.setCursor(Qt.PointingHandCursor)
+            info = self._ktex()
+            from .ktex_elements import name as _kname
+            try:
+                nm = _kname(info[0]).lower()
+            except Exception:
+                nm = "element"
+            self.setToolTip(f"Remove the {nm}")
+            return
+        if self._check_at(event.pos(), "box") is not None:
+            self.setCursor(Qt.PointingHandCursor)
+            self.setToolTip("Click to tick or untick")
+            return
+        if self._check_at(event.pos(), "text") is not None:
+            self.setToolTip("Double-click to retype this item")
+        super().hoverMoveEvent(event)
 
     def mouseMoveEvent(self, event):
         if self._turn is not None:
@@ -1985,6 +2134,11 @@ class PictureBoxItem(BoxItem):
         if self._crop is not None:          # as PowerPoint: done cropping
             self.finish_crop(True)
             event.accept()
+            return
+        hit = self._check_at(event.pos(), "text")
+        if hit is not None:                 # retype the item in place
+            event.accept()
+            self.checkRetype.emit(hit[0], self.mapRectToScene(hit[1]))
             return
         super().mouseDoubleClickEvent(event)
 
@@ -2159,6 +2313,7 @@ class PictureBoxItem(BoxItem):
                                  "Double-click to add a picture")
         self._paint_selection(painter)
         self._paint_turn3d(painter)
+        self._paint_ktex_chrome(painter)
 
     def _paint_turn3d(self, painter) -> None:
         """A selected molecule / crystal: PowerPoint's 3D-model handle in

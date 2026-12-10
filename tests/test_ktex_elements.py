@@ -379,3 +379,25 @@ def test_chart_title_from_its_tab(monkeypatch, tmp_path):
     assert new != old          # a new drawing, so undo restores the old
     assert K.read_sidecar(old)[1]["title"] != "Sales 2026"
     w.close()
+
+
+def test_checklist_hits_find_each_items_tick_and_words(tmp_path):
+    import pymupdf
+    pdf = tmp_path / "checklist_001.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=200, height=100)
+    page.insert_text((10, 20), "Tasks", fontsize=10)
+    page.insert_text((30, 45), "Write abstract", fontsize=10)
+    page.insert_text((30, 70), "Draw figures", fontsize=10)
+    doc.save(str(pdf))
+    doc.close()
+    data = {"items": [{"text": "Write abstract", "done": True},
+                      {"text": "Draw figures", "done": False}]}
+    hits = K.checklist_hits(pdf, data)
+    assert [h["i"] for h in hits] == [0, 1]
+    for h in hits:
+        bx0, by0, bx1, by1 = h["box"]
+        tx0, ty0, tx1, ty1 = h["text"]
+        assert bx1 <= tx0 and tx1 > tx0       # the tick left of the words
+        assert 0 <= by0 < by1 <= 1
+    assert hits[0]["text"][1] < hits[1]["text"][1]
