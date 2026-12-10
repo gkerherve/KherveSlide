@@ -310,7 +310,8 @@ def test_auto_show_really_advances_on_its_timer(qapp):
     show = slideshow.Slideshow(slideshow.PdfPages(_pdf(3)),
                                auto=slideshow.AutoPlay(0.2, "once"))
     show._arm()
-    end = time.monotonic() + 3
+    # Generous: a loaded CI Mac can take seconds to fire a 0.2 s timer.
+    end = time.monotonic() + 20
     while show.index < 1 and time.monotonic() < end:
         qapp.processEvents()
         time.sleep(0.02)
