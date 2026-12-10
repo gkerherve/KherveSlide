@@ -3942,9 +3942,15 @@ class SlideWindow(QMainWindow):
         self.statusBar().showMessage(
             "LaTeX packages ready (offline)" if ok else "Package download failed")
         auto = getattr(self, "_dl_auto", False)
-        if ok:
+        if ok or auto:
+            # The automatic warm-up runs once, whatever its result: the
+            # installer already ships the packages, and repeating a failed
+            # warm-up on every launch kept the app busy compiling probes
+            # (dozens of tectonic runs) each time it opened. Compiler ▸
+            # Download offline bundle still retries by hand.
             QSettings("kherveDOC", "KherveSlide").setValue(
                 "offline_packages_v2", True)
+        if ok:
             self.console.appendPlainText(
                 "✓ Offline LaTeX packages are ready — you can now compile to "
                 "PDF without an internet connection.")
@@ -8837,8 +8843,15 @@ class SlideWindow(QMainWindow):
     def examples_dir() -> Path:
         """Where the example presentations' charts are drawn (kept, so a
         saved copy of an example keeps its pictures)."""
-        d = (Path(QSettings("kherveDOC", "KherveSlide").fileName()).parent
-             / "kherveslide_examples")
+        # On Windows QSettings lives in the registry, so its fileName()
+        # is not a folder: use the app-data folder there.
+        if sys.platform == "win32":
+            from PySide6.QtCore import QStandardPaths
+            d = (Path(QStandardPaths.writableLocation(
+                QStandardPaths.AppDataLocation)) / "kherveslide_examples")
+        else:
+            d = (Path(QSettings("kherveDOC", "KherveSlide").fileName()).parent
+                 / "kherveslide_examples")
         d.mkdir(parents=True, exist_ok=True)
         return d
 

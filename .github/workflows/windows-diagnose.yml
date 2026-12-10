@@ -7,15 +7,23 @@ on:
   push:
     tags: ["diag-*"]
 
+permissions:
+  contents: write     # read a draft release's installer
+
 jobs:
   diagnose:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - name: Download and install the latest release
+      - name: Download and install the release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Invoke-WebRequest https://github.com/gkerherve/KherveSlide/releases/latest/download/KherveSlide-Setup.exe -OutFile setup.exe
+          # diag-v<ver>: that release (drafts too); diag-<n>: the latest.
+          $tag = "$env:GITHUB_REF_NAME" -replace '^diag-',''
+          if ($tag -like 'v*') { gh release download $tag --repo $env:GITHUB_REPOSITORY -p KherveSlide-Setup.exe -O setup.exe }
+          else { Invoke-WebRequest https://github.com/gkerherve/KherveSlide/releases/latest/download/KherveSlide-Setup.exe -OutFile setup.exe }
           Start-Process .\setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
           Get-ChildItem "$env:LOCALAPPDATA\Programs","$env:ProgramFiles" -Recurse -Filter KherveSlide.exe -ErrorAction SilentlyContinue | Select-Object -First 3 FullName
 

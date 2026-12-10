@@ -160,7 +160,8 @@ def _git(cwd: Path | None, args: list[str], token: str = "",
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=300,
-                           env=env)
+                           env=env,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired as exc:
         raise OverleafError("Overleaf did not answer in 5 minutes: check "
                             "your connection and try again.") from exc

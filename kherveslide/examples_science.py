@@ -7,6 +7,7 @@ matplotlib is missing).
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from .examples import _arrow, _eq, _items, _label, _shape, _t, _table
@@ -53,9 +54,14 @@ def _element(assets: Path, kind, data, width_cm, x, y, w, fallback=()):
                 tex = Path(tmp) / "el.tex"
                 tex.write_text(K.figure_doc(kind, data, width_cm),
                                encoding="utf-8")
+                kw = {}
+                if sys.platform == "win32":
+                    # tectonic is a console program: without this every
+                    # figure flashes a terminal while the start page loads.
+                    kw["creationflags"] = subprocess.CREATE_NO_WINDOW
                 subprocess.run([exe, "-X", "compile", "--only-cached",
                                 "el.tex"], cwd=tmp, capture_output=True,
-                               timeout=180)
+                               timeout=180, **kw)
                 out = Path(tmp) / "el.pdf"
                 if not out.exists():
                     return list(fallback)

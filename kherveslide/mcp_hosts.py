@@ -272,7 +272,8 @@ class Host:
                               "terminal instead.")}
         try:
             proc = subprocess.run([exe] + args, capture_output=True,
-                                  text=True, timeout=30)
+                                  text=True, timeout=30,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError) as exc:
             return {"ok": False, "host": self.label,
                     "error": f"Could not run {self.cli[0]}: {exc}"}
