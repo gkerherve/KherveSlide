@@ -55,6 +55,19 @@ jobs:
             }
           }
           "KherveSlide.exe processes started: $starts"
+          "--- second launch ---"
+          Stop-Process -Id $p.Id -Force; Start-Sleep 3
+          $before = (Get-Process).Id
+          $p = Start-Process $exe -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 1
+            Get-CimInstance Win32_Process | Where-Object { $before -notcontains $_.ProcessId } | ForEach-Object {
+              if (-not $seen.ContainsKey($_.ProcessId)) {
+                $seen[$_.ProcessId] = 1
+                "{0,4}s  2nd  pid={1} parent={2} {3}  {4}" -f $i, $_.ProcessId, $_.ParentProcessId, $_.Name, $_.CommandLine
+              }
+            }
+          }
           "main process still running: $(-not $p.HasExited)"
           Get-Process | Where-Object { $_.Name -like 'KherveSlide*' -or $_.Name -like 'tectonic*' -or $_.Name -like 'conhost*' } | Format-Table Id, Name, StartTime
           $log = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Include *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'Kherve' }

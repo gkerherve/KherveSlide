@@ -3916,6 +3916,12 @@ class SlideWindow(QMainWindow):
         # themes/textpos/tikz, so re-warm with the kSlide-specific set.
         if settings.value("offline_packages_v2", False, type=bool):
             return
+        if getattr(sys, "frozen", False):
+            # The installer ships every package kSlide uses (seeded into
+            # tectonic's cache at start-up): nothing to warm, and the probe
+            # compiles only kept a new install busy for its first minute.
+            settings.setValue("offline_packages_v2", True)
+            return
         if not tectonic_available():
             return
         self._download_packages(auto=True)
