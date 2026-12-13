@@ -74,6 +74,7 @@ def main():
     win = SlideWindow(dark=False, theme=theme)
     win.apply_layout_mode(LAYOUT_DEFAULT)
     win.resize(1720, 900)
+    win.menuBar().hide()        # macOS keeps it at the top of the screen
     win.show()
     win.show_welcome()
     app.processEvents()

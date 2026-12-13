@@ -37,7 +37,7 @@ RATE = 165                  # words a minute
 SAMPLE_RATE = 22050
 W, H = 1920, 1080
 CAPTION_BAND = 110
-MARGIN = 20
+MARGIN = 48             # wallpaper round the whole window (as kCAD)
 GAP_AFTER_LINE = 0.35
 ORANGE = QColor("#C43E1C")  # PowerPoint's title-bar orange
 
@@ -172,8 +172,8 @@ class Recorder:
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         g = QLinearGradient(0, 0, 0, H)
-        g.setColorAt(0, QColor("#3A3F47"))
-        g.setColorAt(1, QColor("#1E2126"))
+        g.setColorAt(0, QColor(78, 82, 88))     # dark grey wallpaper
+        g.setColorAt(1, QColor(52, 55, 60))
         p.fillRect(frame.rect(), g)
         if self.card is not None:
             self.card(p)
@@ -182,8 +182,19 @@ class Recorder:
                 self.grab()
             x, y, s = self._geometry()
             r = QRectF(x, y, self._img.width() * s, self._img.height() * s)
-            p.fillRect(r.translated(0, 6), QColor(0, 0, 0, 90))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(0, 0, 0, 80))                  # shadow
+            p.drawRoundedRect(r.adjusted(-2, 3, 2, 9), 12, 12)
+            clip = QPainterPath()
+            clip.addRoundedRect(r, 10, 10)
+            p.save()
+            p.setClipPath(clip)
             p.drawImage(r, self._img)
+            p.restore()
+            # the window's close / minimise / zoom buttons
+            for i, c in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
+                p.setBrush(QColor(c))
+                p.drawEllipse(QPointF(r.x() + 18 + 20 * i, r.y() + 16), 6, 6)
             if self.highlight is not None:
                 p.setPen(QPen(QColor(255, 170, 0, 230), 3))
                 p.setBrush(Qt.NoBrush)
