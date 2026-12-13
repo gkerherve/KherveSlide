@@ -51,6 +51,8 @@ def ffmpeg():
 def speak_to_wav(text, path, voice=VOICE, rate=RATE):
     """*text* spoken into *path* (mono 16-bit); its length in seconds.
     Silence of a matching length where there is no ``say``."""
+    # the voice cannot say "LaTeX": it reads the plain word "latex"
+    text = text.replace("LaTeX", "latex")
     say = shutil.which("say")
     if say:
         try:
