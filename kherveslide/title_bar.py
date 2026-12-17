@@ -238,6 +238,7 @@ class TitleBar(QWidget):
         self._search_popup = None
         h.addWidget(search)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self._forward_presses()
 
     def set_ribbon(self, ribbon) -> None:
         """The ribbon whose buttons Search tools finds."""
@@ -274,26 +275,45 @@ class TitleBar(QWidget):
         self.name.lower()
 
     # The band replaces the title bar: drag it to move the window,
-    # double-click it to zoom. The system's own move is tried first (it
-    # snaps to screen edges); when the system does not take the press —
-    # on macOS it only does while that press is still its current event —
-    # the window is moved by hand, so every empty spot of the band drags.
+    # double-click it to zoom. On macOS the window is asked to follow the
+    # mouse itself ([NSWindow performWindowDragWithEvent:], as
+    # KherveSheet), which keeps the system's snapping and Spaces and works
+    # when the window is zoomed too. Elsewhere the system's own move
+    # (startSystemMove) is tried, then the window is moved by hand.
+    #
+    # The old code refused to drag whenever Qt said the window was
+    # maximized. On macOS that is NSWindow.isZoomed, which is also YES
+    # when the window merely fills the screen's zoom frame (a laptop
+    # screen, or after the green button / a double-click on the band) —
+    # so in exactly that state no spot of the band moved the window.
     _drag_from = None
 
+    def _forward_presses(self) -> None:
+        """Every non-interactive descendant (labels, separators, the name,
+        layout containers) hands its presses to the band, so any spot of
+        it that is not a control drags the window."""
+        self._forwarder = _BandForwarder(self)
+        for w in self.findChildren(QWidget):
+            if not _is_control(w, self):
+                w.installEventFilter(self._forwarder)
+
     def mousePressEvent(self, ev) -> None:
-        if ev.button() == Qt.LeftButton:
-            self._drag_from = None
-            wh = self.window().windowHandle()
-            if wh is not None and not self.window().isMaximized() \
-                    and wh.startSystemMove():
-                ev.accept()
-                return
-            if not self.window().isMaximized():
-                self._drag_from = (ev.globalPosition().toPoint()
-                                   - self.window().frameGeometry().topLeft())
-            ev.accept()
+        if ev.button() != Qt.LeftButton:
+            super().mousePressEvent(ev)
             return
-        super().mousePressEvent(ev)
+        self._drag_from = None
+        win = self.window()
+        ev.accept()
+        if win.isFullScreen():
+            return
+        if sys.platform == "darwin" and _mac_drag(win):
+            return
+        wh = win.windowHandle()
+        if wh is not None and wh.startSystemMove():
+            return
+        if not win.isMaximized():
+            self._drag_from = (ev.globalPosition().toPoint()
+                               - win.frameGeometry().topLeft())
 
     def mouseMoveEvent(self, ev) -> None:
         if self._drag_from is not None and ev.buttons() & Qt.LeftButton:
@@ -308,7 +328,11 @@ class TitleBar(QWidget):
         super().mouseReleaseEvent(ev)
 
     def mouseDoubleClickEvent(self, ev) -> None:
+        if ev.button() != Qt.LeftButton:
+            return
         win = self.window()
+        if win.isFullScreen():
+            return
         if win.isMaximized():
             win.showNormal()
         else:
@@ -329,6 +353,80 @@ class TitleBar(QWidget):
         self.autosave.setChecked(on)
         self.autosave.blockSignals(False)
         self.autosave.update()
+
+
+def _is_control(w, bar) -> bool:
+    """Whether `w` (a descendant of the band) is, or sits inside, a
+    button or another control that must keep its own clicks."""
+    while w is not None and w is not bar:
+        if isinstance(w, QAbstractButton) or type(w).__name__ in (
+                "QComboBox", "QLineEdit", "QSlider"):
+            return True
+        w = w.parentWidget()
+    return False
+
+
+class _BandForwarder(QObject):
+    """Sends the presses of the band's empty children to the band."""
+
+    _HANDLERS = {QEvent.MouseButtonPress: "mousePressEvent",
+                 QEvent.MouseMove: "mouseMoveEvent",
+                 QEvent.MouseButtonRelease: "mouseReleaseEvent",
+                 QEvent.MouseButtonDblClick: "mouseDoubleClickEvent"}
+
+    def __init__(self, bar) -> None:
+        super().__init__(bar)
+        self._bar = bar
+
+    def eventFilter(self, obj, ev) -> bool:
+        name = self._HANDLERS.get(ev.type())
+        if name is None or not obj.isWidgetType():
+            return False
+        if ev.type() == QEvent.MouseMove and self._bar._drag_from is None:
+            return False
+        getattr(self._bar, name)(ev)      # the band reads global positions
+        return True
+
+
+def _mac_drag(win) -> bool:
+    """macOS: start the native window drag for the mouse-down being
+    handled ([NSWindow performWindowDragWithEvent:], as KherveSheet).
+    False if it could not (not Cocoa, or the current event is no left
+    mouse-down)."""
+    from PySide6.QtGui import QGuiApplication
+    if QGuiApplication.platformName() != "cocoa":
+        return False
+    try:
+        import ctypes
+        import ctypes.util
+        objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("objc"))
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+        send = ctypes.cast(objc.objc_msgSend, ctypes.c_void_p).value
+
+        def fn(res, *args):
+            return ctypes.CFUNCTYPE(res, ctypes.c_void_p, ctypes.c_void_p,
+                                    *args)(send)
+
+        def sel(n):
+            return objc.sel_registerName(n.encode())
+
+        view = ctypes.c_void_p(int(win.winId()))
+        window = fn(ctypes.c_void_p)(view, sel("window"))
+        app = fn(ctypes.c_void_p)(objc.objc_getClass(b"NSApplication"),
+                                  sel("sharedApplication"))
+        event = fn(ctypes.c_void_p)(app, sel("currentEvent"))
+        if not window or not event:
+            return False
+        if fn(ctypes.c_ulong)(event, sel("type")) != 1:  # LeftMouseDown
+            return False
+        fn(None, ctypes.c_void_p)(window, sel("performWindowDragWithEvent:"),
+                                  event)
+        return True
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------
